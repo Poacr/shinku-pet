@@ -15,8 +15,8 @@ namespace ShinkuPet
         internal Art()
         {
             sheets[0] = Read("daily", Names);
-            sheets[1] = Read("night", Names);
-            sheets[2] = Read("winter", Names);
+            sheets[1] = Read("dress", Names);
+            sheets[2] = Read("detective", Names);
             extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat","point","cheer","punch"});
         }
 
