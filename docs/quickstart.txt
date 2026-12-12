@@ -1,4 +1,4 @@
-真红桌宠   |   Shinku Pet 1.1.0
+真红桌宠   |   Shinku Pet 1.2.0
 
 将压缩包解压到固定位置，双击 ShinkuPet.exe。电脑需运行 Windows 10 或 11，并安装 .NET Framework 4.8。无需管理员权限，也可单独运行 EXE。
 

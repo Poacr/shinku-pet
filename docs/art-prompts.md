@@ -1,5 +1,39 @@
 # 真红桌宠 · 服装改绘提示词
 
+## v1.2.0 白大褂领口
+
+本次用内置图像生成工具重新对照「喵」「戳」「祈祷」等原表情，替换了 `assets/daily.png` 的 12 个动作，更新了 `assets/special.png` 中露出日常装的 9 个动作，并从待机图重新制作图标。白裙和侦探装沿用 v1.1.0。原表情仅作参考，未随程序分发。
+
+先生成日常装九宫格，再将它作为最后一张参考图，分别重绘握柄、待机和互动三组。从握柄图只取第一排。胸布的小三角另外改绘，按每个动作的领口方向贴合到 19 个可见位置。茶杯、信封等道具遮挡胸布时保留遮挡。下方是共用提示词、各组追加内容和胸布局部提示词。
+
+### 共用提示词
+
+Use case: precise-object-edit. Input 1 is a transparent desktop sprite sheet to EDIT. The other images are the user's original emote costume references. Make a single surgical correction to the uniform on each sticker, immediately below the chin. Match the collar and bow in the top-left and middle-right close-ups of input 2 EXACTLY, and the larger view of input 3. This detail was lost in the input 1 redraw. It is ESSENTIAL, it must be large and highly legible.
+COSTUME SPECIFICATION: Add the missing WIDE white V-shaped Japanese sailor collar (白色水手领), spanning both shoulders underneath her chin, over the cobalt-blue vest. Two broad triangular white panels, with subtle pale lilac shadow. One fine but clearly visible crimson stripe follows the outer lower edge of each white panel in a V from both sides to the center, with a narrow white margin beyond that stripe. Small white triangular inset bib with a tiny peach triangle at center just below the throat. Place a RED double-loop fabric ribbon bow BELOW the point of this white V, on the chest, NOT directly touching her chin. Two short wide folded red ribbon tails, no jewelry. Give that bow the same width as most of her blue chest. One thin clean WHITE piping line runs vertically down the center of the blue vest continuing along both lower pointed edges forming a white chevron just above her pleated red skirt. Her loose open white lab coat still hangs off her shoulders, its lapels are separate from this sailor collar, do NOT put red trim on the white lab coat or cuffs. Keep the bare shoulder sliver between them as in the references. The collar must be clearly visible also in the typing and controller poses. Move the hands or controller slightly lower ONLY if necessary to show the collar. Keep all occlusion natural.
+Preserve exactly the artwork outside of the neckline, the chibi girl, her hair, ribbons, face, poses, hands and held objects, lighting, proportions, sticker scale, camera and spacing. Do not add any captions, dividers or other elements. Transparent background, isolated stickers with fully intact thin white cutout rims, regular cells, no touching edges.
+
+### 日常装九宫格
+
+SQUARE 3 columns by 3 rows in exactly the same order as input 1. Upper row: clasped hands idle open eyes, both eyes closed, one eye winking. Middle: typing on a cream pink keyboard, pointing at viewer, stopping with open palm. Bottom: kitty paws fists, playing with a cream gamepad, joyous closed eyes with a lifted gamepad. Each pose must show that white sailor collar with a red stripe at the neck, above the red bow.
+
+### 握柄动作
+
+Output ONE transparent square 3 by 3 sprite sheet with the same order, actions and facial expressions as INPUT 1. The LAST image shows the correct finished neckline of the exact same outfit in related poses, replicate that result precisely on the appropriate figures in image 1. EDIT ONLY THE THREE GIRLS IN THE FIRST ROW of input 1. They all hold a cream gamepad, each wearing the blue vest / lab coat. Match the last reference's bottom middle gamepad pose, keep the wink, angry shout, surprised O mouth respectively. DO NOT change the white dresses or detective outfits of the bottom 2 rows.
+
+### 待机动作
+
+Output ONE transparent square 3 by 3 sprite sheet with the same order, actions and facial expressions as INPUT 1. The LAST image shows the correct finished neckline of the exact same outfit in related poses, replicate that result precisely on the appropriate figures in image 1. Match each neck angle carefully. Keep cup and book and heart entirely in front as in input 1. Add V stripe collar and white piping to the uncovered parts of the vest. In particular, preserve the tilt and expression of the girl in red glasses, and the frowning girl in the bottom middle with arms folded. No added gamepads.
+
+### 其他互动
+
+Output ONE transparent square 3 by 3 sprite sheet with the same order, actions and facial expressions as INPUT 1. The LAST image shows the correct finished neckline of the exact same outfit in related poses, replicate that result precisely on the appropriate figures in image 1. All nine of these girls wear this exact same blue vest, large white sailor V with red stripe, white center piping, open lab coat and red bow. Respect the tilted angle and occlusion by hands or letter. Preserve all gestures, hand shapes, letter with heart, and cat ears from input 1. No new gamepads or other objects.
+
+### 胸布局部
+
+Use case: precise-object-edit. Input 1 is a close-up of a chibi sailor uniform costume, the EDIT target. Make a minuscule correction only to the small white triangular fabric inset in the very center between the two wide white lapels. Match the center bib of the top LEFT image of the original emotes in INPUT 2 exactly. In the lower half of the small white bib insert add a very small flat, soft peach pink, solid inverted triangular fabric pattern (point facing DOWN, color #ffa88d) as in the tiny peach triangle in the middle of the bib of the top left reference from input 2. It floats inside the white bib as a small printed detail with a clear white margin on ALL sides, well below the skin. This little pastel triangle should measure about half of the width of the white triangular bib at its widest part. No outline or jewelry on the inner pastel design. No other changes. This small peach triangle inside the white of the bib is essential. Keep the framing of image 1, camera angle, exact same closeup of lab coat and blue vest with white and red sailor collar, no face, do not zoom or crop. One image only, NO added elements elsewhere, preserve style, art, red bow and red stripes exactly as they are.
+
+## v1.1.0 三套服装底稿
+
 v1.1.0 以用户提供的三张表情包截图为服装参考。日常装参考「喝茶」和「该电了」，白裙参考「不愧是你」，侦探装参考「我有一计」。保留原先的表情及动作顺序。内置图像生成工具输出透明图集，构建只用到 `assets` 中的成品。
 
 ## 日常装
