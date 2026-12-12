@@ -1,0 +1,72 @@
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Windows.Forms;
+
+namespace ShinkuPet
+{
+    internal static class TestRunner
+    {
+        [STAThread]
+        private static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            InputTests.Run();
+            CursorTests.Run();
+            ThemeTests.Run();
+            MotionTests.Run();
+            var cfg=new Preferences { X=-278, Y=57, Size=256, Outfit=2, Keyboard=true, Labels=false, Locked=true, Paused=true };
+            string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".ini");
+            try
+            {
+                cfg.Save(path);
+                cfg.Save(path);
+                var restored=Preferences.Load(path);
+                if(restored.First || restored.X!=-278 || !restored.Placed || restored.Labels || !restored.Locked ||
+                   !restored.Keyboard || !restored.Paused || restored.Size!=256 || restored.Outfit!=2) throw new Exception("settings");
+            }
+            finally {if(File.Exists(path))File.Delete(path);}
+            using(var art=new Art())
+            {
+                using(var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
+                using(var pet=new Pet(art,icon,new Preferences { First=false, Paused=true },null,true))
+                    pet.CheckWindow();
+                ThemeFile.Export("dist/ReadingTime.zip",art.Example());
+                art.SetCustom(ThemeFile.Load("dist/ReadingTime.zip"));
+                foreach(int size in Preferences.Sizes)
+                {
+                    var m=new Motion();
+                    using(var r=new Renderer(art,m,size))
+                    {
+                        for(int outfit=0;outfit<4;outfit++)
+                        {
+                            m.Clear(0);
+                            foreach(string pose in Art.Names)
+                            {
+                                m.Play(pose,10,500);
+                                r.Draw(outfit,260);
+                                int w=r.Frame.Width,h=r.Frame.Height;
+                                if(r.Frame.GetPixel(w/2,h/2).A<128 || r.Frame.GetPixel(0,0).A>0)
+                                    throw new Exception("Bad frame: "+pose);
+                            }
+                            m.Key("A",550,true);
+                            m.Key("A",600,true);
+                            m.Pad("左摇杆↑",670);
+                            m.Pad("X",680);
+                            r.DrawLabels(760);
+                            r.Draw(outfit,760);
+                            if(size==200 && outfit==0)
+                            {
+                                r.Labels.Save("build/bubbles.png",ImageFormat.Png);
+                                r.Frame.Save("build/pet.png",ImageFormat.Png);
+                            }
+                        }
+                    }
+                }
+            }
+            Console.WriteLine("Input, controller, cursor, themes, gestures, settings and rendering tests passed.");
+        }
+    }
+}

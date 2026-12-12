@@ -1,0 +1,216 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+
+namespace ShinkuPet
+{
+    // All movement is anchored at the bottom center, so changing poses never
+    // moves the desktop window. Sizes are in physical pixels.
+    internal sealed class Renderer : IDisposable
+    {
+        private readonly Art art;
+        private readonly Motion motion;
+        private readonly Font font;
+        public readonly int Size;
+        public readonly Bitmap Frame;
+        public readonly Bitmap Labels;
+        private readonly int unit;
+        private string cached;
+        private int lastIdleY = int.MinValue;
+        private int cachedOutfit;
+        private Bitmap sprite;
+
+        public Renderer(Art art, Motion motion, int size)
+        {
+            this.art = art;
+            this.motion = motion;
+            Size = size;
+            unit = Math.Max(22, (int)(size * .142));
+            Frame = new Bitmap(size + size/4, size + size/4, PixelFormat.Format32bppPArgb);
+            Labels = new Bitmap(Math.Max(220,Frame.Width), unit * 3 + 16, PixelFormat.Format32bppPArgb);
+            font = new Font("Microsoft YaHei UI", unit * .55f, FontStyle.Bold, GraphicsUnit.Pixel);
+        }
+
+        internal static GraphicsPath Pill(RectangleF r)
+        {
+            float h = r.Height;
+            var path = new GraphicsPath();
+            path.AddArc(r.X,r.Y,h,h,90,180);
+            path.AddArc(r.Right-h,r.Y,h,h,270,180);
+            path.CloseFigure();
+            return path;
+        }
+
+        public void DrawLabels(long t)
+        {
+            using (Graphics g = Graphics.FromImage(Labels))
+            using (var sf = new StringFormat {Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap})
+            {
+                g.Clear(Color.Transparent);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                int i=0;
+                foreach (var b in motion.Bubbles)
+                {
+                    double age = Math.Max(0, t - b.Born);
+                    int alpha = (int)(255*Math.Min(1, Math.Max(0, (Motion.Lifetime-age)/470)));
+                    float w = Math.Min(Labels.Width - 6, Math.Max(unit*1.1f, g.MeasureString(b.Text,font).Width+unit*.6f));
+                    float space = Labels.Width-w-5;
+                    float x = 2 + space * (b.Lane==0 ? .49f : b.Lane==1 ? .12f : .91f);
+                    // Newest bubble sits closest to the head; separate rows prevent
+                    // long key names from obscuring one another while typing quickly.
+                    float y = Labels.Height - (motion.Bubbles.Count-i++) * (unit+3) - 1 - (float)Math.Min(5, age / 260);
+                    var rect = new RectangleF(x,y,w,unit);
+                    using (var path = Pill(rect))
+                    using (var paper = new SolidBrush(Color.FromArgb(alpha,255,243,218)))
+                    using (var border = new Pen(Color.FromArgb(alpha,211,145,106),Math.Max(1.25f,unit*.051f)))
+                    using (var ink = new SolidBrush(Color.FromArgb(alpha,102,50,54)))
+                    {
+                        g.FillPath(paper,path);
+                        g.DrawPath(border,path);
+                        g.DrawString(b.Text,font,ink,rect,sf);
+                    }
+                }
+            }
+        }
+
+        private static void Spark(Graphics g, float x, float y, float r, Color c)
+        {
+            PointF[] pts = new PointF[8];
+            for (int i=0;i<8;i++)
+            {
+                double theta = Math.PI*i/4;
+                double d = i%2==0 ? r : .34*r;
+                pts[i] = new PointF(x+(float)(Math.Cos(theta)*d), y+(float)(Math.Sin(theta)*d*1.14));
+            }
+            using (var fill = new SolidBrush(c))
+            using (var pen = new Pen(Color.White, Math.Max(1,r*.3f)))
+            {
+                pen.LineJoin = LineJoin.Round;
+                g.DrawPolygon(pen,pts);
+                g.FillPolygon(fill,pts);
+            }
+        }
+
+        private static void Heart(Graphics g, float x, float y, float r)
+        {
+            using(var heart = new GraphicsPath())
+            using(var fill = new SolidBrush(Color.FromArgb(248,90,124)))
+            using(var pen = new Pen(Color.White, Math.Max(1,r*.22f)))
+            {
+                heart.AddBezier(x,y+r,x-2.2f*r,y-.38f*r,x-.65f*r,y-1.40f*r,x,y-.62f*r);
+                heart.AddBezier(x,y-.62f*r,x+.65f*r,y-1.40f*r,x+2.2f*r,y-.38f*r,x,y+r);
+                g.DrawPath(pen,heart);
+                g.FillPath(fill,heart);
+            }
+        }
+
+        private void Cache(string pose,int outfit)
+        {
+            if (cached==pose && cachedOutfit==outfit) return;
+            if (sprite!=null) sprite.Dispose();
+            Bitmap original = art.Get(outfit,pose);
+            double scale = Size/(double)Math.Max(original.Width,original.Height);
+            int w = Math.Max(1,(int)Math.Round(original.Width*scale));
+            int h = Math.Max(1,(int)Math.Round(original.Height*scale));
+            sprite = new Bitmap(w,h,PixelFormat.Format32bppPArgb);
+            using(var g=Graphics.FromImage(sprite))
+            using(var attr=new ImageAttributes())
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                attr.SetWrapMode(WrapMode.TileFlipXY);
+                g.DrawImage(original,new Rectangle(0,0,w,h),0,0,original.Width,original.Height,GraphicsUnit.Pixel,attr);
+            }
+            cached=pose;
+            cachedOutfit=outfit;
+        }
+
+        public bool Draw(int outfit,long t)
+        {
+            string pose=motion.Pose(t,outfit);
+            bool same=cached==pose && cachedOutfit==outfit;
+            Cache(pose,outfit);
+            bool active = t<motion.Until && pose==motion.ActionName;
+            string key = active ? motion.Direction : "";
+            float s=Size;
+            float lift = (float)(.008*s*(1-Math.Cos(t*.0022)));
+            float shift=0, tilt=0;
+            float p = active ? (float)(t-motion.Activity)/Math.Max(1,motion.Until-motion.Activity) : 0;
+            float arc = (float)Math.Sin(Math.PI*p);
+            if (active)
+            {
+                if (pose=="jump") lift += s*(key=="Y"?.085f:.155f)*4*p*(1-p);
+                if (pose=="type" || pose=="pad") lift += .021f*s*(1-(float)Math.Cos(p*Math.PI*4))*.5f;
+                if (pose=="wheel") tilt=5*(float)Math.Sin(p*2*Math.PI);
+                if (pose=="left") {shift-=s*.04f*arc;tilt=-4*arc;}
+                if (pose=="right") {shift+=s*.025f*arc;tilt=3*arc;}
+                if (pose=="surprise" || pose=="focus") shift+=s*.012f*(float)Math.Sin(p*5*Math.PI);
+                int side = key.EndsWith("←") || key=="LT" || key=="LB" || key=="LS" ? -1 :
+                           key.EndsWith("→") || key=="RT" || key=="RB" || key=="RS" ? 1 : 0;
+                if (side!=0) {shift+=side*s*.042f*arc;tilt=side*(key.Contains("摇杆")?9:5)*arc;}
+                if (key.EndsWith("↑")) lift+=.057f*s*arc;
+                if (key.EndsWith("↓")) tilt-=4*arc;
+            }
+            if (motion.Dragging) tilt = (float)(Math.Sin(t*.012)*4);
+            int x=(int)Math.Round((Frame.Width-sprite.Width)*.5+shift);
+            int y=(int)Math.Round(Frame.Height-sprite.Height-lift-.026*s);
+            bool quiet=!active && !motion.Dragging && motion.TouchStart<0;
+            if(quiet && same && lastIdleY==y) return false;
+            lastIdleY=quiet ? y : int.MinValue;
+            using(Graphics g=Graphics.FromImage(Frame))
+            {
+                g.Clear(Color.Transparent);
+                g.SmoothingMode=SmoothingMode.AntiAlias;
+                if (Math.Abs(tilt)<.1) g.DrawImageUnscaled(sprite,x,y);
+                else
+                {
+                    var state=g.Save();
+                    g.TranslateTransform(x+sprite.Width/2f,y+sprite.Height/2f);
+                    g.RotateTransform(tilt);
+                    g.InterpolationMode=InterpolationMode.HighQualityBilinear;
+                    g.DrawImage(sprite,-sprite.Width/2,-sprite.Height/2,sprite.Width,sprite.Height);
+                    g.Restore(state);
+                }
+
+                float center=Frame.Width*.5f;
+                float baseY=Frame.Height-s-lift-.026f*s;
+                if (motion.TouchStart>=0 && t-motion.TouchStart>230 && !motion.Dragging || pose=="love")
+                {
+                    float phase=(float)(t%950)/950;
+                    Heart(g,center+s*.38f,baseY+s*(.19f-.26f*phase),s*(.06f-.022f*phase));
+                    Heart(g,center-s*.35f,baseY+s*(.045f+.12f*phase),s*(.032f+.028f*phase));
+                }
+                if (active && (pose=="wink"||pose=="peek"||pose=="jump"||pose=="left"||pose=="focus"))
+                    Spark(g,center+(pose=="focus"?.45f:-.44f)*s,baseY+s*(.65f-.13f*p),s*(.032f+.04f*arc),Color.FromArgb(255,86,117));
+                if (active && (pose=="type"||pose=="wheel"||pose=="jump"||key=="RT"||key=="LT"))
+                {
+                    for(int side=-1;side<=1;side+=2)
+                    using(var edge=new Pen(Color.White,.035f*s))
+                    using(var line=new Pen(Color.FromArgb(255,153,54),.018f*s))
+                    {
+                        line.StartCap=line.EndCap=edge.StartCap=edge.EndCap=LineCap.Round;
+                        float xx=center+side*s*.33f, yy=baseY+s*(.77f-.04f*arc);
+                        for (int i=0;i<2;i++)
+                        {
+                            float a=xx+side*i*.052f*s, b=yy+i*.047f*s;
+                            foreach(var pen in new[]{edge,line})
+                                g.DrawLine(pen,a,b,a+side*(.022f+.022f*i)*s,b-(.052f-.02f*i)*s);
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        public void Dispose()
+        {
+            if(sprite!=null) sprite.Dispose();
+            Frame.Dispose();
+            Labels.Dispose();
+            font.Dispose();
+        }
+    }
+}

@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace ShinkuPet
+{
+    internal sealed class Preferences
+    {
+        public int X, Y, Size = 200, Outfit;
+        public bool First = true, Placed, Locked, Through, Fixed, Paused, Keyboard, Labels, Pad = true;
+        private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string Name = "ShinkuPet";
+        public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+        public static readonly string Custom = Path.Combine(Folder, "custom.zip");
+        public static readonly string Config = Path.Combine(Folder, "settings.ini");
+        public static readonly int[] Sizes = {112,152,200,256,320};
+
+        public static Preferences Load(string path)
+        {
+            var p = new Preferences();
+            if (!File.Exists(path)) return p;
+            var kv = new Dictionary<string,int>();
+            try
+            {
+                foreach(string line in File.ReadAllLines(path))
+                {
+                    string[] parts = line.Split('=');
+                    int v;
+                    if(parts.Length==2 && int.TryParse(parts[1],out v)) kv[parts[0]]=v;
+                }
+            }
+            catch (IOException) { return p; }
+            catch (UnauthorizedAccessException) { return p; }
+            if (!kv.ContainsKey("Keyboard")) return p;
+            p.First=false;
+            p.Placed=kv.TryGetValue("X",out p.X) && kv.TryGetValue("Y",out p.Y);
+            int n;
+            if(kv.TryGetValue("Size",out n) && Array.IndexOf(Sizes,n)>=0) p.Size=n;
+            if(kv.TryGetValue("Outfit",out n) && n>=0 && n<=3) p.Outfit=n;
+            p.Paused=kv.TryGetValue("Paused",out n) && n==1;
+            p.Locked=kv.TryGetValue("Locked",out n) && n==1;
+            p.Through=kv.TryGetValue("Through",out n) && n==1;
+            p.Fixed=kv.TryGetValue("Fixed",out n) && n==1;
+            p.Keyboard=kv["Keyboard"]==1;
+            p.Labels=p.Keyboard && kv.TryGetValue("Labels",out n) && n==1;
+            p.Pad=!kv.TryGetValue("Pad",out n) || n==1;
+            return p;
+        }
+
+        public void Save(string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var tmp=path+".new";
+            File.WriteAllLines(tmp,new[]{
+                "X="+X, "Y="+Y, "Size="+Size, "Outfit="+Outfit,
+                "Locked="+(Locked?1:0), "Through="+(Through?1:0), "Fixed="+(Fixed?1:0),
+                "Keyboard="+(Keyboard?1:0), "Labels="+(Labels?1:0), "Pad="+(Pad?1:0), "Paused="+(Paused?1:0)
+            });
+            if(File.Exists(path)) File.Replace(tmp,path,null);
+            else File.Move(tmp,path);
+        }
+
+        public static bool Startup
+        {
+            get
+            {
+                try
+                {
+                    using(var key=Registry.CurrentUser.OpenSubKey(RunKey))
+                        return key!=null && key.GetValue(Name) is string;
+                }
+                catch (System.Security.SecurityException) { return false; }
+            }
+            set
+            {
+                using(var key=Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    if(value) key.SetValue(Name,"\""+Application.ExecutablePath+"\"");
+                    else key.DeleteValue(Name,false);
+                }
+            }
+        }
+    }
+}

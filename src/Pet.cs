@@ -1,0 +1,317 @@
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+using Timer = System.Windows.Forms.Timer;
+
+namespace ShinkuPet
+{
+    internal sealed partial class Pet : Layer
+    {
+        private readonly Art art;
+        private readonly Icon badge;
+        private readonly Preferences prefs;
+        private readonly EventWaitHandle recall;
+        private readonly bool smoke;
+        private readonly Motion motion=new Motion();
+        private readonly InputMonitor input=new InputMonitor();
+        private readonly Layer bubbles=new Layer(true);
+        private readonly Stopwatch clock=Stopwatch.StartNew();
+        private readonly Timer timer=new Timer();
+        private readonly NotifyIcon tray=new NotifyIcon();
+        private readonly ContextMenuStrip menu=new ContextMenuStrip();
+        private Renderer render;
+        private Point down, origin;
+        private bool dialog, closing, warned, menuActive;
+        private int connected, demo = -1;
+        private long demoNext;
+        private static readonly string[] DemoInputs={"A","X","B","方向键↑","左摇杆←","右摇杆→","RB","LT","Y"};
+        private long Now { get {return clock.ElapsedMilliseconds;} }
+
+        public Pet(Art art,Icon icon,Preferences prefs,EventWaitHandle recall,bool smoke) : base(prefs.Through)
+        {
+            this.art=art; this.badge=icon; this.prefs=prefs; this.recall=recall; this.smoke=smoke;
+            Text="真红桌宠";
+            Icon=icon;
+            Cursor=Cursors.Hand;
+            motion.Fixed=prefs.Fixed;
+            render=new Renderer(art,motion,prefs.Size);
+            Size=render.Frame.Size;
+            if(prefs.Placed) Location=Fit(new Point(prefs.X,prefs.Y));
+            else Home();
+            if(smoke) Location=new Point(SystemInformation.VirtualScreen.Left-1400,SystemInformation.VirtualScreen.Top-1400);
+
+            BuildMenu();
+            tray.Icon=icon;
+            tray.ContextMenuStrip=menu;
+            tray.MouseClick+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left && !dialog) ToggleVisible();};
+            input.KeyPressed+=delegate(string key)
+            {
+                if(!menuActive && !dialog && Visible)
+                {
+                    StopDemo();
+                    motion.Key(key,Now,prefs.Labels);
+                    Wake();
+                }
+            };
+            input.MousePressed+=delegate(string key)
+            {
+                if(menuActive || dialog || !Visible || motion.TouchStart>=0) return;
+                Point p=PointToClient(Control.MousePosition);
+                if(!prefs.Through && ClientRectangle.Contains(p) && render.Frame.GetPixel(p.X,p.Y).A>0 && key!="wheel") return;
+                StopDemo();
+                motion.Mouse(key,Now);
+                Wake();
+            };
+            input.PadPressed+=delegate(string key)
+            {
+                if(!menuActive && !dialog && Visible)
+                {
+                    StopDemo();
+                    motion.Pad(key,Now);
+                    Wake();
+                }
+            };
+            timer.Tick+=Tick;
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if(!smoke)
+            {
+                tray.Visible=true;
+                UpdateInput();
+                if(prefs.First) Save();
+                motion.Play(motion.Holding ? "wink" : prefs.Outfit==0 ? "wave":"peek",Now,980);
+            }
+            else {motion.Key("A",Now,true); PassThrough(true);}
+            Draw();
+            timer.Interval=30;
+            timer.Start();
+        }
+
+        private void Wake() { if(Visible && timer.Interval!=24) timer.Interval=24; }
+
+        private void Tick(object sender,EventArgs e)
+        {
+            if(smoke)
+            {
+                if(Now>=320){ Close(); return; }
+                if(Now>=120){ PassThrough(false); motion.Pad("A",Now); }
+            }
+            if(!dialog && recall!=null && recall.WaitOne(0))
+            {
+                if(!Visible) ToggleVisible();
+                else { Home(); Save(); }
+                motion.Play(motion.Holding ? "wink":"peek",Now,740);
+            }
+            if(!Visible) return;
+            long t=Now;
+            if(motion.TouchStart>=0 && (Control.MouseButtons & MouseButtons.Left)==0)
+            {
+                if(motion.Dragging) Save();
+                motion.Dragging=false;
+                motion.TouchStart=-1;
+                Capture=false;
+            }
+            if(demo>=0 && t>=demoNext)
+            {
+                if(demo>=DemoInputs.Length) StopDemo();
+                else { motion.Pad(DemoInputs[demo++],t); demoNext=t+795; }
+            }
+            if(connected>0 && input.ConnectedCount==0 && demo<0 && !smoke && motion.UsingPad)
+                motion.Clear(t);
+            connected=input.ConnectedCount;
+            if(menuActive) UpdateStatus();
+            motion.Prune(t);
+            if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
+            Draw();
+            int rate=(t<motion.Until || motion.Bubbles.Count!=0 || motion.TouchStart>=0) ? 24 : 95;
+            if(timer.Interval!=rate) timer.Interval=rate;
+        }
+
+        private void Draw()
+        {
+            long t=Now;
+            if(render.Draw(prefs.Outfit,t)) Present(render.Frame);
+            if(motion.Bubbles.Count==0 || !Visible)
+            {
+                if(bubbles.Visible) bubbles.Hide();
+                return;
+            }
+            render.DrawLabels(t);
+            var work=Screen.FromControl(this).WorkingArea;
+            int w=render.Labels.Width,h=render.Labels.Height;
+            int x=Left+(Width-w)/2, y=Bottom-prefs.Size-h-6;
+            if(!smoke)
+            {
+                x=Math.Max(work.Left,Math.Min(x,work.Right-w));
+                y=Math.Max(work.Top,y);
+            }
+            bubbles.Bounds=new Rectangle(x,y,w,h);
+            bubbles.Present(render.Labels);
+            if(!bubbles.Visible) bubbles.Show(this);
+        }
+
+        private void Save()
+        {
+            if(smoke) return;
+            prefs.X=Left; prefs.Y=Top;
+            try { prefs.Save(Preferences.Config); }
+            catch(Exception ex)
+            {
+                if(!warned)
+                {
+                    warned=true;
+                    tray.ShowBalloonTip(3500,"未能保存偏好",ex.Message,ToolTipIcon.Warning);
+                }
+            }
+        }
+
+        private void UpdateInput()
+        {
+            if(smoke) return;
+            bool enable=Visible && !prefs.Paused && !dialog && !closing;
+            input.KeyboardEnabled=prefs.Keyboard;
+            input.SetEnabled(enable,prefs.Pad);
+            tray.Text=!Visible ? "真红桌宠 · 左键唤回" : prefs.Paused ? "真红桌宠 · 互动已暂停" :
+                prefs.Through ? "真红桌宠 · 右键关闭穿透" : "真红桌宠 · 左键隐藏，右键设置";
+            if(enable && !input.Available)
+                tray.ShowBalloonTip(3800,"暂时无法接收键鼠输入","请尝试暂停后重新开启互动。",ToolTipIcon.Warning);
+        }
+
+        private void ToggleVisible()
+        {
+            StopDemo();
+            motion.Clear(Now);
+            bubbles.Hide();
+            if(Visible) { Hide(); timer.Interval=400; }
+            else
+            {
+                Location=Fit(Location);
+                Show();
+                motion.Play(motion.Holding ? "wink":"peek",Now,520);
+                Wake();
+                Draw();
+            }
+            UpdateInput();
+        }
+
+        private void StopDemo()
+        {
+            if(demo<0) return;
+            demo=-1;
+            motion.Clear(Now);
+        }
+
+        private void Home()
+        {
+            Rectangle work=Screen.PrimaryScreen.WorkingArea;
+            Location=new Point(work.Right-Width-12,work.Bottom-Height-12);
+        }
+
+        private Point Fit(Point p)
+        {
+            var work=Screen.FromRectangle(new Rectangle(p,Size)).WorkingArea;
+            int margin=prefs.Size/11;
+            return new Point(Math.Max(work.Left-margin,Math.Min(p.X,work.Right-Width+margin)),
+                Math.Max(work.Top,Math.Min(p.Y,work.Bottom-Height)));
+        }
+
+        private void Rebuild()
+        {
+            int x=Left+Width/2,y=Bottom;
+            render.Dispose();
+            render=new Renderer(art,motion,prefs.Size);
+            Size=render.Frame.Size;
+            Location=Fit(new Point(x-Width/2,y-Height));
+            motion.Fixed=prefs.Fixed;
+            StopDemo();
+            motion.Clear(Now);
+            if(Visible) Draw();
+            Wake();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if(e.Button!=MouseButtons.Left || menuActive || dialog || prefs.Through) return;
+            StopDemo();
+            down=Control.MousePosition;
+            origin=Location;
+            motion.TouchStart=Now;
+            motion.Dragging=false;
+            motion.Until=Now;
+            Capture=true;
+            Wake();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if(motion.TouchStart<0 || prefs.Locked || prefs.Through) return;
+            Point p=Control.MousePosition;
+            int dx=p.X-down.X,dy=p.Y-down.Y;
+            if(Math.Abs(dx)+Math.Abs(dy)>6) motion.Dragging=true;
+            if(motion.Dragging) Location=Fit(new Point(origin.X+dx,origin.Y+dy));
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if(e.Button==MouseButtons.Right && !dialog && !prefs.Through)
+            {
+                menu.Show(Control.MousePosition);
+                return;
+            }
+            if(e.Button!=MouseButtons.Left || motion.TouchStart<0) return;
+            bool moved=motion.Dragging;
+            bool pat=Now-motion.TouchStart>=230;
+            motion.Dragging=false;
+            motion.TouchStart=-1;
+            Capture=false;
+            if(moved) Save();
+            else motion.Play(motion.Holding ? "wink" : pat ? "love":"peek",Now,pat?970:510);
+            Wake();
+        }
+
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+            if(!Capture && motion.TouchStart>=0)
+            {
+                motion.TouchStart=-1;
+                motion.Dragging=false;
+            }
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            closing=true;
+            timer.Stop();
+            tray.Visible=false;
+            input.Dispose();
+            bubbles.Hide();
+            Save();
+            base.OnFormClosing(e);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if(disposing)
+            {
+                input.Dispose();
+                timer.Dispose();
+                tray.Dispose();
+                menu.Dispose();
+                bubbles.Dispose();
+                if(render!=null) render.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+}

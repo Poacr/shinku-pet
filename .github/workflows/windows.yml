@@ -1,0 +1,54 @@
+name: Windows
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile, test and package
+        shell: powershell
+        run: .\build.ps1 -Package
+      - name: Read release version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Get-Item dist/ShinkuPet.exe).VersionInfo
+          "tag=v$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart)" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ShinkuPet
+          path: |
+            dist/ShinkuPet.exe
+            dist/ShinkuPet-Windows.zip
+          if-no-files-found: error
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ShinkuPet
+          path: dist
+      - name: Publish a new version only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -eu
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Keeping its original files."
+          else
+            gh release create "$TAG" dist/ShinkuPet-Windows.zip dist/ShinkuPet.exe \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "真红桌宠 $TAG" \
+              --notes "推荐下载 ShinkuPet-Windows.zip，内含桌宠、阅读时光示例主题和使用说明。也可直接运行 ShinkuPet.exe。首次启动可选择是否显示按键名称。"
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '{url, assets: [.assets[].name]}'
+          fi
