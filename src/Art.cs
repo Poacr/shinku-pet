@@ -17,9 +17,9 @@ namespace ShinkuPet
         {
             sheets[0] = Read("daily", Names);
             sheets[1] = Read("dress", Names);
-            sheets[2] = Read("detective", Names);
+            sheets[2] = Read("casual", Names);
             extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat","point","cheer","punch"});
-            typing = Read("typing",new[]{"daily","dress","detective"});
+            typing = Read("typing",new[]{"daily","dress","casual"});
         }
 
         private static Dictionary<string, Bitmap> Read(string file, string[] names)
@@ -40,7 +40,7 @@ namespace ShinkuPet
         public bool HasCustom { get { return sheets[3] != null; } }
         public Bitmap TypingBody(int id)
         {
-            return typing[id==1 ? "dress":id==2 ? "detective":"daily"];
+            return typing[id==1 ? "dress":id==2 ? "casual":"daily"];
         }
         public void SetCustom(Dictionary<string, Bitmap> custom)
         {

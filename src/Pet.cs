@@ -127,7 +127,7 @@ namespace ShinkuPet
         {
             long t=Now;
             if(!smoke) KeepBoardOnScreen();
-            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys)) Present(render.Frame);
+            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys,prefs.Headset)) Present(render.Frame);
             if(motion.Board.Active || motion.Bubbles.Count==0 || !Visible)
             {
                 if(bubbles.Visible) bubbles.Hide();

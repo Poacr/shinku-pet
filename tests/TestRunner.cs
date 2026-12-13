@@ -27,6 +27,8 @@ namespace ShinkuPet
             InputTests.Run();
             GameProfileTests.Run();
             GameModeTests.Run();
+            HeadsetTests.Run();
+            MouseTravelTests.Run();
             CursorTests.Run();
             ThemeTests.Run();
             MotionTests.Run();

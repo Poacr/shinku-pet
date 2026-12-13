@@ -87,6 +87,8 @@ namespace ShinkuPet
                     {
                         m.SwitchGame(p,0);
                         r.Draw(0,0);
+                        PointF mouse=r.Panel.MouseCenter;
+                        PointF rest=r.Panel.Left.Position;
                         long time=5;
                         foreach(string key in p.Keys)
                         {
@@ -96,23 +98,35 @@ namespace ShinkuPet
                             r.Draw(0,time+61);
                             var point=r.Panel.Target(key);
                             Check(r.Panel.Caps[key].Contains(point) && point.Y>240,"key target");
-                            Check(r.Panel.Left.Position==point || r.Panel.Right.Position==point,"finger on "+key);
+                            Check(r.Panel.Left.Position==point && r.Panel.MouseCenter==mouse,"keyboard hand on "+key);
                             m.Prune(time+114);
                             r.Draw(0,time+114);
                             r.Draw(0,time+231);
-                            Check(!r.Panel.Moving && r.Panel.Left.Position.Y==244 && r.Panel.Right.Position.Y==244,"return to rest");
+                            Check(!r.Panel.Moving && r.Panel.Left.Position==rest && r.Panel.MouseCenter==mouse,"return to rest");
                             time+=240;
                         }
                     }
                     m.SwitchGame(world,0);
                     m.GameEvent("Shift",true,false,5);m.GameEvent("W",true,false,6);
                     r.Draw(0,10);r.Draw(0,80);
-                    Check(r.Panel.Left.Position==r.Panel.Target("W") && r.Panel.Right.Position==r.Panel.Target("Shift"),"chord");
+                    var centre=r.Panel.MouseCenter;
+                    Check(r.Panel.Left.Position==r.Panel.Target("W") && m.Board.Lit("Shift"),"newest chord key");
                     m.GameEvent("W",false,false,81);m.GameEvent("W",true,false,82);
                     r.Draw(0,83);r.Draw(0,108);
                     Check(r.Panel.Moving && r.Panel.Left.Position.Y<r.Panel.Target("W").Y,"repeat bounce");
                     r.Draw(0,110,false);r.Draw(0,180,false);
-                    Check(r.Panel.Left.Position==r.Panel.Target("W") && r.Panel.Right.Position==r.Panel.Target("Shift"),"hidden names preserve chord targets");
+                    Check(r.Panel.Left.Position==r.Panel.Target("W") && r.Panel.MouseCenter==centre,"hidden names preserve hand roles");
+                    m.GameEvent("W",false,false,200);
+                    m.Board.Move(400,-500);
+                    m.Prune(201);r.Draw(0,201,false);
+                    r.Draw(0,265,false);
+                    Check(r.Panel.MouseCenter.X>centre.X && r.Panel.MouseCenter.Y<centre.Y &&
+                        r.Panel.Left.Position==r.Panel.Target("Shift"),"mouse travels while key hand returns to held key");
+                    m.GameEvent("left",true,true,270);
+                    m.Board.Move(-900,1200);
+                    m.Prune(280);r.Draw(0,280,false);
+                    Check(r.Panel.MouseCenter.X<centre.X && r.Panel.MouseCenter.Y>centre.Y && m.Board.Lit("left") &&
+                        r.Panel.Left.Position==r.Panel.Target("Shift"),"dragging across the mat while holding Shift");
                 }
             }
 
@@ -150,6 +164,8 @@ namespace ShinkuPet
             prefs.Paused=false;
             prefs.Keyboard=prefs.GameKeys=true;
             prefs.Labels=false;
+            prefs.MouseMotion=false;
+            prefs.GameMouseMotion=true;
             var profile=profiles[0];
             ApplyGame(profile,true,Now);
             if ((ReadStyle(Handle,-20)&0x20)==0) throw new Exception("Game auto pass-through");
@@ -159,10 +175,16 @@ namespace ShinkuPet
             motion.Prune(Now);
             Draw();
             if(bubbles.Visible || motion.Bubbles.Count!=0 || !motion.Board.Lit("W") || motion.Board.Lit("P")
-                || !motion.Board.Lit("x1") || !motion.Board.Lit("x2") || motion.Board.X<=0)
+                || !motion.Board.Lit("x1") || !motion.Board.Lit("x2") || motion.Board.X<=0 || motion.Board.PadX<=0)
                 throw new Exception("Game overlay input");
             ApplyGame(profile,true,Now);
-            if(motion.Board.Lit("W") || motion.Board.Lit("x1")) throw new Exception("Focus change");
+            if(motion.Board.Lit("W") || motion.Board.Lit("x1") || motion.Board.PadX!=0) throw new Exception("Focus change");
+            prefs.GameMouseMotion=false;
+            prefs.MouseMotion=true;
+            input.Dispatch(0,IntPtr.Zero,new RawBody{ X=140,Y=60,MouseFlags=0x04 });
+            motion.Prune(Now);
+            if(motion.Board.PadX!=0 || motion.Board.PadY!=0 || !motion.Board.Lit("right"))
+                throw new Exception("Game movement disabled independently of desktop and buttons");
             ApplyGame(null,true,Now);
             OnKeyChanged("W",true);
             Draw();

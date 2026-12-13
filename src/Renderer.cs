@@ -137,12 +137,12 @@ namespace ShinkuPet
             cachedOutfit=outfit;
         }
 
-        public bool Draw(int outfit,long t,bool labels=true)
+        public bool Draw(int outfit,long t,bool labels=true,bool headset=true)
         {
             if(motion.Board.Active)
             {
                 lastIdleY=int.MinValue;
-                return Panel.Draw(Frame,art,outfit,motion.Board,t,labels);
+                return Panel.Draw(Frame,art,outfit,motion.Board,t,labels,headset);
             }
             Panel.Reset();
             string pose=motion.Pose(t,outfit);

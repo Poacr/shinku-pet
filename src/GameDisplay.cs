@@ -7,7 +7,7 @@ using System.Drawing.Text;
 namespace ShinkuPet
 {
     // The character, articulated arms, keyboard and mouse share one drawing space.
-    internal sealed class GameDisplay : IDisposable
+    internal sealed partial class GameDisplay : IDisposable
     {
         private readonly Font normal, tiny;
         private readonly StringFormat centre = new StringFormat {
@@ -78,55 +78,6 @@ namespace ShinkuPet
             return Math.Min(60, Math.Max(26, ShortName(key).Length*7+10));
         }
 
-        private void Mouse(Graphics g,GameInput m)
-        {
-            float x=232;
-            Key(g,new RectangleF(x,21,30,22),"侧2",m.Lit("x2"));
-            Key(g,new RectangleF(x,49,30,22),"侧1",m.Lit("x1"));
-            x+=36+m.X*2.5f;
-            float y=12+m.Y*2.5f;
-            var body=new RectangleF(x,y,44,68);
-            Box(g,body,20,Color.FromArgb(254,225,221),Border);
-            using(var path=Renderer.Pill(x,y,44,68,20))
-            {
-                var state=g.Save();
-                g.SetClip(path);
-                using(var b=new SolidBrush(m.Lit("left")?Hot:Ivory))
-                {
-                    g.FillRectangle(b,x,y,22,30);
-                    b.Color=m.Lit("right")?Hot:Ivory;
-                    g.FillRectangle(b,x+22,y,22,30);
-                }
-                using(var pen=new Pen(Ink,1.7f))
-                {
-                    g.DrawLine(pen,x+22,y,x+22,y+30);
-                    g.DrawLine(pen,x,y+30,x+44,y+30);
-                }
-                g.Restore(state);
-            }
-            bool scroll=m.Lit("wheelUp")||m.Lit("wheelDown")||m.Lit("wheelLeft")||m.Lit("wheelRight");
-            float up=m.Lit("wheelUp")?-4:m.Lit("wheelDown")?4:0;
-            float across=m.Lit("wheelLeft")?-3:m.Lit("wheelRight")?3:0;
-            Box(g,new RectangleF(x+18+across,y+9+up,8,14),4,
-                m.Lit("middle")?Hot:scroll?Gold:Color.FromArgb(242,179,180),Ink);
-            float cx=x+22,cy=y+48;
-            using(var p=new Pen(Color.FromArgb(227,163,169),1.4f))g.DrawEllipse(p,cx-12,cy-12,24,24);
-            using(var dot=new SolidBrush(Ink))
-            {
-                if (Math.Abs(m.X)+Math.Abs(m.Y)>.045)
-                {
-                    var saved=g.Save();
-                    g.TranslateTransform(cx,cy);
-                    g.RotateTransform((float)(Math.Atan2(m.Y,m.X)*180/Math.PI));
-                    float r=6+5*(float)Math.Sqrt(m.X*m.X+m.Y*m.Y);
-                    dot.Color=Hot;
-                    g.FillPolygon(dot,new[]{new PointF(r,0),new PointF(-4,-6),new PointF(-1,0),new PointF(-4,6)});
-                    g.Restore(saved);
-                }
-                else g.FillEllipse(dot,cx-2.7f,cy-2.7f,5.4f,5.4f);
-            }
-        }
-
         internal sealed class Hand
         {
             internal PointF Position;
@@ -134,9 +85,9 @@ namespace ShinkuPet
             private PointF start, end;
             private long began;
             private int duration,strike;
-            public void Home(float x)
+            public void Reset(PointF rest)
             {
-                start=end=Position=new PointF(x,244);
+                start=end=Position=rest;
                 KeyName=null;
                 duration=strike=0;
             }
@@ -156,10 +107,13 @@ namespace ShinkuPet
             }
         }
 
-        internal readonly Hand Left=new Hand(), Right=new Hand();
+        private static readonly PointF Home=new PointF(92,238);
+        internal readonly Hand Left=new Hand();
+        internal PointF MouseCenter { get; private set; }
         internal readonly Dictionary<string,RectangleF> Caps=new Dictionary<string,RectangleF>();
         private int revision=-1, generation=-1, costume=-1;
-        private bool show;
+        private readonly CatHeadset accessory=new CatHeadset();
+        private bool show,wearing;
         private float lastLift;
         public bool Moving {get;private set;}
 
@@ -169,12 +123,12 @@ namespace ShinkuPet
         {
             float total=0;
             for(int i=start;i<end;i++) total+=Weight(keys[i]);
-            float x=13,avail=218-4.5f*(end-start-1);
+            float x=15,avail=177-3.5f*(end-start-1);
             for(int i=start;i<end;i++)
             {
                 float w=avail*Weight(keys[i])/total;
                 Caps[keys[i]]=new RectangleF(x,top,w,height);
-                x+=w+4.5f;
+                x+=w+3.5f;
             }
         }
 
@@ -182,14 +136,14 @@ namespace ShinkuPet
         {
             Caps.Clear();
             var keys=board.Profile.Keys;
-            if(keys.Length<=4) Row(keys,0,keys.Length,256,39);
+            if(keys.Length<=4) Row(keys,0,keys.Length,251,40);
             else
             {
                 int split=(keys.Length+1)/2;
-                Row(keys,0,split,247,25);
-                Row(keys,split,keys.Length,278,25);
+                Row(keys,0,split,242,25);
+                Row(keys,split,keys.Length,273,25);
             }
-            Left.Home(75); Right.Home(175);
+            Left.Reset(Home);
         }
 
         internal PointF Target(string key)
@@ -200,30 +154,12 @@ namespace ShinkuPet
 
         private void MoveHands(GameInput board,long t)
         {
-            string l=null,r=null,first=board.Recent(0);
-            if (first!=null)
-            {
-                float primary=Target(first).X;
-                if(primary<122) l=first; else r=first;
-                // A chord can use both hands. Keep the nearer hand on the most
-                // recent key when adjacent fingers would overlap or cross.
-                for(int i=1;board.Recent(i)!=null;i++)
-                {
-                    string other=board.Recent(i);
-                    float next=Target(other).X;
-                    if(Math.Abs(primary-next)<32 || Math.Min(primary,next)>147 || Math.Max(primary,next)<100) continue;
-                    l=primary<next ? first:other; r=l==first ? other:first;
-                    break;
-                }
-            }
-            PointF a=l==null ? new PointF(75,244):Target(l);
-            PointF b=r==null ? new PointF(175,244):Target(r);
-            if(a.X+36>b.X)
-            {
-                if(l==null) a.X=b.X-36;
-                else if(r==null) b.X=a.X+36;
-            }
-            Moving=Left.Reach(l,a,t,board.Strike(l)) | Right.Reach(r,b,t,board.Strike(r));
+            // The keyboard hand takes the most recent press and falls back to
+            // the last held key. Chords stay illuminated independently.
+            string key=board.Recent(0);
+            Moving=Left.Reach(key,key==null ? Home:Target(key),t,board.Strike(key));
+            // Keep the mouse and the gripping fingers on one moving anchor.
+            MouseCenter=new PointF(260+board.PadX*25,267+board.PadY*11);
         }
 
         private static void Surface(Graphics g,GraphicsPath path,Color light,Color shade,float line)
@@ -239,10 +175,10 @@ namespace ShinkuPet
 
         // Curved tapered sleeve from the shoulder to a cuff just behind the
         // knuckles. The index finger's lowest point is exactly the key target.
-        private static void Arm(Graphics g,int outfit,float sx,float sy,Hand hand,bool left)
+        private static void Arm(Graphics g,int outfit,float sx,float sy,PointF target,bool left)
         {
             float sign=left?-1:1;
-            float px=hand.Position.X,py=hand.Position.Y;
+            float px=target.X,py=target.Y;
             float wx=px+sign*2,wy=py-15;
             float width=outfit==1?19:outfit==2?25:29;
             float elbow=sx+sign*22+(wx-sx)*.39f;
@@ -275,9 +211,9 @@ namespace ShinkuPet
                     g.DrawBezier(pen,-16,0,-8,-10,10,-10,16,-1);
                 g.Restore(cuff);
             }
+            if(!left) return;
             var save=g.Save();
             g.TranslateTransform(px,py);
-            if(!left) g.ScaleTransform(-1,1);
             using(var paw=new GraphicsPath())
             {
                 paw.AddBezier(-16,-11,-16,-27,8,-29,15,-15);
@@ -300,36 +236,30 @@ namespace ShinkuPet
 
         private void Keyboard(Graphics g,GameInput b)
         {
-            Box(g,new RectangleF(2,237,240,81),13,Ivory,Ivory);
-            Box(g,new RectangleF(5,239,234,76),10,Color.FromArgb(188,115,122),Ink);
-            Box(g,new RectangleF(5,237,234,73),10,Color.FromArgb(100,54,66),Ink);
+            Box(g,new RectangleF(9,239,189,68),9,Color.FromArgb(170,94,117),Ink);
+            Box(g,new RectangleF(9,235,189,68),9,Color.FromArgb(99,54,77),Ink);
             foreach(var item in Caps)
             {
                 string name=item.Key;
                 bool lit=show && b.Lit(name);
                 RectangleF r=item.Value;
-                bool touch=(Left.KeyName==name && Left.Position.Y>=r.Y+4 && Math.Abs(Left.Position.X-Target(name).X)<6)
-                        || (Right.KeyName==name && Right.Position.Y>=r.Y+4 && Math.Abs(Right.Position.X-Target(name).X)<6);
+                bool touch=Left.KeyName==name && Left.Position.Y>=r.Y+4 && Math.Abs(Left.Position.X-Target(name).X)<6;
                 if(touch) r.Y+=2;
                 Key(g,r,show?ShortName(name):" ",lit);
             }
-            var save=g.Save();
-            g.TranslateTransform(34,231);
-            g.ScaleTransform(.91f,.98f);
-            Mouse(g,b);
-            g.Restore(save);
         }
 
-        public bool Draw(Bitmap frame,Art art,int outfit,GameInput input,long t,bool labels)
+        public bool Draw(Bitmap frame,Art art,int outfit,GameInput input,long t,bool labels,bool headset)
         {
             bool layout=generation!=input.Generation || show!=labels || costume!=outfit;
             float lift=(float)Math.Round(1.35*Math.Sin(t*.0028));
-            if(!layout && !Moving && input.Revision==revision && lift==lastLift) return false;
+            if(!layout && wearing==headset && !Moving && input.Revision==revision && lift==lastLift) return false;
+            wearing=headset;
             if(layout) Layout(input);
             revision=input.Revision; generation=input.Generation; show=labels; costume=outfit;
             lastLift=lift;
             MoveHands(input,t);
-            float x=5+input.X*4, y=3+lift+input.Y*2;
+            float x=28+input.X*4, y=3+lift+input.Y*2;
             using(var g=Graphics.FromImage(frame))
             {
                 g.Clear(Color.Transparent);
@@ -337,16 +267,23 @@ namespace ShinkuPet
                 g.SmoothingMode=SmoothingMode.AntiAlias;
                 g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
                 g.ScaleTransform(frame.Width/320f,frame.Height/320f);
-                g.DrawImage(art.TypingBody(outfit),x,y,251,251);
+                if(headset)
+                    accessory.Draw(g,art.TypingBody(outfit),outfit==2,x,y,
+                        Left.KeyName!=null,MouseActive(input));
+                else g.DrawImage(art.TypingBody(outfit),x,y,251,251);
+                Desk(g);
                 Keyboard(g,input);
-                Arm(g,outfit,x+87,y+211,Left,true);
-                Arm(g,outfit,x+174,y+211,Right,false);
+                Mouse(g,input);
+                Arm(g,outfit,x+87,y+211,Left.Position,true);
+                Arm(g,outfit,x+174,y+211,new PointF(MouseCenter.X,MouseCenter.Y-4),false);
+                Grip(g,input);
             }
             return true;
         }
 
         public void Dispose()
         {
+            accessory.Dispose();
             normal.Dispose(); tiny.Dispose(); centre.Dispose();
         }
     }

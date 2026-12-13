@@ -77,6 +77,14 @@ namespace ShinkuPet
         public int Revision { get; private set; }
         public float X { get; private set; }
         public float Y { get; private set; }
+        // Position on the virtual pad persists after the transient head tilt stops.
+        private const double HalfPad = 360;
+        private double padCountsX,padCountsY;
+        public float PadX { get; private set; }
+        public float PadY { get; private set; }
+        private float TargetX { get { return (float)(padCountsX/HalfPad); } }
+        private float TargetY { get { return (float)(padCountsY/HalfPad); } }
+        private bool Following { get { return PadX!=TargetX || PadY!=TargetY; } }
         private long movedAt;
         private double dx,dy;
 
@@ -89,6 +97,8 @@ namespace ShinkuPet
             strikes.Clear();
             Generation++;
             dx = dy = X = Y = 0;
+            padCountsX = padCountsY = PadX = PadY = 0;
+            movedAt=0;
             Revision++;
         }
 
@@ -117,9 +127,20 @@ namespace ShinkuPet
         public void Move(int x,int y)
         {
             dx+=x; dy+=y;
+            if(!Active) return;
+            // Clamp each raw packet so excess motion past an edge never has to
+            // be undone, even when the direction reverses within a single frame.
+            padCountsX=Math.Max(-HalfPad,Math.Min(HalfPad,padCountsX+x));
+            padCountsY=Math.Max(-HalfPad,Math.Min(HalfPad,padCountsY+y));
         }
 
-        public bool Animating { get { return dx!=0 || dy!=0 || X!=0 || Y!=0 || pulses.Count>0; } }
+        public bool Animating { get { return dx!=0 || dy!=0 || X!=0 || Y!=0 || Following || pulses.Count>0; } }
+
+        private float Follow(float position,float target,long now)
+        {
+            if(now-movedAt>=80 || Math.Abs(target)==1 || Math.Abs(target-position)<.004f) return target;
+            return position+.75f*(target-position);
+        }
 
         public void Advance(long now)
         {
@@ -131,7 +152,7 @@ namespace ShinkuPet
                 if(!held.Contains(key)) { fingers.Remove(key); strikes.Remove(key); }
                 Revision++;
             }
-            // Accumulate deltas per frame, then ease the mouse back to centre.
+            // Accumulate deltas per frame, then ease the head back to centre.
             // This also works when a game continually recentres the OS cursor.
             if (dx!=0 || dy!=0)
             {
@@ -144,6 +165,12 @@ namespace ShinkuPet
             {
                 X*=.65f; Y*=.65f;
                 if (now-movedAt>195 || Math.Abs(X)+Math.Abs(Y)<.025f) X=Y=0;
+                Revision++;
+            }
+            if(Following)
+            {
+                PadX=Follow(PadX,TargetX,now);
+                PadY=Follow(PadY,TargetY,now);
                 Revision++;
             }
         }

@@ -94,7 +94,8 @@ namespace ShinkuPet
 
         private void OnMouseMoved(int dx,int dy)
         {
-            if(!Interactive || !prefs.MouseMotion || motion.TouchStart>=0 || motion.Holding || demo>=0) return;
+            if(!Interactive || motion.TouchStart>=0 || motion.Holding || demo>=0) return;
+            if(!(motion.Board.Active ? prefs.GameMouseMotion : prefs.MouseMotion)) return;
             motion.Board.Move(dx,dy);
             Wake();
         }
@@ -121,6 +122,8 @@ namespace ShinkuPet
             }
             Item(items,"关闭游戏模式",delegate { manual=null; prefs.AutoGame=false; ResetInput(); },manual==null && !prefs.AutoGame);
             items.Add(new ToolStripSeparator());
+            Item(items,"佩戴猫耳耳机",delegate { prefs.Headset=!prefs.Headset; Wake(); },prefs.Headset);
+            Item(items,"鼠标跟随",delegate { prefs.GameMouseMotion=!prefs.GameMouseMotion; ResetInput(); },prefs.GameMouseMotion);
             Item(items,"自动识别时穿透桌宠",delegate{prefs.GameThrough=!prefs.GameThrough;PassThrough(Through);},prefs.GameThrough);
             var show=Item(items,"显示游戏键位",delegate { prefs.GameKeys=!prefs.GameKeys; ResetInput(); },prefs.ShowGameKeys);
             show.Enabled=prefs.Keyboard;

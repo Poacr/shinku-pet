@@ -12,6 +12,7 @@ namespace ShinkuPet
         public int X, Y, Size = 200, Outfit;
         public bool First = true, Placed, Locked, Through, Fixed, Paused, Keyboard, Labels, Pad = true;
         public bool AutoGame = true, GameThrough = true, MouseMotion = true, GameKeys;
+        public bool Headset = true, GameMouseMotion = true;
         public bool ShowGameKeys { get { return Keyboard && GameKeys; } }
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string Name = "ShinkuPet";
@@ -55,6 +56,8 @@ namespace ShinkuPet
             p.AutoGame=!kv.TryGetValue("AutoGame",out n) || n==1;
             p.GameThrough=!kv.TryGetValue("GameThrough",out n) || n==1;
             p.MouseMotion=!kv.TryGetValue("MouseMotion",out n) || n==1;
+            p.Headset=!kv.TryGetValue("Headset",out n) || n==1;
+            p.GameMouseMotion=!kv.TryGetValue("GameMouseMotion",out n) || n==1;
             return p;
         }
 
@@ -67,7 +70,7 @@ namespace ShinkuPet
                 "Locked="+(Locked?1:0), "Through="+(Through?1:0), "Fixed="+(Fixed?1:0),
                 "Keyboard="+(Keyboard?1:0), "Labels="+(Labels?1:0), "Pad="+(Pad?1:0), "Paused="+(Paused?1:0),
                 "AutoGame="+(AutoGame?1:0), "GameThrough="+(GameThrough?1:0), "MouseMotion="+(MouseMotion?1:0),
-                "GameKeys="+(GameKeys?1:0)
+                "GameKeys="+(GameKeys?1:0), "Headset="+(Headset?1:0), "GameMouseMotion="+(GameMouseMotion?1:0)
             });
             if(File.Exists(path)) File.Replace(tmp,path,null);
             else File.Move(tmp,path);

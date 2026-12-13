@@ -1,5 +1,9 @@
 # 真红桌宠 · 服装改绘提示词
 
+## v1.4.0 游戏模式猫耳耳机与小桌面
+
+耳机采用参考图中的灰紫色绒边、浅粉内耳和细头梁。程序用 `src/CatHeadset.cs` 绘制配件，保留三套服装原图，单独处理刘海和贝雷帽的遮挡。画面左手敲键，右手握住鼠标，桌面和手指动作见 `src/GameDesk.cs` 和 `src/GameDisplay.cs`。参考图未随程序分发。下方的历史提示词中，第三套服装的名称已统一为私服。
+
 ## v1.3.1 游戏模式分层动作
 
 使用内置图像生成工具，根据三套打字动作和光标版的领口对照图制作无手、无键盘的底图，打包为 `assets/typing.png`。程序根据游戏配置绘制键帽，再把手指落点与每颗键的坐标对应。以下为底图提示词。
@@ -14,7 +18,7 @@ Use case: precise-object-edit. Production layers for an animated desktop charact
 
 ## v1.2.0 白大褂领口（已被取代）
 
-本次用内置图像生成工具重新对照「喵」「戳」「祈祷」等原表情，替换了 `assets/daily.png` 的 12 个动作，更新了 `assets/special.png` 中露出日常装的 9 个动作，并从待机图重新制作图标。白裙和侦探装沿用 v1.1.0。原表情仅作参考，未随程序分发。
+本次用内置图像生成工具重新对照「喵」「戳」「祈祷」等原表情，替换了 `assets/daily.png` 的 12 个动作，更新了 `assets/special.png` 中露出日常装的 9 个动作，并从待机图重新制作图标。白裙和私服沿用 v1.1.0。原表情仅作参考，未随程序分发。
 
 先生成日常装九宫格，再将它作为最后一张参考图，分别重绘握柄、待机和互动三组。从握柄图只取第一排。胸布的小三角另外改绘，按每个动作的领口方向贴合到 19 个可见位置。茶杯、信封等道具遮挡胸布时保留遮挡。下方是共用提示词、各组追加内容和胸布局部提示词。
 
@@ -30,7 +34,7 @@ SQUARE 3 columns by 3 rows in exactly the same order as input 1. Upper row: clas
 
 ### 握柄动作
 
-Output ONE transparent square 3 by 3 sprite sheet with the same order, actions and facial expressions as INPUT 1. The LAST image shows the correct finished neckline of the exact same outfit in related poses, replicate that result precisely on the appropriate figures in image 1. EDIT ONLY THE THREE GIRLS IN THE FIRST ROW of input 1. They all hold a cream gamepad, each wearing the blue vest / lab coat. Match the last reference's bottom middle gamepad pose, keep the wink, angry shout, surprised O mouth respectively. DO NOT change the white dresses or detective outfits of the bottom 2 rows.
+Output ONE transparent square 3 by 3 sprite sheet with the same order, actions and facial expressions as INPUT 1. The LAST image shows the correct finished neckline of the exact same outfit in related poses, replicate that result precisely on the appropriate figures in image 1. EDIT ONLY THE THREE GIRLS IN THE FIRST ROW of input 1. They all hold a cream gamepad, each wearing the blue vest / lab coat. Match the last reference's bottom middle gamepad pose, keep the wink, angry shout, surprised O mouth respectively. DO NOT change the white dresses or casual outfits of the bottom 2 rows.
 
 ### 待机动作
 
@@ -46,7 +50,7 @@ Use case: precise-object-edit. Input 1 is a close-up of a chibi sailor uniform c
 
 ## v1.1.0 三套服装底稿
 
-v1.1.0 以用户提供的三张表情包截图为服装参考。日常装参考「喝茶」和「该电了」，白裙参考「不愧是你」，侦探装参考「我有一计」。保留原先的表情及动作顺序。内置图像生成工具输出透明图集，构建只用到 `assets` 中的成品。
+v1.1.0 以用户提供的三张表情包截图为服装参考。日常装参考「喝茶」和「该电了」，白裙参考「不愧是你」，私服参考「我有一计」。保留原先的表情及动作顺序。内置图像生成工具输出透明图集，构建只用到 `assets` 中的成品。
 
 ## 日常装
 
@@ -60,10 +64,10 @@ Use case: precise-object-edit. Image 1 is the EDIT TARGET, a transparent 3x3 des
 ONLY use the white dress outfit of the last two emotes in the TOP row of the user's first screenshot (image 2, especially 不愧是你) and the crying emote (image 3, row two left). Redraw all 9 poses wearing the SAME simple sleeveless snow-white summer dress, with a high softly gathered neckline, subtle white ruffle trim on the top edge, short white bodice and empire waist. One thin deep crimson satin sash below bust tied into a neat little red waist bow with two thin red ribbon tails trailing down over the white skirt. Short chibi arms with bare forearms, no white sleeves. A little soft white skirt visible under the sash. The red narrow horizontal line with bow is at her HIGH WAIST, NOT her neck. Lower or part the hands slightly if needed so the thin red sash and white dress read clearly. Keep the outfit innocent, fully modest and simple, as in the stickers. No additional headgear, moon, stars, jewels, jacket, gloves, chest bows, neck bows, brooch, fur, gold, blue or pink clothes.
 Keep these nine actions in the exact same order. Top: identical idle with relaxed open eyes, eyes gently closed, winking one eye. Middle: typing on cream pink keyboard, pointing at viewer, blocking with open hand. Bottom: both fists curled like cat paws, focused with cream gamepad in both hands, jubilant closed eyes lifting cream gamepad in both hands. No text, no unnecessary decorations.
 
-## 侦探装
+## 私服
 
 Use case: precise-object-edit. Image 1 is the EDIT TARGET, a transparent 3x3 desktop sticker sheet. The other images are the user's ORIGINAL emote screenshots showing the correct costume. Redraw ONLY THE CLOTHES in all 9 stickers. The current outfit of image 1 is wrong. No blue bow, no brooch or jewel anywhere. Keep the face, hair, body scale, head ribbons, line art, hands, actions, props, positions, and existing outline cutouts exactly as image 1. Same short chibi bust format, golden hair and peach pink inner hair, deep red eyes. The three even rows and three even columns of centered figures, full silhouettes and transparent padding around each must be preserved. Thin white cutout border, no writing, no backgrounds, fully transparent PNG, square. Preserve clear gaps between every neighboring figure, no edges cut off.
-The correct outfit for EVERY sticker is the little detective at the extreme RIGHT in the last user reference (image 3 我有一计). She wears a soft dark cherry RED tartan checked BERET tilted slightly on top of her head, gently rounded flat shape, subtle dark red and burgundy diagonal plaid, no embellishments; BOTH red side hair ribbons must still be visible. Thin dark red rectangular eyeglasses with softly rounded corners on her face in every single pose, clear lenses that do not hide her eyes. A crisp WHITE long-sleeve button-down blouse, small pointed white collar with a single narrow solid deep RED vertical necktie down the center, tucked into a high-waisted burgundy RED skirt with a red waistband. Leave the narrow red tie visible even behind hands. Same outfit, red checked beret and thin red glasses in all nine illustrations. Absolutely no bows on the chest, blue fabric, vest, jewels, hat emblems, plaid coat or scarves. Adjust the scale just enough to keep the beret COMPLETE in each square, space above the hat.
+The correct outfit for EVERY sticker is the girl in casual clothes at the extreme RIGHT in the last user reference (image 3 我有一计). She wears a soft dark cherry RED tartan checked BERET tilted slightly on top of her head, gently rounded flat shape, subtle dark red and burgundy diagonal plaid, no embellishments; BOTH red side hair ribbons must still be visible. Thin dark red rectangular eyeglasses with softly rounded corners on her face in every single pose, clear lenses that do not hide her eyes. A crisp WHITE long-sleeve button-down blouse, small pointed white collar with a single narrow solid deep RED vertical necktie down the center, tucked into a high-waisted burgundy RED skirt with a red waistband. Leave the narrow red tie visible even behind hands. Same outfit, red checked beret and thin red glasses in all nine illustrations. Absolutely no bows on the chest, blue fabric, vest, jewels, hat emblems, plaid coat or scarves. Adjust the scale just enough to keep the beret COMPLETE in each square, space above the hat.
 Keep these nine actions in the exact same order. Top: identical idle with relaxed open eyes, eyes gently closed, winking one eye. Middle: typing on cream pink keyboard, pointing at viewer, blocking with open hand. Bottom: both fists curled like cat paws, focused with cream gamepad in both hands, jubilant closed eyes lifting cream gamepad in both hands. No text, no unnecessary decorations.
 
 ## 三套握柄动作
