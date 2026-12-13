@@ -11,11 +11,13 @@ namespace ShinkuPet
     {
         public int X, Y, Size = 200, Outfit;
         public bool First = true, Placed, Locked, Through, Fixed, Paused, Keyboard, Labels, Pad = true;
+        public bool AutoGame = true, GameThrough = true, MouseMotion = true;
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string Name = "ShinkuPet";
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
         public static readonly string Custom = Path.Combine(Folder, "custom.zip");
         public static readonly string Config = Path.Combine(Folder, "settings.ini");
+        public static readonly string Games = Path.Combine(Folder, "games.tsv");
         public static readonly int[] Sizes = {112,152,200,256,320};
 
         public static Preferences Load(string path)
@@ -47,6 +49,9 @@ namespace ShinkuPet
             p.Keyboard=kv["Keyboard"]==1;
             p.Labels=p.Keyboard && kv.TryGetValue("Labels",out n) && n==1;
             p.Pad=!kv.TryGetValue("Pad",out n) || n==1;
+            p.AutoGame=!kv.TryGetValue("AutoGame",out n) || n==1;
+            p.GameThrough=!kv.TryGetValue("GameThrough",out n) || n==1;
+            p.MouseMotion=!kv.TryGetValue("MouseMotion",out n) || n==1;
             return p;
         }
 
@@ -57,7 +62,8 @@ namespace ShinkuPet
             File.WriteAllLines(tmp,new[]{
                 "X="+X, "Y="+Y, "Size="+Size, "Outfit="+Outfit,
                 "Locked="+(Locked?1:0), "Through="+(Through?1:0), "Fixed="+(Fixed?1:0),
-                "Keyboard="+(Keyboard?1:0), "Labels="+(Labels?1:0), "Pad="+(Pad?1:0), "Paused="+(Paused?1:0)
+                "Keyboard="+(Keyboard?1:0), "Labels="+(Labels?1:0), "Pad="+(Pad?1:0), "Paused="+(Paused?1:0),
+                "AutoGame="+(AutoGame?1:0), "GameThrough="+(GameThrough?1:0), "MouseMotion="+(MouseMotion?1:0)
             });
             if(File.Exists(path)) File.Replace(tmp,path,null);
             else File.Move(tmp,path);

@@ -34,6 +34,7 @@ namespace ShinkuPet
         public Pet(Art art,Icon icon,Preferences prefs,EventWaitHandle recall,bool smoke) : base(prefs.Through)
         {
             this.art=art; this.badge=icon; this.prefs=prefs; this.recall=recall; this.smoke=smoke;
+            profiles=smoke ? GameProfile.Defaults() : GameProfile.Load(Preferences.Games);
             Text="真红桌宠";
             Icon=icon;
             Cursor=Cursors.Hand;
@@ -48,27 +49,12 @@ namespace ShinkuPet
             tray.Icon=icon;
             tray.ContextMenuStrip=menu;
             tray.MouseClick+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left && !dialog) ToggleVisible();};
-            input.KeyPressed+=delegate(string key)
-            {
-                if(!menuActive && !dialog && Visible)
-                {
-                    StopDemo();
-                    motion.Key(key,Now,prefs.Labels);
-                    Wake();
-                }
-            };
-            input.MousePressed+=delegate(string key)
-            {
-                if(menuActive || dialog || !Visible || motion.TouchStart>=0) return;
-                Point p=PointToClient(Control.MousePosition);
-                if(!prefs.Through && ClientRectangle.Contains(p) && render.Frame.GetPixel(p.X,p.Y).A>0 && key!="wheel") return;
-                StopDemo();
-                motion.Mouse(key,Now);
-                Wake();
-            };
+            input.KeyChanged+=OnKeyChanged;
+            input.MouseChanged+=OnMouseChanged;
+            input.MouseMoved+=OnMouseMoved;
             input.PadPressed+=delegate(string key)
             {
-                if(!menuActive && !dialog && Visible)
+                if(Interactive && !motion.Board.Active)
                 {
                     StopDemo();
                     motion.Pad(key,Now);
@@ -94,7 +80,7 @@ namespace ShinkuPet
             timer.Start();
         }
 
-        private void Wake() { if(Visible && timer.Interval!=24) timer.Interval=24; }
+        private void Wake() { if(Visible && timer.Interval>16) timer.Interval=16; }
 
         private void Tick(object sender,EventArgs e)
         {
@@ -111,6 +97,7 @@ namespace ShinkuPet
             }
             if(!Visible) return;
             long t=Now;
+            SyncGame(t);
             if(motion.TouchStart>=0 && (Control.MouseButtons & MouseButtons.Left)==0)
             {
                 if(motion.Dragging) Save();
@@ -130,7 +117,8 @@ namespace ShinkuPet
             motion.Prune(t);
             if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
             Draw();
-            int rate=(t<motion.Until || motion.Bubbles.Count!=0 || motion.TouchStart>=0) ? 24 : 95;
+            int rate=(motion.Board.Animating || t<motion.Until || motion.TouchStart>=0) ? 16 :
+                motion.Bubbles.Count!=0 ? 24 : 95;
             if(timer.Interval!=rate) timer.Interval=rate;
         }
 
@@ -138,22 +126,27 @@ namespace ShinkuPet
         {
             long t=Now;
             if(render.Draw(prefs.Outfit,t)) Present(render.Frame);
-            if(motion.Bubbles.Count==0 || !Visible)
+            bool gaming=motion.Board.Active;
+            if((!gaming && motion.Bubbles.Count==0) || !Visible)
             {
                 if(bubbles.Visible) bubbles.Hide();
                 return;
             }
-            render.DrawLabels(t);
+            bool dirty=gaming ? render.Panel.Update(motion.Board,prefs.Keyboard && prefs.Labels) : true;
+            if(!gaming) render.DrawLabels(t);
+            Bitmap overlay=gaming ? render.Panel.Image : render.Labels;
             var work=Screen.FromControl(this).WorkingArea;
-            int w=render.Labels.Width,h=render.Labels.Height;
+            int w=overlay.Width,h=overlay.Height;
             int x=Left+(Width-w)/2, y=Bottom-prefs.Size-h-6;
             if(!smoke)
             {
                 x=Math.Max(work.Left,Math.Min(x,work.Right-w));
+                if(gaming && y<work.Top && Bottom+h<=work.Bottom) y=Bottom;
                 y=Math.Max(work.Top,y);
             }
-            bubbles.Bounds=new Rectangle(x,y,w,h);
-            bubbles.Present(render.Labels);
+            var bounds=new Rectangle(x,y,w,h);
+            if(bubbles.Bounds!=bounds) bubbles.Bounds=bounds;
+            if(dirty || !bubbles.Visible) bubbles.Present(overlay);
             if(!bubbles.Visible) bubbles.Show(this);
         }
 
@@ -176,6 +169,8 @@ namespace ShinkuPet
         {
             if(smoke) return;
             bool enable=Visible && !prefs.Paused && !dialog && !closing;
+            SyncGame(Now);
+            PassThrough(Through);
             input.KeyboardEnabled=prefs.Keyboard;
             input.SetEnabled(enable,prefs.Pad);
             tray.Text=!Visible ? "真红桌宠 · 左键唤回" : prefs.Paused ? "真红桌宠 · 互动已暂停" :
@@ -232,6 +227,8 @@ namespace ShinkuPet
             motion.Fixed=prefs.Fixed;
             StopDemo();
             motion.Clear(Now);
+            SyncGame(Now);
+            PassThrough(Through);
             if(Visible) Draw();
             Wake();
         }
@@ -239,7 +236,7 @@ namespace ShinkuPet
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if(e.Button!=MouseButtons.Left || menuActive || dialog || prefs.Through) return;
+            if(e.Button!=MouseButtons.Left || menuActive || dialog || Through) return;
             StopDemo();
             down=Control.MousePosition;
             origin=Location;
@@ -253,7 +250,7 @@ namespace ShinkuPet
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if(motion.TouchStart<0 || prefs.Locked || prefs.Through) return;
+            if(motion.TouchStart<0 || prefs.Locked || Through) return;
             Point p=Control.MousePosition;
             int dx=p.X-down.X,dy=p.Y-down.Y;
             if(Math.Abs(dx)+Math.Abs(dy)>6) motion.Dragging=true;
@@ -263,7 +260,7 @@ namespace ShinkuPet
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if(e.Button==MouseButtons.Right && !dialog && !prefs.Through)
+            if(e.Button==MouseButtons.Right && !dialog && !Through)
             {
                 menu.Show(Control.MousePosition);
                 return;

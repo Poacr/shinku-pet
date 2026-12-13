@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using RawBody = ShinkuPet.InputMonitor.RawBody;
 
 namespace ShinkuPet
 {
@@ -9,6 +10,88 @@ namespace ShinkuPet
         private static void Check(bool ok, string message)
         {
             if (!ok) throw new Exception("Input: " + message);
+        }
+
+        private static void PacketTests()
+        {
+            Check(Marshal.SizeOf(typeof(RawBody)) == 24 &&
+                Marshal.OffsetOf(typeof(RawBody), "MouseFlags").ToInt32() == 4 &&
+                Marshal.OffsetOf(typeof(RawBody), "WheelDelta").ToInt32() == 6 &&
+                Marshal.OffsetOf(typeof(RawBody), "X").ToInt32() == 12 &&
+                Marshal.OffsetOf(typeof(RawBody), "Y").ToInt32() == 16, "RAWMOUSE layout");
+            using (var input = new InputMonitor())
+            {
+                // Dispatch fabricated packets without registering any system devices.
+                var events = new List<string>();
+                Action<string,bool> collect = (key, down) => events.Add(key + (down ? "+" : "-"));
+                input.KeyChanged += collect;
+                input.MouseChanged += collect;
+                input.MouseMoved += (dx,dy) => events.Add(dx + "/" + dy);
+                var dev = new IntPtr(1);
+                Action<ushort,ushort,ushort> keyEvent = (vk, scan, flags) =>
+                    input.Dispatch(1, dev, new RawBody { VirtualKey=vk, MakeCode=scan, KeyFlags=flags });
+
+                keyEvent(87, 17, 0);
+                keyEvent(65, 30, 0);
+                keyEvent(65, 30, 0);
+                keyEvent(87, 17, 1);
+                keyEvent(65, 30, 1);
+                keyEvent(13, 28, 2);
+                keyEvent(13, 28, 3);
+                Check(String.Join(",", events) == "W+,A+,A+,W-,A-,Num Enter+,Num Enter-", "chords, repeat and break");
+                events.Clear();
+                keyEvent(16, 0x2a, 0);
+                keyEvent(16, 0x36, 0);
+                keyEvent(16, 0x2a, 1);
+                keyEvent(17, 29, 2);
+                keyEvent(17, 29, 0);
+                keyEvent(17, 29, 3);
+                keyEvent(16, 0x36, 1);
+                keyEvent(17, 29, 1);
+                Check(String.Join(",", events) == "Shift+,Ctrl+,Shift-,Ctrl-", "merge left and right modifiers");
+                events.Clear();
+                keyEvent(18, 56, 2);
+                input.ResetTracking();
+                keyEvent(18, 56, 3);
+                Check(String.Join(",", events) == "Alt+,Alt-", "release after a profile switch");
+                events.Clear();
+                keyEvent(16, 0x2a, 2);
+                keyEvent(17, 0x1d, 4);
+                keyEvent(0xff, 1, 0);
+                keyEvent(0xe5, 1, 0);
+                keyEvent(0xe7, 1, 0);
+                keyEvent(65, 0xff, 0);
+                input.KeyboardEnabled = false;
+                keyEvent(65, 30, 0);
+                Check(events.Count == 0, "ignore fake keys, overrun, IME and disabled keyboard");
+                input.Dispatch(0, dev, new RawBody { X=-7, Y=3, MouseFlags=0x155 });
+                input.Dispatch(0, dev, new RawBody { MouseFlags=0x2aa });
+                Check(String.Join(",",events) == "-7/3,left+,right+,middle+,x1+,x2+,left-,right-,middle-,x1-,x2-",
+                    "mouse motion and all button edges in one packet");
+                events.Clear();
+                input.Dispatch(0, dev, new RawBody { WheelDelta=120, MouseFlags=0x400 });
+                input.Dispatch(0, dev, new RawBody { WheelDelta=-15, MouseFlags=0x400 });
+                input.Dispatch(0, dev, new RawBody { WheelDelta=120, MouseFlags=0x800 });
+                input.Dispatch(0, dev, new RawBody { WheelDelta=-120, MouseFlags=0x800 });
+                input.Dispatch(0, dev, new RawBody { MouseFlags=0x800 });
+                Check(String.Join(",",events) == "wheelUp+,wheelDown+,wheelRight+,wheelLeft+", "signed wheel pulses");
+                events.Clear();
+                var p = new RawBody { X=25000, Y=48000, MotionFlags=1, MouseFlags=1 };
+                input.Dispatch(0, dev, p);
+                p.MouseFlags = 0;
+                input.Dispatch(0, dev, p);
+                p.Y -= 31;
+                input.Dispatch(0, dev, p);
+                p.MotionFlags = 3;
+                p.X += 500;
+                input.Dispatch(0, dev, p);
+                p.X += 700;
+                input.Dispatch(0, new IntPtr(2), p);
+                input.ResetTracking();
+                p.Y -= 100;
+                input.Dispatch(0, new IntPtr(2), p);
+                Check(String.Join(",",events) == "left+,0/-31", "absolute motion baseline and reset");
+            }
         }
 
         public static void Run()
@@ -27,6 +110,7 @@ namespace ShinkuPet
             InputMonitor.EmitMouse(0x400, mouse.Add);
             InputMonitor.EmitMouse(0x800, mouse.Add);
             Check(String.Join(",", mouse) == "left,right,middle,wheel,wheel", "mouse flags");
+            PacketTests();
 
             Check(Marshal.SizeOf(typeof(PadState)) == 16, "XINPUT_STATE layout");
             var pad = new PadTracker();

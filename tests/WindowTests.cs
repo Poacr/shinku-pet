@@ -37,6 +37,7 @@ namespace ShinkuPet
             if(Visible || bubbles.Visible || motion.Bubbles.Count!=0) throw new Exception("Hide pet");
             ToggleVisible();
             if(!Visible || bubbles.Visible) throw new Exception("Recall pet");
+            CheckGameWindow();
             Hide();
             timer.Stop();
         }

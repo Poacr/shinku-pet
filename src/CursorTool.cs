@@ -313,7 +313,9 @@ namespace ShinkuPet
             return handle;
         }
 
-        internal static IntPtr Copy(IntPtr cursor) { return Require(CopyImage(cursor, 2, 0, 0, 0)); }
+        // Win32 CopyCursor is a macro for CopyIcon. CopyImage can lose alpha
+        // pixels when a private backup is copied a second time for restoration.
+        internal static IntPtr Copy(IntPtr cursor) { return Require(CopyIcon(cursor)); }
         internal static IntPtr Current() { return Require(LoadCursor(IntPtr.Zero, new IntPtr(Normal))); }
         internal static void Replace(IntPtr cursor)
         {
@@ -329,7 +331,7 @@ namespace ShinkuPet
         [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
         private static extern IntPtr LoadCursor(IntPtr instance, IntPtr name);
         [DllImport("user32.dll", SetLastError=true)]
-        private static extern IntPtr CopyImage(IntPtr handle, int type, int width, int height, int flags);
+        private static extern IntPtr CopyIcon(IntPtr handle);
         [DllImport("user32.dll", SetLastError=true)]
         private static extern bool SetSystemCursor(IntPtr cursor, int id);
         [DllImport("user32.dll")]

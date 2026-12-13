@@ -36,6 +36,7 @@ namespace ShinkuPet
         }
 
         public bool HasCustom { get { return sheets[3] != null; } }
+        public bool HasTyping(int id) { return sheets[id]!=null && sheets[id].ContainsKey("type"); }
         public void SetCustom(Dictionary<string, Bitmap> custom)
         {
             Free(sheets[3]);

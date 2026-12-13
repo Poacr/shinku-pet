@@ -16,6 +16,7 @@ namespace ShinkuPet
         public readonly int Size;
         public readonly Bitmap Frame;
         public readonly Bitmap Labels;
+        public readonly GameDisplay Panel;
         private readonly int unit;
         private string cached;
         private int lastIdleY = int.MinValue;
@@ -26,6 +27,7 @@ namespace ShinkuPet
         {
             this.art = art;
             this.motion = motion;
+            Panel=new GameDisplay(size);
             Size = size;
             unit = Math.Max(22, (int)(size * .142));
             Frame = new Bitmap(size + size/4, size + size/4, PixelFormat.Format32bppPArgb);
@@ -35,10 +37,17 @@ namespace ShinkuPet
 
         internal static GraphicsPath Pill(RectangleF r)
         {
-            float h = r.Height;
+            return Pill(r.X,r.Y,r.Width,r.Height,r.Height/2);
+        }
+
+        internal static GraphicsPath Pill(float x,float y,float width,float height,float radius)
+        {
+            float h = radius*2;
             var path = new GraphicsPath();
-            path.AddArc(r.X,r.Y,h,h,90,180);
-            path.AddArc(r.Right-h,r.Y,h,h,270,180);
+            path.AddArc(x,y,h,h,180,90);
+            path.AddArc(x+width-h,y,h,h,270,90);
+            path.AddArc(x+width-h,y+height-h,h,h,0,90);
+            path.AddArc(x,y+height-h,h,h,90,90);
             path.CloseFigure();
             return path;
         }
@@ -131,6 +140,7 @@ namespace ShinkuPet
         public bool Draw(int outfit,long t)
         {
             string pose=motion.Pose(t,outfit);
+            if (motion.Board.Active && !art.HasTyping(outfit)) outfit=0;
             bool same=cached==pose && cachedOutfit==outfit;
             Cache(pose,outfit);
             bool active = t<motion.Until && pose==motion.ActionName;
@@ -154,10 +164,17 @@ namespace ShinkuPet
                 if (key.EndsWith("↑")) lift+=.057f*s*arc;
                 if (key.EndsWith("↓")) tilt-=4*arc;
             }
+            bool tracking = !motion.Holding && motion.TouchStart<0 && (motion.Board.X!=0 || motion.Board.Y!=0);
+            if(tracking)
+            {
+                shift += motion.Board.X*s*.046f;
+                lift -= motion.Board.Y*s*.024f;
+                tilt += motion.Board.X*3.4f;
+            }
             if (motion.Dragging) tilt = (float)(Math.Sin(t*.012)*4);
             int x=(int)Math.Round((Frame.Width-sprite.Width)*.5+shift);
             int y=(int)Math.Round(Frame.Height-sprite.Height-lift-.026*s);
-            bool quiet=!active && !motion.Dragging && motion.TouchStart<0;
+            bool quiet=!active && !tracking && !motion.Dragging && motion.TouchStart<0;
             if(quiet && same && lastIdleY==y) return false;
             lastIdleY=quiet ? y : int.MinValue;
             using(Graphics g=Graphics.FromImage(Frame))
@@ -207,6 +224,7 @@ namespace ShinkuPet
 
         public void Dispose()
         {
+            Panel.Dispose();
             if(sprite!=null) sprite.Dispose();
             Frame.Dispose();
             Labels.Dispose();

@@ -9,8 +9,9 @@ namespace ShinkuPet
     // is non-exclusive. Never translate a key through the user's input method.
     internal sealed class InputMonitor : NativeWindow, IDisposable
     {
-        public event Action<string> KeyPressed;
-        public event Action<string> MousePressed;
+        public event Action<string,bool> KeyChanged;
+        public event Action<string,bool> MouseChanged;
+        public event Action<int,int> MouseMoved;
         public event Action<string> PadPressed;
 
         private readonly Timer timer = new Timer();
@@ -18,6 +19,10 @@ namespace ShinkuPet
         private readonly PadTracker[] pads = new PadTracker[4];
         private bool enabled, keyboardEnabled = true, keyboard, mouse, disposed;
         private bool xinputAvailable = true;
+        private int modifiers;
+        private bool absolute;
+        private IntPtr absoluteDevice;
+        private int absoluteX, absoluteY, absoluteSpace;
 
         public InputMonitor()
         {
@@ -32,6 +37,7 @@ namespace ShinkuPet
             get { return keyboardEnabled; }
             set
             {
+                if (!value) modifiers = 0;
                 keyboardEnabled = value;
                 if (enabled) UpdateDevice(6, value, ref keyboard);
             }
@@ -40,6 +46,7 @@ namespace ShinkuPet
         public void SetEnabled(bool enabled, bool padEnabled)
         {
             if (disposed) return;
+            if (!enabled) ResetTracking();
             this.enabled = enabled;
             if (enabled && Handle == IntPtr.Zero)
                 CreateHandle(new CreateParams { Parent = new IntPtr(-3) }); // HWND_MESSAGE
@@ -127,11 +134,16 @@ namespace ShinkuPet
         }
 
         [StructLayout(LayoutKind.Explicit, Size = 24)]
-        private struct RawBody
+        internal struct RawBody
         {
+            [FieldOffset(0)] public ushort MakeCode;
             [FieldOffset(2)] public ushort KeyFlags;
             [FieldOffset(6)] public ushort VirtualKey;
+            [FieldOffset(0)] public ushort MotionFlags;
             [FieldOffset(4)] public ushort MouseFlags;
+            [FieldOffset(6)] public short WheelDelta;
+            [FieldOffset(12)] public int X;
+            [FieldOffset(16)] public int Y;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -152,28 +164,114 @@ namespace ShinkuPet
                 uint size = PacketSize;
                 RawPacket packet;
                 uint bytes = GetRawInputData(message.LParam, 0x10000003, out packet, ref size, HeaderSize);
-                if (bytes >= HeaderSize + 8 && bytes <= PacketSize)
-                {
-                    if (packet.Type == 1 && keyboard && keyboardEnabled && KeyPressed != null)
-                    {
-                        string key = KeyName(packet.Body.VirtualKey, packet.Body.KeyFlags);
-                        if (key != null) KeyPressed(key);
-                    }
-                    else if (packet.Type == 0 && mouse && packet.Body.MouseFlags != 0)
-                    {
-                        EmitMouse(packet.Body.MouseFlags, MousePressed);
-                    }
-                }
+                if (bytes <= PacketSize && ((keyboard && packet.Type == 1 && bytes >= HeaderSize + 16)
+                    || (mouse && packet.Type == 0 && bytes >= HeaderSize + 24)))
+                    Dispatch(packet.Type, packet.Device, packet.Body);
             }
             base.WndProc(ref message);
+        }
+
+        public void ResetTracking()
+        {
+            modifiers = 0;
+            absolute = false;
+        }
+
+        private static readonly string[] Buttons = { "left", "right", "middle", "x1", "x2" };
+
+        internal void Dispatch(uint type, IntPtr device, RawBody body)
+        {
+            if (type == 1)
+            {
+                if (keyboardEnabled && KeyChanged != null) DispatchKey(body);
+                return;
+            }
+            if (type != 0) return;
+            int x = body.X, y = body.Y;
+            if ((body.MotionFlags & 1) != 0)
+            {
+                // Absolute coordinates are normalized to 0..65535. A device or
+                // coordinate-space change starts a new baseline, never a jump.
+                int space = body.MotionFlags & 2;
+                if (absolute && absoluteDevice == device && absoluteSpace == space
+                    && (body.MotionFlags & 4) == 0)
+                {
+                    x -= absoluteX;
+                    y -= absoluteY;
+                }
+                else x = y = 0;
+                absolute = true;
+                absoluteDevice = device;
+                absoluteSpace = space;
+                absoluteX = body.X;
+                absoluteY = body.Y;
+            }
+            else if (absolute && absoluteDevice == device) absolute = false;
+            if ((x != 0 || y != 0) && MouseMoved != null) MouseMoved(x, y);
+
+            int flags = body.MouseFlags;
+            Action<string,bool> emit = MouseChanged;
+            if (flags == 0 || emit == null) return;
+            for (int i = 0; i < Buttons.Length; i++)
+            {
+                if ((flags & (1 << (2*i))) != 0) emit(Buttons[i], true);
+                if ((flags & (2 << (2*i))) != 0) emit(Buttons[i], false);
+            }
+            if (body.WheelDelta == 0) return;
+            if ((flags & 0x400) != 0) emit(body.WheelDelta > 0 ? "wheelUp" : "wheelDown", true);
+            if ((flags & 0x800) != 0) emit(body.WheelDelta > 0 ? "wheelRight" : "wheelLeft", true);
+        }
+
+        private void DispatchKey(RawBody body)
+        {
+            int flags = body.KeyFlags;
+            ushort vk = body.VirtualKey;
+            bool down = (flags & 1) == 0;
+            // Ignore keyboard overrun, IME packets and synthetic modifier
+            // prefixes in the Print Screen and Pause sequences.
+            if (body.MakeCode == 0xff || vk == 0xe5 || vk == 0xe7) return;
+            string name = KeyName(vk, (ushort)(flags & ~1));
+            if (name == null) return;
+            int pair = 0, bit = 0;
+            bool extended = (flags & 2) != 0;
+            switch (name)
+            {
+                case "Shift":
+                    if (extended) return;
+                    pair = 3;
+                    bit = vk == (int)Keys.RShiftKey || body.MakeCode == 0x36 ? 2 : 1;
+                    break;
+                case "Ctrl":
+                    if ((flags & 4) != 0) return;
+                    pair = 12;
+                    bit = vk == (int)Keys.RControlKey || extended ? 8 : 4;
+                    break;
+                case "Alt":
+                    pair = 48;
+                    bit = vk == (int)Keys.RMenu || extended ? 32 : 16;
+                    break;
+                case "Win":
+                    pair = 192;
+                    bit = vk == (int)Keys.RWin ? 128 : 64;
+                    break;
+            }
+            if (pair != 0)
+            {
+                // A shared keycap must remain lit while either side is held.
+                bool held = (modifiers & pair) != 0;
+                modifiers = down ? modifiers | bit : modifiers & ~bit;
+                // Deliver the last release even if a profile switch reset the
+                // tracker inside the original down callback.
+                if (down ? held : (modifiers & pair) != 0) return;
+            }
+            KeyChanged(name, down);
         }
 
         internal static void EmitMouse(ushort flags, Action<string> emit)
         {
             if (emit == null) return;
-            if ((flags & 1) != 0) emit("left");
-            if ((flags & 4) != 0) emit("right");
-            if ((flags & 16) != 0) emit("middle");
+            for (int i = 0; i < Buttons.Length; i++)
+                if ((flags & (1 << (2*i))) != 0) emit(Buttons[i]);
             if ((flags & 0xC00) != 0) emit("wheel"); // vertical or horizontal
         }
 

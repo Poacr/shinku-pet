@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace ShinkuPet
+{
+    internal sealed partial class Pet
+    {
+        private List<GameProfile> profiles;
+        private GameProfile manual;
+        private readonly ForegroundGame foreground = new ForegroundGame();
+        private bool Interactive { get { return Visible && !closing && !dialog && !prefs.Paused && !menuActive; } }
+        private bool Through { get { return prefs.Through || (manual==null && motion.Board.Active && prefs.GameThrough); } }
+
+        private void SyncGame(long t)
+        {
+            if (smoke || menuActive) return;
+            bool enabled=Interactive && demo<0 && (manual!=null || prefs.AutoGame);
+            bool changed=enabled && foreground.Refresh(t);
+            GameProfile next=!enabled ? null : manual ?? foreground.Match(profiles);
+            ApplyGame(next,changed,t);
+        }
+
+        private void ApplyGame(GameProfile next, bool changed, long t)
+        {
+            if (motion.Board.Profile==next && (!changed || next==null)) return;
+            if (motion.TouchStart>=0)
+            {
+                if(motion.Dragging) Save();
+                Capture=false;
+            }
+            motion.SwitchGame(next,t);
+            PassThrough(Through);
+            bubbles.Hide();
+            Wake();
+        }
+
+        private void OnKeyChanged(string key,bool downNow)
+        {
+            if(!Interactive || !prefs.Keyboard) return;
+            long t=Now;
+            if(downNow) StopDemo();
+            SyncGame(t);
+            if(motion.Board.Active)
+            {
+                if(motion.GameEvent(key,downNow,false,t)) Wake();
+            }
+            else if(downNow)
+            {
+                motion.Key(key,t,prefs.Labels);
+                Wake();
+            }
+        }
+
+        private void OnMouseChanged(string key,bool downNow)
+        {
+            if(!Interactive) return;
+            long t=Now;
+            if(downNow) StopDemo();
+            SyncGame(t);
+            if(motion.Board.Active)
+            {
+                if(motion.GameEvent(key,downNow,true,t)) Wake();
+                return;
+            }
+            if(!downNow || motion.TouchStart>=0) return;
+            if(!Through && (key=="left" || key=="right"))
+            {
+                Point p=PointToClient(Control.MousePosition);
+                if(ClientRectangle.Contains(p) && render.Frame.GetPixel(p.X,p.Y).A>0) return;
+            }
+            motion.Mouse(key,t);
+            Wake();
+        }
+
+        private void OnMouseMoved(int dx,int dy)
+        {
+            if(!Interactive || !prefs.MouseMotion || motion.TouchStart>=0 || motion.Holding || demo>=0) return;
+            motion.Board.Move(dx,dy);
+            Wake();
+        }
+
+        private void GameMenu(ToolStripItemCollection root)
+        {
+            var items=Item(root,"游戏模式",null).DropDownItems;
+            string status=manual!=null ? "手动 · "+manual.Name : !prefs.AutoGame ? "游戏模式已关闭" :
+                motion.Board.Active ? "正在玩 · "+motion.Board.Profile.Name : "等待已配置的游戏进入前台";
+            Item(items,status.Replace("&","&&"),null).Enabled=false;
+            Item(items,"配置游戏与按键…",EditGames).ForeColor=Color.FromArgb(170,51,85);
+            items.Add(new ToolStripSeparator());
+            Item(items,"自动识别前台游戏",delegate { manual=null; prefs.AutoGame=true; ResetInput(); },manual==null && prefs.AutoGame);
+            var choose=Item(items,"手动固定游戏",null,manual!=null);
+            choose.Enabled=profiles.Count>0;
+            foreach(var p in profiles)
+            {
+                var profile=p;
+                Item(choose.DropDownItems,profile.Name.Replace("&","&&"),delegate {
+                    manual=profile;
+                    if(!Visible) ToggleVisible();
+                    ResetInput();
+                },manual==profile);
+            }
+            Item(items,"关闭游戏模式",delegate { manual=null; prefs.AutoGame=false; ResetInput(); },manual==null && !prefs.AutoGame);
+            items.Add(new ToolStripSeparator());
+            Item(items,"自动识别时穿透桌宠",delegate{prefs.GameThrough=!prefs.GameThrough;PassThrough(Through);},prefs.GameThrough);
+            if(!prefs.Keyboard || !prefs.Labels)
+                Item(items,"显示键位需开启「显示键位气泡」",null).Enabled=false;
+        }
+
+        private void EditGames()
+        {
+            ShowPanel(delegate
+            {
+                var draft=new List<GameProfile>(profiles);
+                using(var editor=new GameEditor(draft,art.Get(prefs.Outfit,"type"),badge,prefs.Keyboard && prefs.Labels))
+                {
+                    if(editor.ShowDialog()!=DialogResult.OK) return;
+                    GameProfile.Save(Preferences.Games,draft);
+                    profiles=draft;
+                    if(manual!=null) manual=ForegroundGame.Find(profiles,manual.ProcessName);
+                }
+            });
+        }
+    }
+}

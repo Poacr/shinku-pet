@@ -11,9 +11,22 @@ namespace ShinkuPet
         [STAThread]
         private static void Main()
         {
+            try { Run(); }
+            catch (Exception e)
+            {
+                for (Exception at=e; at!=null; at=at.InnerException)
+                    Console.Error.WriteLine(at.GetType().Name+" "+at.Message+"\n"+at.StackTrace);
+                Environment.ExitCode=1;
+            }
+        }
+
+        private static void Run()
+        {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             InputTests.Run();
+            GameProfileTests.Run();
+            GameModeTests.Run();
             CursorTests.Run();
             ThemeTests.Run();
             MotionTests.Run();
@@ -66,7 +79,7 @@ namespace ShinkuPet
                     }
                 }
             }
-            Console.WriteLine("Input, controller, cursor, themes, gestures, settings and rendering tests passed.");
+            Console.WriteLine("Raw input, game profiles, keyboard and mouse panel, controller, cursor, themes, gestures, settings and rendering tests passed.");
         }
     }
 }

@@ -57,10 +57,14 @@ namespace ShinkuPet
             {
                 if(dialog || closing){e.Cancel=true;return;}
                 menuActive=true;
+                input.ResetTracking();
+                motion.Board.Set(motion.Board.Profile);
                 var list=menu.Items;
                 while(list.Count>0) list[0].Dispose();
                 var dress=Item(list,"换装与二创主题…",Dress);
                 dress.ForeColor=Color.FromArgb(170,51,85);
+                GameMenu(list);
+                Item(list,"鼠标移动反馈",delegate { prefs.MouseMotion=!prefs.MouseMotion; ResetInput(); },prefs.MouseMotion);
                 var pad=Item(list,"手柄互动",null).DropDownItems;
                 padStatus=Item(pad,"连接状态",null);
                 padStatus.Enabled=false;
@@ -72,7 +76,7 @@ namespace ShinkuPet
                 {
                     if(demo>=0){StopDemo();return;}
                     if(!Visible) ToggleVisible();
-                    motion.Clear(Now);demo=0;demoNext=Now;Wake();
+                    motion.Clear(Now);PassThrough(Through);demo=0;demoNext=Now;Wake();
                 });
                 var keys=Item(list,"键盘互动",null).DropDownItems;
                 Item(keys,"显示键位气泡",delegate{SetKeyboard(true,true);},prefs.Keyboard && prefs.Labels);
@@ -90,7 +94,7 @@ namespace ShinkuPet
                 Item(list,"鼠标与触摸穿透",delegate
                 {
                     prefs.Through=!prefs.Through;
-                    PassThrough(prefs.Through);
+                    PassThrough(Through);
                     if(prefs.Through) tray.ShowBalloonTip(2400,"已开启穿透","右键托盘里的真红可以关闭穿透。",ToolTipIcon.Info);
                     UpdateInput();
                 },prefs.Through);
@@ -111,13 +115,14 @@ namespace ShinkuPet
             if(padStatus==null || padStatus.IsDisposed) return;
             string label=demo>=0 ? "动作演示中" : !Visible || prefs.Paused ? "输入已暂停" :
                 !prefs.Pad ? "自动检测已关闭" : input.ConnectedCount>0 ? "已连接 "+input.ConnectedCount+" 个手柄" : "等待连接 XInput 手柄";
-            string status=label+"  ·  "+(motion.Fixed?"固定握柄":motion.UsingPad?"手柄模式":"键鼠模式");
+            string status=label+"  ·  "+(motion.Board.Active?"游戏模式优先":motion.Fixed?"固定握柄":motion.UsingPad?"手柄模式":"键鼠模式");
             if(padStatus.Text!=status) padStatus.Text=status;
         }
 
         private void ResetInput()
         {
             StopDemo();
+            input.ResetTracking();
             motion.Clear(Now);
             bubbles.Hide();
             UpdateInput();
