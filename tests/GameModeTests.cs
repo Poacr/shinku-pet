@@ -67,6 +67,7 @@ namespace ShinkuPet
                         Check(!renderer.Draw(3,0,true),"idle panel is cached");
                         Check(renderer.Frame.GetPixel(0,0).A==0,"transparent corners");
                         Check(renderer.Draw(3,0,false),"hide key names");
+                        Check(renderer.Panel.Caps.Count==p.Keys.Length,"hidden labels keep the same layout");
                         Check(m.GameEvent(p.Keys[0],true,false,5),"configured key");
                         Check(renderer.Draw(3,20,true),"update on press");
                         Check(renderer.Panel.Moving,"start keypress");
@@ -110,6 +111,8 @@ namespace ShinkuPet
                     m.GameEvent("W",false,false,81);m.GameEvent("W",true,false,82);
                     r.Draw(0,83);r.Draw(0,108);
                     Check(r.Panel.Moving && r.Panel.Left.Position.Y<r.Panel.Target("W").Y,"repeat bounce");
+                    r.Draw(0,110,false);r.Draw(0,180,false);
+                    Check(r.Panel.Left.Position==r.Panel.Target("W") && r.Panel.Right.Position==r.Panel.Target("Shift"),"hidden names preserve chord targets");
                 }
             }
 
@@ -118,11 +121,23 @@ namespace ShinkuPet
             {
                 File.WriteAllLines(path,new[]{"Keyboard=1","Labels=1","X=100","Y=-100","Size=256","Locked=1"});
                 var prefs=Preferences.Load(path);
-                Check(prefs.AutoGame && prefs.MouseMotion && prefs.GameThrough && prefs.Labels && prefs.Locked,"upgrade");
+                Check(prefs.AutoGame && prefs.MouseMotion && prefs.GameThrough && prefs.Labels && prefs.ShowGameKeys && prefs.Locked,"upgrade");
+                File.WriteAllLines(path,new[]{"Keyboard=1","Labels=0","X=100","Y=-100","Size=256","Locked=1"});
+                prefs=Preferences.Load(path);
+                Check(!prefs.Labels && !prefs.ShowGameKeys,"old hidden labels stay hidden on upgrade");
+                prefs.GameKeys=true;
                 prefs.AutoGame=prefs.MouseMotion=prefs.GameThrough=false;
                 prefs.Save(path);
                 prefs=Preferences.Load(path);
                 Check(!prefs.AutoGame && !prefs.MouseMotion && !prefs.GameThrough && prefs.Size==256 && prefs.Y==-100,"save flags");
+                Check(!prefs.Labels && prefs.ShowGameKeys,"show keys only in games");
+                prefs.Keyboard=false;
+                Check(!prefs.ShowGameKeys,"keyboard off overrides game display");
+                prefs.Keyboard=prefs.Labels=true;
+                prefs.GameKeys=false;
+                prefs.Save(path);
+                prefs=Preferences.Load(path);
+                Check(prefs.Labels && !prefs.ShowGameKeys,"desktop only");
             }
             finally {if(File.Exists(path)) File.Delete(path);}
         }
@@ -133,7 +148,8 @@ namespace ShinkuPet
         internal void CheckGameWindow()
         {
             prefs.Paused=false;
-            prefs.Keyboard=prefs.Labels=true;
+            prefs.Keyboard=prefs.GameKeys=true;
+            prefs.Labels=false;
             var profile=profiles[0];
             ApplyGame(profile,true,Now);
             if ((ReadStyle(Handle,-20)&0x20)==0) throw new Exception("Game auto pass-through");
@@ -148,8 +164,10 @@ namespace ShinkuPet
             ApplyGame(profile,true,Now);
             if(motion.Board.Lit("W") || motion.Board.Lit("x1")) throw new Exception("Focus change");
             ApplyGame(null,true,Now);
+            OnKeyChanged("W",true);
             Draw();
-            if((ReadStyle(Handle,-20)&0x20)!=0 || bubbles.Visible) throw new Exception("Leave game");
+            if((ReadStyle(Handle,-20)&0x20)!=0 || bubbles.Visible || motion.Bubbles.Count!=0 || motion.ActionName!="type")
+                throw new Exception("Desktop keyboard animation without labels after leaving game");
             motion.SwitchGame(profile,Now);
             prefs.Paused=true;
             ResetInput();

@@ -122,8 +122,9 @@ namespace ShinkuPet
             Item(items,"关闭游戏模式",delegate { manual=null; prefs.AutoGame=false; ResetInput(); },manual==null && !prefs.AutoGame);
             items.Add(new ToolStripSeparator());
             Item(items,"自动识别时穿透桌宠",delegate{prefs.GameThrough=!prefs.GameThrough;PassThrough(Through);},prefs.GameThrough);
-            if(!prefs.Keyboard || !prefs.Labels)
-                Item(items,"显示键位需开启「显示键位气泡」",null).Enabled=false;
+            var show=Item(items,"显示游戏键位",delegate { prefs.GameKeys=!prefs.GameKeys; ResetInput(); },prefs.ShowGameKeys);
+            show.Enabled=prefs.Keyboard;
+            if(!prefs.Keyboard) Item(items,"需先开启键盘互动",null).Enabled=false;
         }
 
         private void EditGames()
@@ -131,7 +132,7 @@ namespace ShinkuPet
             ShowPanel(delegate
             {
                 var draft=new List<GameProfile>(profiles);
-                using(var editor=new GameEditor(draft,art.Get(prefs.Outfit,"type"),badge,prefs.Keyboard && prefs.Labels))
+                using(var editor=new GameEditor(draft,art.Get(prefs.Outfit,"type"),badge,prefs.ShowGameKeys))
                 {
                     if(editor.ShowDialog()!=DialogResult.OK) return;
                     GameProfile.Save(Preferences.Games,draft);

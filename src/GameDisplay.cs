@@ -161,7 +161,6 @@ namespace ShinkuPet
         private int revision=-1, generation=-1, costume=-1;
         private bool show;
         private float lastLift;
-        private readonly string[] blanks={"1","2","3","4","5","6","7","8","9","0"};
         public bool Moving {get;private set;}
 
         public void Reset() { generation=-1; Moving=false; }
@@ -179,10 +178,10 @@ namespace ShinkuPet
             }
         }
 
-        private void Layout(GameInput board,bool labels)
+        private void Layout(GameInput board)
         {
             Caps.Clear();
-            var keys=labels?board.Profile.Keys:blanks;
+            var keys=board.Profile.Keys;
             if(keys.Length<=4) Row(keys,0,keys.Length,256,39);
             else
             {
@@ -202,7 +201,7 @@ namespace ShinkuPet
         private void MoveHands(GameInput board,long t)
         {
             string l=null,r=null,first=board.Recent(0);
-            if (show && first!=null)
+            if (first!=null)
             {
                 float primary=Target(first).X;
                 if(primary<122) l=first; else r=first;
@@ -217,7 +216,6 @@ namespace ShinkuPet
                     break;
                 }
             }
-            else if (!show && first!=null) l="2";
             PointF a=l==null ? new PointF(75,244):Target(l);
             PointF b=r==null ? new PointF(175,244):Target(r);
             if(a.X+36>b.X)
@@ -225,7 +223,7 @@ namespace ShinkuPet
                 if(l==null) a.X=b.X-36;
                 else if(r==null) b.X=a.X+36;
             }
-            Moving=Left.Reach(l,a,t,board.Strike(show?l:first)) | Right.Reach(r,b,t,board.Strike(r));
+            Moving=Left.Reach(l,a,t,board.Strike(l)) | Right.Reach(r,b,t,board.Strike(r));
         }
 
         private static void Surface(Graphics g,GraphicsPath path,Color light,Color shade,float line)
@@ -327,7 +325,7 @@ namespace ShinkuPet
             bool layout=generation!=input.Generation || show!=labels || costume!=outfit;
             float lift=(float)Math.Round(1.35*Math.Sin(t*.0028));
             if(!layout && !Moving && input.Revision==revision && lift==lastLift) return false;
-            if(layout) Layout(input,labels);
+            if(layout) Layout(input);
             revision=input.Revision; generation=input.Generation; show=labels; costume=outfit;
             lastLift=lift;
             MoveHands(input,t);

@@ -207,7 +207,7 @@ namespace ShinkuPet
         private void Hint()
         {
             status.ForeColor=labels?Muted:Rose;
-            status.Text=!labels ? "要显示键名，请在「键盘互动」中选择「显示键位气泡」。" :
+            status.Text=!labels ? "开启键盘互动后，可在「游戏模式」勾选「显示游戏键位」。" :
                 active==null ? "添加游戏后可设置独立键位。" : "仅保存程序名和配置，不记录按键历史。";
         }
         private void Warn(string message)
