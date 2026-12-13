@@ -27,7 +27,7 @@ namespace ShinkuPet
         {
             this.art = art;
             this.motion = motion;
-            Panel=new GameDisplay(size);
+            Panel=new GameDisplay();
             Size = size;
             unit = Math.Max(22, (int)(size * .142));
             Frame = new Bitmap(size + size/4, size + size/4, PixelFormat.Format32bppPArgb);
@@ -137,10 +137,15 @@ namespace ShinkuPet
             cachedOutfit=outfit;
         }
 
-        public bool Draw(int outfit,long t)
+        public bool Draw(int outfit,long t,bool labels=true)
         {
+            if(motion.Board.Active)
+            {
+                lastIdleY=int.MinValue;
+                return Panel.Draw(Frame,art,outfit,motion.Board,t,labels);
+            }
+            Panel.Reset();
             string pose=motion.Pose(t,outfit);
-            if (motion.Board.Active && !art.HasTyping(outfit)) outfit=0;
             bool same=cached==pose && cachedOutfit==outfit;
             Cache(pose,outfit);
             bool active = t<motion.Until && pose==motion.ActionName;

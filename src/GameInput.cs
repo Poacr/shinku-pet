@@ -62,6 +62,18 @@ namespace ShinkuPet
         private readonly HashSet<string> held = new HashSet<string>();
         private readonly Dictionary<string,long> pulses = new Dictionary<string,long>();
         private readonly List<string> expired = new List<string>();
+        private readonly List<string> fingers = new List<string>();
+        private readonly Dictionary<string,int> strikes = new Dictionary<string,int>();
+        public int Strike(string key)
+        {
+            int value;
+            return key!=null && strikes.TryGetValue(key,out value) ? value : 0;
+        }
+        public int Generation { get; private set; }
+        public string Recent(int index)
+        {
+            return index<fingers.Count ? fingers[fingers.Count-index-1] : null;
+        }
         public int Revision { get; private set; }
         public float X { get; private set; }
         public float Y { get; private set; }
@@ -73,6 +85,9 @@ namespace ShinkuPet
             Profile = profile;
             held.Clear();
             pulses.Clear();
+            fingers.Clear();
+            strikes.Clear();
+            Generation++;
             dx = dy = X = Y = 0;
             Revision++;
         }
@@ -86,10 +101,15 @@ namespace ShinkuPet
             if (down)
             {
                 if (!wheel && !held.Add(key)) return false;
+                if(!mouse) { fingers.Remove(key); fingers.Add(key); strikes[key]=Revision+1; }
                 // The pulse ensures that a click between two frames is visible.
                 pulses[key] = now + (wheel ? 180 : 112);
             }
-            else if (!held.Remove(key)) return false;
+            else
+            {
+                if (!held.Remove(key)) return false;
+                if (!pulses.ContainsKey(key)) { fingers.Remove(key); strikes.Remove(key); }
+            }
             Revision++;
             return true;
         }
@@ -105,7 +125,12 @@ namespace ShinkuPet
         {
             expired.Clear();
             foreach (var pair in pulses) if (now>=pair.Value) expired.Add(pair.Key);
-            foreach (string key in expired) { pulses.Remove(key); Revision++; }
+            foreach (string key in expired)
+            {
+                pulses.Remove(key);
+                if(!held.Contains(key)) { fingers.Remove(key); strikes.Remove(key); }
+                Revision++;
+            }
             // Accumulate deltas per frame, then ease the mouse back to centre.
             // This also works when a game continually recentres the OS cursor.
             if (dx!=0 || dy!=0)

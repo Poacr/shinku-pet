@@ -1,5 +1,11 @@
 # 真红桌宠 · 服装改绘提示词
 
+## v1.3.1 游戏模式分层动作
+
+使用内置图像生成工具，根据三套打字动作和光标版的领口对照图制作无手、无键盘的底图，打包为 `assets/typing.png`。程序根据游戏配置绘制键帽，再把手指落点与每颗键的坐标对应。以下为底图提示词。
+
+Use case: precise-object-edit. Production layers for an animated desktop character. First input: the edit target, three angry determined chibi portraits left to right. Second input: exact costume detail of the first girl, rightmost close up at top. Make a WIDE LANDSCAPE 3-column x 1-row TRANSPARENT PNG. Return these EXACT three characters with their exact faces, gaze, pouts, hairstyles, accessories, color palettes, ratios and clothing, BUT remove all 3 keyboards AND both hands and forearms from each portrait, because hands and keyboards are rendered separately in software. The body layer has relaxed shoulders over a neat little bust that ends in a straight hem at the waist, ready for layering. No objects and NOTHING in front of their clothes. Hands and arms are held behind the back, completely invisible. Transparent margin between figures and around entire silhouettes. Keep precise original art style and all of their heads, thin white sticker outlines. No other changes. Left: wide white sailor collar with double thin red stripes, M-notched white bib with outlined skin-pink heart cutout directly above rectangular knot of red bow, blue waistcoat with white center seam, loose white coat at sides slipping off shoulders, keep exactly these neckline details. Center: sleeveless white dress with thin red ribbon sash at high waist. Right: same dark tartan red beret, red glasses, white collared shirt, simple solid red tie, dark red skirt. All three characters stare down with the same adorable tiny frown and determined eyes. Only one row, evenly sized, facing straight forward. Keep tiny torso and large adorable head, NO KEYBOARD, NO HANDS, NO ARMS in front, no text.
+
 ## v1.2.1 与真红光标版统一的领口
 
 这版沿用 ShinkuPointer v1.0.2 的领片和道具成图。白色胸片上沿有两个尖角和中央的浅缺口，中间是带细描边的肤色心形镂空。水手领两侧各有两道红线，外缘留白。红蝴蝶结单独系在胸片下方。

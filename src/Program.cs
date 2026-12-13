@@ -7,8 +7,8 @@ using System.Windows.Forms;
 
 [assembly:AssemblyTitle("真红桌宠")]
 [assembly:AssemblyProduct("Shinku Pet")]
-[assembly:AssemblyVersion("1.3.0.0")]
-[assembly:AssemblyFileVersion("1.3.0.0")]
+[assembly:AssemblyVersion("1.3.1.0")]
+[assembly:AssemblyFileVersion("1.3.1.0")]
 
 namespace ShinkuPet
 {

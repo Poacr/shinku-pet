@@ -63,16 +63,53 @@ namespace ShinkuPet
                     foreach(var p in profiles)
                     {
                         m.SwitchGame(p,0);
-                        Check(renderer.Panel.Update(m.Board,true),"refresh on profile");
-                        Check(!renderer.Panel.Update(m.Board,true),"idle panel is cached");
-                        Check(renderer.Panel.Image.GetPixel(0,0).A==0,"transparent corners");
-                        Check(renderer.Panel.Update(m.Board,false),"hide key names");
+                        Check(renderer.Draw(3,0,true),"refresh on profile");
+                        Check(!renderer.Draw(3,0,true),"idle panel is cached");
+                        Check(renderer.Frame.GetPixel(0,0).A==0,"transparent corners");
+                        Check(renderer.Draw(3,0,false),"hide key names");
                         Check(m.GameEvent(p.Keys[0],true,false,5),"configured key");
-                        Check(renderer.Panel.Update(m.Board,true),"update on press");
-                        renderer.Draw(3,20);
+                        Check(renderer.Draw(3,20,true),"update on press");
+                        Check(renderer.Panel.Moving,"start keypress");
+                        renderer.Draw(3,85);
+                        var pos=renderer.Panel.Target(p.Keys[0]);
+                        Check(pos.Y>240 && renderer.Panel.Left.Position==pos,"hit key below character");
                         var frame=renderer.Frame;
                         Check(frame.GetPixel(frame.Width/2,frame.Height/2).A>100,"custom theme type fallback");
                     }
+                }
+                using(var r=new Renderer(art,m,256))
+                {
+                    var layouts=new List<GameProfile>(profiles);
+                    layouts.Add(new GameProfile("Full","full","W A S D Q R 1 2 3 4 5 Shift".Split(' ')));
+                    layouts.Add(new GameProfile("Solo","solo",new[]{"Space"}));
+                    foreach(var p in layouts)
+                    {
+                        m.SwitchGame(p,0);
+                        r.Draw(0,0);
+                        long time=5;
+                        foreach(string key in p.Keys)
+                        {
+                            m.GameEvent(key,true,false,time);
+                            r.Draw(0,time);
+                            m.GameEvent(key,false,false,time+1);
+                            r.Draw(0,time+61);
+                            var point=r.Panel.Target(key);
+                            Check(r.Panel.Caps[key].Contains(point) && point.Y>240,"key target");
+                            Check(r.Panel.Left.Position==point || r.Panel.Right.Position==point,"finger on "+key);
+                            m.Prune(time+114);
+                            r.Draw(0,time+114);
+                            r.Draw(0,time+231);
+                            Check(!r.Panel.Moving && r.Panel.Left.Position.Y==244 && r.Panel.Right.Position.Y==244,"return to rest");
+                            time+=240;
+                        }
+                    }
+                    m.SwitchGame(world,0);
+                    m.GameEvent("Shift",true,false,5);m.GameEvent("W",true,false,6);
+                    r.Draw(0,10);r.Draw(0,80);
+                    Check(r.Panel.Left.Position==r.Panel.Target("W") && r.Panel.Right.Position==r.Panel.Target("Shift"),"chord");
+                    m.GameEvent("W",false,false,81);m.GameEvent("W",true,false,82);
+                    r.Draw(0,83);r.Draw(0,108);
+                    Check(r.Panel.Moving && r.Panel.Left.Position.Y<r.Panel.Target("W").Y,"repeat bounce");
                 }
             }
 
@@ -105,7 +142,7 @@ namespace ShinkuPet
             input.Dispatch(0,IntPtr.Zero,new RawBody{ X=20,Y=-2,MouseFlags=0x145 });
             motion.Prune(Now);
             Draw();
-            if(!bubbles.Visible || motion.Bubbles.Count!=0 || !motion.Board.Lit("W") || motion.Board.Lit("P")
+            if(bubbles.Visible || motion.Bubbles.Count!=0 || !motion.Board.Lit("W") || motion.Board.Lit("P")
                 || !motion.Board.Lit("x1") || !motion.Board.Lit("x2") || motion.Board.X<=0)
                 throw new Exception("Game overlay input");
             ApplyGame(profile,true,Now);

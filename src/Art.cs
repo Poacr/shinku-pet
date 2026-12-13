@@ -12,12 +12,14 @@ namespace ShinkuPet
         internal static readonly string[] Names = { "idle","blink","peek","type","left","right","wheel","pad","jump","wink","focus","surprise" };
         private readonly Dictionary<string, Bitmap>[] sheets = new Dictionary<string, Bitmap>[4];
         private readonly Dictionary<string, Bitmap> extras;
+        private readonly Dictionary<string, Bitmap> typing;
         internal Art()
         {
             sheets[0] = Read("daily", Names);
             sheets[1] = Read("dress", Names);
             sheets[2] = Read("detective", Names);
             extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat","point","cheer","punch"});
+            typing = Read("typing",new[]{"daily","dress","detective"});
         }
 
         private static Dictionary<string, Bitmap> Read(string file, string[] names)
@@ -36,7 +38,10 @@ namespace ShinkuPet
         }
 
         public bool HasCustom { get { return sheets[3] != null; } }
-        public bool HasTyping(int id) { return sheets[id]!=null && sheets[id].ContainsKey("type"); }
+        public Bitmap TypingBody(int id)
+        {
+            return typing[id==1 ? "dress":id==2 ? "detective":"daily"];
+        }
         public void SetCustom(Dictionary<string, Bitmap> custom)
         {
             Free(sheets[3]);
@@ -87,6 +92,7 @@ namespace ShinkuPet
         {
             foreach (var sheet in sheets) Free(sheet);
             Free(extras);
+            Free(typing);
         }
     }
 }

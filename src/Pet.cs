@@ -25,6 +25,7 @@ namespace ShinkuPet
         private readonly ContextMenuStrip menu=new ContextMenuStrip();
         private Renderer render;
         private Point down, origin;
+        private Point? desktopPosition;
         private bool dialog, closing, warned, menuActive;
         private int connected, demo = -1;
         private long demoNext;
@@ -117,7 +118,7 @@ namespace ShinkuPet
             motion.Prune(t);
             if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
             Draw();
-            int rate=(motion.Board.Animating || t<motion.Until || motion.TouchStart>=0) ? 16 :
+            int rate=(motion.Board.Animating || render.Panel.Moving || t<motion.Until || motion.TouchStart>=0) ? 16 :
                 motion.Bubbles.Count!=0 ? 24 : 95;
             if(timer.Interval!=rate) timer.Interval=rate;
         }
@@ -125,35 +126,34 @@ namespace ShinkuPet
         private void Draw()
         {
             long t=Now;
-            if(render.Draw(prefs.Outfit,t)) Present(render.Frame);
-            bool gaming=motion.Board.Active;
-            if((!gaming && motion.Bubbles.Count==0) || !Visible)
+            if(!smoke) KeepBoardOnScreen();
+            if(render.Draw(prefs.Outfit,t,prefs.Keyboard && prefs.Labels)) Present(render.Frame);
+            if(motion.Board.Active || motion.Bubbles.Count==0 || !Visible)
             {
                 if(bubbles.Visible) bubbles.Hide();
                 return;
             }
-            bool dirty=gaming ? render.Panel.Update(motion.Board,prefs.Keyboard && prefs.Labels) : true;
-            if(!gaming) render.DrawLabels(t);
-            Bitmap overlay=gaming ? render.Panel.Image : render.Labels;
+            render.DrawLabels(t);
+            Bitmap overlay=render.Labels;
             var work=Screen.FromControl(this).WorkingArea;
             int w=overlay.Width,h=overlay.Height;
             int x=Left+(Width-w)/2, y=Bottom-prefs.Size-h-6;
             if(!smoke)
             {
                 x=Math.Max(work.Left,Math.Min(x,work.Right-w));
-                if(gaming && y<work.Top && Bottom+h<=work.Bottom) y=Bottom;
                 y=Math.Max(work.Top,y);
             }
             var bounds=new Rectangle(x,y,w,h);
             if(bubbles.Bounds!=bounds) bubbles.Bounds=bounds;
-            if(dirty || !bubbles.Visible) bubbles.Present(overlay);
+            bubbles.Present(overlay);
             if(!bubbles.Visible) bubbles.Show(this);
         }
 
         private void Save()
         {
             if(smoke) return;
-            prefs.X=Left; prefs.Y=Top;
+            var position=desktopPosition ?? Location;
+            prefs.X=position.X; prefs.Y=position.Y;
             try { prefs.Save(Preferences.Config); }
             catch(Exception ex)
             {
@@ -205,6 +205,7 @@ namespace ShinkuPet
 
         private void Home()
         {
+            desktopPosition=null;
             Rectangle work=Screen.PrimaryScreen.WorkingArea;
             Location=new Point(work.Right-Width-12,work.Bottom-Height-12);
         }
@@ -219,6 +220,7 @@ namespace ShinkuPet
 
         private void Rebuild()
         {
+            if(desktopPosition.HasValue){ Location=desktopPosition.Value; desktopPosition=null; }
             int x=Left+Width/2,y=Bottom;
             render.Dispose();
             render=new Renderer(art,motion,prefs.Size);
@@ -254,7 +256,7 @@ namespace ShinkuPet
             Point p=Control.MousePosition;
             int dx=p.X-down.X,dy=p.Y-down.Y;
             if(Math.Abs(dx)+Math.Abs(dy)>6) motion.Dragging=true;
-            if(motion.Dragging) Location=Fit(new Point(origin.X+dx,origin.Y+dy));
+            if(motion.Dragging) { desktopPosition=null; Location=Fit(new Point(origin.X+dx,origin.Y+dy)); }
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
