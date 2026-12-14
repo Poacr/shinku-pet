@@ -19,6 +19,7 @@ namespace ShinkuPet
         public bool Fixed, UsingPad;
         public bool Holding { get { return !Board.Active && (Fixed || UsingPad); } }
         public long Activity;
+        public long PointerActivity;
         public string ActionName = "";
         public string Direction = "";
         public long Until;
@@ -136,7 +137,7 @@ namespace ShinkuPet
             if (t < Until) return ActionName;
             if (Holding) return "pad";
             long still = t - Activity;
-            if (still > 90000) return "sleep";
+            if (still > 90000 && t-PointerActivity > 90000) return "sleep";
             if (outfit == 0)
             {
                 if (still >= 16500 && still < 20300) return "tea";

@@ -95,8 +95,18 @@ namespace ShinkuPet
         private void OnMouseMoved(int dx,int dy)
         {
             if(!Interactive || motion.TouchStart>=0 || motion.Holding || demo>=0) return;
-            if(!(motion.Board.Active ? prefs.GameMouseMotion : prefs.MouseMotion)) return;
-            motion.Board.Move(dx,dy);
+            if(motion.Board.Active)
+            {
+                if(!prefs.GameMouseMotion) return;
+                motion.Board.Move(dx,dy);
+            }
+            else
+            {
+                if(!prefs.MouseMotion || prefs.Outfit==3) return;
+                motion.PointerActivity=Now;
+            }
+            // Desktop gaze samples the real pointer once per frame, even if
+            // multiple raw input packets arrive in the same timer interval.
             Wake();
         }
 

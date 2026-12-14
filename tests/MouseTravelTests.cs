@@ -14,19 +14,21 @@ namespace ShinkuPet
         {
             var board=new GameInput();
             var game=new GameProfile("Test","test",new[]{"W"});
+            int revision=board.Revision;
             board.Move(150,-50);
             board.Advance(1);
-            Check(board.X>0 && board.Y<0 && board.PadX==0 && board.PadY==0,"desktop tilt only");
+            Check(!board.Animating && board.Revision==revision && board.PadX==0 && board.PadY==0,
+                "desktop movement leaves the game idle");
             board.Set(game);
             for(int i=0;i<90;i++) board.Move(2,-1);
+            Check(board.Animating,"pending raw movement");
             board.Advance(10);
             Check(board.PadX>0 && board.PadX<.5f && board.PadY<0,"smooth first frame");
-            int revision=board.Revision;
+            revision=board.Revision;
             board.Advance(26);
             Check(board.Revision!=revision,"redraw during settling");
             board.Advance(300);
-            Check(board.PadX==.5f && board.PadY==-.25f && board.X==0 && board.Y==0 && !board.Animating,
-                "persistent position after tilt settles");
+            Check(board.PadX==.5f && board.PadY==-.25f && !board.Animating,"persistent position after settling");
             revision=board.Revision;
             board.Advance(3000);
             Check(board.Revision==revision,"no idle drift");
@@ -34,6 +36,10 @@ namespace ShinkuPet
             board.Move(Int32.MaxValue,Int32.MinValue);
             board.Advance(3016);
             Check(board.PadX==1 && board.PadY==-1,"corners clamp independently");
+            revision=board.Revision;
+            board.Move(1200,-1200);
+            board.Advance(3020);
+            Check(!board.Animating && board.Revision==revision,"no redraw against a clamped edge");
             board.Move(1200,-1200);
             board.Move(-12,15);
             board.Advance(3032);

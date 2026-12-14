@@ -14,6 +14,38 @@ namespace ShinkuPet
             if(!pass) throw new Exception("Game mode: "+label);
         }
 
+        private static bool Changed(Bitmap before,Bitmap after,Rectangle area)
+        {
+            for(int y=area.Top;y<area.Bottom;y++)
+                for(int x=area.Left;x<area.Right;x++)
+                    if(before.GetPixel(x,y)!=after.GetPixel(x,y)) return true;
+            return false;
+        }
+
+        private static void CheckMouseOnly(Art art,GameProfile game)
+        {
+            var m=new Motion();
+            // At 256 px the frame matches the 320-unit game coordinates.
+            // Freeze the breathing clock so only mouse input can change pixels.
+            using(var r=new Renderer(art,m,256))
+            for(int outfit=0;outfit<3;outfit++)
+            foreach(bool headset in new[]{false,true})
+            {
+                m.SwitchGame(game,0);
+                r.Draw(outfit,100,true,headset);
+                using(var before=(Bitmap)r.Frame.Clone())
+                {
+                    m.Board.Move(500,500);
+                    m.Prune(100);
+                    Check(r.Draw(outfit,100,true,headset),"redraw on pad movement");
+                    Check(!Changed(before,r.Frame,new Rectangle(0,0,320,194)),"mouse cannot move head or torso");
+                    Check(Changed(before,r.Frame,new Rectangle(220,230,90,32)),"mouse hand follows");
+                    Check(Changed(before,r.Frame,new Rectangle(220,282,90,26)),"mouse follows on mat");
+                    Check(!r.Draw(outfit,100,true,headset),"cache settled pose");
+                }
+            }
+        }
+
         public static void Run()
         {
             var profiles=GameProfile.Defaults();
@@ -43,9 +75,9 @@ namespace ShinkuPet
             m.GameEvent("W",false,false,402);
             Check(!m.Board.Lit("W") && m.Board.Lit("Shift"),"release");
             m.Board.Move(4,7);m.Board.Move(6,-15);m.Prune(410);
-            Check(m.Board.X>0 && m.Board.Y<0,"aggregate moves");
+            Check(m.Board.PadX>0 && m.Board.PadY<0,"aggregate moves");
             m.Prune(700);
-            Check(!m.Board.Animating && m.Board.Lit("left"),"recenter");
+            Check(!m.Board.Animating && m.Board.Lit("left"),"settle while held");
             m.SwitchGame(profiles[3],800);
             Check(!m.Board.Lit("Shift") && !m.Board.Lit("left") && !m.GameEvent("W",true,false,820),"switch layouts");
             m.SwitchGame(null,840);
@@ -56,6 +88,7 @@ namespace ShinkuPet
 
             using(var art=new Art())
             {
+                CheckMouseOnly(art,world);
                 art.SetCustom(new Dictionary<string,Bitmap>{{"idle",new Bitmap(2,2)}});
                 foreach(int size in Preferences.Sizes)
                 using(var renderer=new Renderer(art,m,size))
@@ -175,7 +208,7 @@ namespace ShinkuPet
             motion.Prune(Now);
             Draw();
             if(bubbles.Visible || motion.Bubbles.Count!=0 || !motion.Board.Lit("W") || motion.Board.Lit("P")
-                || !motion.Board.Lit("x1") || !motion.Board.Lit("x2") || motion.Board.X<=0 || motion.Board.PadX<=0)
+                || !motion.Board.Lit("x1") || !motion.Board.Lit("x2") || motion.Board.PadX<=0 || motion.Board.PadY>=0)
                 throw new Exception("Game overlay input");
             ApplyGame(profile,true,Now);
             if(motion.Board.Lit("W") || motion.Board.Lit("x1") || motion.Board.PadX!=0) throw new Exception("Focus change");

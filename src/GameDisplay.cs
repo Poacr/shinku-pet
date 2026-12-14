@@ -259,7 +259,7 @@ namespace ShinkuPet
             revision=input.Revision; generation=input.Generation; show=labels; costume=outfit;
             lastLift=lift;
             MoveHands(input,t);
-            float x=28+input.X*4, y=3+lift+input.Y*2;
+            float x=28, y=3+lift;
             using(var g=Graphics.FromImage(frame))
             {
                 g.Clear(Color.Transparent);

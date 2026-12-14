@@ -22,6 +22,8 @@ namespace ShinkuPet
             Check(m.Pose(17000, 0) == "tea" && m.Pose(44000, 0) == "read", "daily routine");
             Check(m.Pose(17000, 1) != "tea" && m.Pose(44000, 2) != "read", "outfit-specific routine");
             Check(m.Pose(91000, 1) == "sleep", "sleep after inactivity");
+            m.PointerActivity=91001;
+            Check(m.Pose(91002, 1)=="idle" && m.Pose(181002, 1)=="sleep","pointer keeps eyes awake without restarting blinks");
             m.Key("A", 92000, true);
             Check(m.Pose(92349, 1) == "type" && m.Pose(92350, 1) == "idle", "wake and type");
             m.Mouse("left", 92400);

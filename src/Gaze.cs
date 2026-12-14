@@ -1,0 +1,176 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+
+namespace ShinkuPet
+{
+    // A pair of stationary eye openings, in the original 320px sprite space.
+    // Only the irises and reflections inside them move. Each pose owns the
+    // shape of its upper lid, including the one open eye of a wink.
+    internal sealed class Gaze : IDisposable
+    {
+        private sealed class Eye : IDisposable
+        {
+            private readonly GraphicsPath opening=new GraphicsPath();
+            private readonly TextureBrush iris;
+            private readonly LinearGradientBrush white;
+            private readonly int x,y;
+
+            public Eye(Bitmap art,int cx,int top,bool right,bool narrow)
+            {
+                x=cx-36; y=top-10;
+                if(narrow)
+                {
+                    opening.AddBezier(-28,5,-22,-3,-1,-2,14,7);
+                    opening.AddBezier(14,7,24,23,12,34,2,34);
+                    opening.AddBezier(2,34,-15,34,-28,25,-28,5);
+                }
+                else
+                {
+                    opening.AddBezier(-27,17,-22,4,-8,-3,4,1);
+                    opening.AddBezier(4,1,13,2,17,7,18,15);
+                    opening.AddBezier(18,15,21,30,12,39,2,39);
+                    opening.AddBezier(2,39,-14,39,-28,32,-27,17);
+                }
+                opening.CloseFigure();
+                using(var matrix=new Matrix(right?-1:1,0,0,1,cx,top))
+                    opening.Transform(matrix);
+
+                // Keep the shadow stationary beneath the lid. Continue the
+                // dark upper edge of the iris for downward glances.
+                white=new LinearGradientBrush(new Point(0,top-2),new Point(0,top+43),
+                    Color.FromArgb(195,175,196),Color.White);
+                white.InterpolationColors=new ColorBlend {
+                    Colors=new[]{Color.FromArgb(195,175,196),Color.White,Color.White},
+                    Positions=new[]{0f,.49f,1f}
+                };
+                using(var layer=new Bitmap(72,64,PixelFormat.Format32bppPArgb))
+                {
+                    using(var g=Graphics.FromImage(layer))
+                    {
+                        g.TranslateTransform(-x,-y);
+                        g.SmoothingMode=SmoothingMode.AntiAlias;
+                        using(var outline=new GraphicsPath())
+                        using(var red=new SolidBrush(Color.FromArgb(99,20,39)))
+                        using(var original=new TextureBrush(art))
+                        {
+                            outline.AddEllipse(cx-17.5f,top-(narrow?8:6),35,narrow?42:44);
+                            g.FillPath(red,outline);
+                            g.SetClip(outline);
+                            g.FillPath(original,opening);
+                        }
+                    }
+                    iris=new TextureBrush(layer,WrapMode.Clamp);
+                }
+            }
+
+            public void Paint(Graphics g,float dx,float dy)
+            {
+                iris.ResetTransform();
+                iris.TranslateTransform(x+dx,y+dy);
+                g.FillPath(white,opening);
+                g.FillPath(iris,opening);
+            }
+
+            public void Dispose() { white.Dispose(); iris.Dispose(); opening.Dispose(); }
+        }
+
+        // Horizontal centre and upper edge of each iris. Coordinates are
+        // specific to the artwork, not the window size or display DPI.
+        private static readonly int[,] Positions={
+            // idle               peek           typing             left click         right click        wheel
+            {132,143,205,134,  130,146,0,0,  130,152,202,151,  132,146,206,137,  131,147,205,144,  130,140,205,133},
+            {132,150,207,141,  129,152,0,0,  129,156,202,154,  132,150,207,142,  132,150,205,147,  129,149,206,142},
+            {132,154,205,145,  130,156,0,0,  131,159,201,157,  133,154,205,146,  132,158,205,153,  131,151,206,145}
+        };
+
+        private Eye left,right;
+        private float centerX,centerY;
+        private float gazeX,gazeY;
+        private int dx,dy;
+        private long lastTime=-1;
+        public bool Moving {get; private set;}
+
+        public void Pose(Bitmap art,int outfit,string pose)
+        {
+            FreeEyes();
+            if(outfit==3) return;
+            if(pose=="read" && outfit==0)
+            {
+                Open(art,131,166,205,162,true);
+                return;
+            }
+            int n;
+            switch(pose)
+            {
+                case "idle": n=0;break;
+                case "peek": n=4;break;
+                case "type": n=8;break;
+                case "left": n=12;break;
+                case "right": n=16;break;
+                case "wheel": n=20;break;
+                default: return;
+            }
+            Open(art,Positions[outfit,n],Positions[outfit,n+1],Positions[outfit,n+2],Positions[outfit,n+3],pose=="type");
+        }
+
+        private void Open(Bitmap art,int x1,int y1,int x2,int y2,bool narrow)
+        {
+            left=new Eye(art,x1,y1,false,narrow);
+            if(x2!=0) right=new Eye(art,x2,y2,true,narrow);
+            centerX=x2==0 ? x1+36 : (x1+x2)*.5f;
+            centerY=y2==0 ? y1+16 : (y1+y2)*.5f+18;
+        }
+
+        public void Reset()
+        {
+            lastTime=-1; gazeX=gazeY=dx=dy=0; Moving=false;
+        }
+
+        public bool Aim(Point? pointer,int originX,int originY,int size,long t)
+        {
+            bool wasActive=lastTime>=0;
+            int oldX=dx,oldY=dy;
+            if(!pointer.HasValue || left==null) Reset();
+            else
+            {
+                double vx=(pointer.Value.X-originX)*320.0/size-centerX;
+                double vy=(pointer.Value.Y-originY)*320.0/size-centerY;
+                // Continuous near the face, bounded even on a second monitor.
+                double length=Math.Sqrt(vx*vx+vy*vy+180*180);
+                float targetX=(float)(vx*6.8/length);
+                float targetY=(float)(vy*4.5/length);
+                float blend=lastTime<0 || t-lastTime>150 ? 1 :
+                    (float)(1-Math.Exp(-Math.Max(1,t-lastTime)/36.0));
+                lastTime=t;
+                gazeX+=(targetX-gazeX)*blend;
+                gazeY+=(targetY-gazeY)*blend;
+                Moving=Math.Abs(gazeX-targetX)+Math.Abs(gazeY-targetY)>.055f;
+                if(!Moving) { gazeX=targetX; gazeY=targetY; }
+                dx=(int)Math.Round(gazeX*8); dy=(int)Math.Round(gazeY*8);
+            }
+            return wasActive!=(lastTime>=0) || dx!=oldX || dy!=oldY;
+        }
+
+        public void Paint(Graphics g,int size)
+        {
+            if(left==null || lastTime<0) return;
+            var save=g.Save();
+            g.ScaleTransform(size/320f,size/320f);
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            left.Paint(g,dx/8f,dy/8f);
+            if(right!=null) right.Paint(g,dx/8f,dy/8f);
+            g.Restore(save);
+        }
+
+        private void FreeEyes()
+        {
+            if(left!=null) left.Dispose();
+            if(right!=null) right.Dispose();
+            left=right=null;
+        }
+
+        public void Dispose() { FreeEyes(); }
+    }
+}

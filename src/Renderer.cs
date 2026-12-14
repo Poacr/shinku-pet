@@ -17,6 +17,8 @@ namespace ShinkuPet
         public readonly Bitmap Frame;
         public readonly Bitmap Labels;
         public readonly GameDisplay Panel;
+        private readonly Gaze gaze=new Gaze();
+        public bool EyesMoving { get { return gaze.Moving; } }
         private readonly int unit;
         private string cached;
         private int lastIdleY = int.MinValue;
@@ -121,6 +123,7 @@ namespace ShinkuPet
             if (cached==pose && cachedOutfit==outfit) return;
             if (sprite!=null) sprite.Dispose();
             Bitmap original = art.Get(outfit,pose);
+            gaze.Pose(original,outfit,pose);
             double scale = Size/(double)Math.Max(original.Width,original.Height);
             int w = Math.Max(1,(int)Math.Round(original.Width*scale));
             int h = Math.Max(1,(int)Math.Round(original.Height*scale));
@@ -137,10 +140,11 @@ namespace ShinkuPet
             cachedOutfit=outfit;
         }
 
-        public bool Draw(int outfit,long t,bool labels=true,bool headset=true)
+        public bool Draw(int outfit,long t,bool labels=true,bool headset=true,Point? pointer=null)
         {
             if(motion.Board.Active)
             {
+                gaze.Reset();
                 lastIdleY=int.MinValue;
                 return Panel.Draw(Frame,art,outfit,motion.Board,t,labels,headset);
             }
@@ -169,33 +173,33 @@ namespace ShinkuPet
                 if (key.EndsWith("↑")) lift+=.057f*s*arc;
                 if (key.EndsWith("↓")) tilt-=4*arc;
             }
-            bool tracking = !motion.Holding && motion.TouchStart<0 && (motion.Board.X!=0 || motion.Board.Y!=0);
-            if(tracking)
-            {
-                shift += motion.Board.X*s*.046f;
-                lift -= motion.Board.Y*s*.024f;
-                tilt += motion.Board.X*3.4f;
-            }
             if (motion.Dragging) tilt = (float)(Math.Sin(t*.012)*4);
             int x=(int)Math.Round((Frame.Width-sprite.Width)*.5+shift);
             int y=(int)Math.Round(Frame.Height-sprite.Height-lift-.026*s);
-            bool quiet=!active && !tracking && !motion.Dragging && motion.TouchStart<0;
-            if(quiet && same && lastIdleY==y) return false;
+            bool look=gaze.Aim(pointer,x,y,Size,t);
+            bool quiet=!active && !motion.Dragging && motion.TouchStart<0;
+            if(quiet && same && lastIdleY==y && !look) return false;
             lastIdleY=quiet ? y : int.MinValue;
             using(Graphics g=Graphics.FromImage(Frame))
             {
                 g.Clear(Color.Transparent);
                 g.SmoothingMode=SmoothingMode.AntiAlias;
-                if (Math.Abs(tilt)<.1) g.DrawImageUnscaled(sprite,x,y);
+                var state=g.Save();
+                if (Math.Abs(tilt)<.1)
+                {
+                    g.DrawImageUnscaled(sprite,x,y);
+                    g.TranslateTransform(x,y);
+                }
                 else
                 {
-                    var state=g.Save();
                     g.TranslateTransform(x+sprite.Width/2f,y+sprite.Height/2f);
                     g.RotateTransform(tilt);
                     g.InterpolationMode=InterpolationMode.HighQualityBilinear;
                     g.DrawImage(sprite,-sprite.Width/2,-sprite.Height/2,sprite.Width,sprite.Height);
-                    g.Restore(state);
+                    g.TranslateTransform(-sprite.Width/2,-sprite.Height/2);
                 }
+                gaze.Paint(g,Size);
+                g.Restore(state);
 
                 float center=Frame.Width*.5f;
                 float baseY=Frame.Height-s-lift-.026f*s;
@@ -230,6 +234,7 @@ namespace ShinkuPet
         public void Dispose()
         {
             Panel.Dispose();
+            gaze.Dispose();
             if(sprite!=null) sprite.Dispose();
             Frame.Dispose();
             Labels.Dispose();

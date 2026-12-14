@@ -29,6 +29,7 @@ namespace ShinkuPet
             GameModeTests.Run();
             HeadsetTests.Run();
             MouseTravelTests.Run();
+            GazeTests.Run();
             CursorTests.Run();
             ThemeTests.Run();
             MotionTests.Run();
@@ -81,7 +82,7 @@ namespace ShinkuPet
                     }
                 }
             }
-            Console.WriteLine("Raw input, game profiles, keyboard and mouse panel, controller, cursor, themes, gestures, settings and rendering tests passed.");
+            Console.WriteLine("Raw input, game profiles, keyboard and mouse panel, controller, cursor, themes, gestures, gaze, settings and rendering tests passed.");
         }
     }
 }

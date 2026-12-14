@@ -64,7 +64,7 @@ namespace ShinkuPet
                 var dress=Item(list,"换装与二创主题…",Dress);
                 dress.ForeColor=Color.FromArgb(170,51,85);
                 GameMenu(list);
-                Item(list,"桌面鼠标移动反馈",delegate { prefs.MouseMotion=!prefs.MouseMotion; ResetInput(); },prefs.MouseMotion);
+                Item(list,"桌面眼珠跟随鼠标",delegate { prefs.MouseMotion=!prefs.MouseMotion; Wake(); },prefs.MouseMotion);
                 var pad=Item(list,"手柄互动",null).DropDownItems;
                 padStatus=Item(pad,"连接状态",null);
                 padStatus.Enabled=false;

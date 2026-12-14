@@ -118,7 +118,7 @@ namespace ShinkuPet
             motion.Prune(t);
             if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
             Draw();
-            int rate=(motion.Board.Animating || render.Panel.Moving || t<motion.Until || motion.TouchStart>=0) ? 16 :
+            int rate=(motion.Board.Animating || render.Panel.Moving || render.EyesMoving || t<motion.Until || motion.TouchStart>=0) ? 16 :
                 motion.Bubbles.Count!=0 ? 24 : 95;
             if(timer.Interval!=rate) timer.Interval=rate;
         }
@@ -127,7 +127,11 @@ namespace ShinkuPet
         {
             long t=Now;
             if(!smoke) KeepBoardOnScreen();
-            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys,prefs.Headset)) Present(render.Frame);
+            Point? pointer=null;
+            if(!smoke && Interactive && prefs.MouseMotion && prefs.Outfit!=3 && !motion.Board.Active &&
+                !motion.Holding && motion.TouchStart<0 && demo<0)
+                pointer=PointToClient(Control.MousePosition);
+            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys,prefs.Headset,pointer)) Present(render.Frame);
             if(motion.Board.Active || motion.Bubbles.Count==0 || !Visible)
             {
                 if(bubbles.Visible) bubbles.Hide();
