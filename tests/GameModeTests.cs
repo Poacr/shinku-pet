@@ -78,6 +78,36 @@ namespace ShinkuPet
             }
         }
 
+        private static void CheckGameSleep(Art art,GameProfile game)
+        {
+            foreach(int outfit in new[]{0,1,2,Art.Christmas})
+            {
+                var m=new Motion();
+                m.SwitchGame(game,0);
+                using(var r=new Renderer(art,m,192))
+                using(var desktop=new Renderer(art,new Motion(),192))
+                {
+                    var area=new Rectangle(Point.Empty,r.Frame.Size);
+                    Check(m.Pose(59999,outfit)=="type" && r.Draw(outfit,59999),"game before deadline");
+                    Check(m.Pose(60000,outfit)=="sleep" && m.Board.Active && r.Draw(outfit,60000),
+                        "game sleeps without dropping the profile");
+                    desktop.Draw(outfit,60000);
+                    Check(!Changed(desktop.Frame,r.Frame,area),"same sleep artwork as desktop "+outfit);
+                    Check(m.GameEvent("W",true,false,60001) && m.Pose(60001,outfit)=="type" &&
+                        m.Board.Lit("W") && r.Draw(outfit,60001) && Changed(desktop.Frame,r.Frame,area),
+                        "first key wakes game and registers on the keyboard");
+                    m.GameEvent("W",false,false,60010);
+                    m.Prune(60200);
+                    Check(m.Pose(120009,outfit)=="type" && m.Pose(120010,outfit)=="sleep",
+                        "game sleeps one minute after key release");
+                    Check(!m.MovePointer(1,0,120011) && m.MovePointer(8,0,120012) &&
+                        m.Pose(120012,outfit)=="type","deliberate movement wakes game");
+                    Check(m.Pose(180012,outfit)=="sleep" && !m.GameEvent("unmapped",true,false,180013)
+                        && m.Pose(180013,outfit)=="type","a filtered key still wakes the game");
+                }
+            }
+        }
+
         public static void Run()
         {
             var profiles=GameProfile.Defaults();
@@ -87,7 +117,7 @@ namespace ShinkuPet
             var m=new Motion {Fixed=true};
             m.Key("P",0,true);
             m.SwitchGame(world,50);
-            Check(!m.Holding && m.Pose(91000,0)=="type" && m.Bubbles.Count==0,"fixed and no old labels");
+            Check(!m.Holding && m.Pose(50,0)=="type" && m.Bubbles.Count==0,"fixed and no old labels");
             Check(!m.GameEvent("P",true,false,54) && !m.Board.Lit("P") && m.Until==50,"filtered");
             m.GameEvent("W",true,false,70);
             Check(!m.GameEvent("W",true,false,71),"ignore auto-repeat");
@@ -122,6 +152,7 @@ namespace ShinkuPet
             {
                 CheckMouseOnly(art,world);
                 CheckSideButtons(art,world);
+                CheckGameSleep(art,world);
                 art.SetCustom(new Dictionary<string,Bitmap>{{"idle",new Bitmap(2,2)}});
                 foreach(int size in Preferences.Sizes)
                 using(var renderer=new Renderer(art,m,size))

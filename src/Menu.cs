@@ -39,6 +39,7 @@ namespace ShinkuPet
                     BeginInvoke(new Action(delegate
                     {
                         if(closing || dialog) return;
+                        motion.NoteInput(Now);
                         try {click(); if(!closing) Save();}
                         catch(Exception ex){MessageBox.Show(ex.Message,"真红桌宠",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
                     }));
@@ -56,6 +57,7 @@ namespace ShinkuPet
             menu.Opening+=delegate(object sender,System.ComponentModel.CancelEventArgs e)
             {
                 if(dialog || closing){e.Cancel=true;return;}
+                motion.NoteInput(Now);
                 menuActive=true;
                 input.ResetTracking();
                 motion.Board.Set(motion.Board.Profile);
@@ -145,7 +147,11 @@ namespace ShinkuPet
             dialog=true;
             ResetInput();
             try { action(); }
-            finally { dialog=false; if(!closing) UpdateInput(); }
+            finally
+            {
+                dialog=false;
+                if(!closing) { motion.NoteInput(Now); UpdateInput(); Wake(); }
+            }
         }
 
         private void Dress()

@@ -15,56 +15,119 @@ namespace ShinkuPet
             if (!ok) throw new Exception("Motion / Art: " + message);
         }
 
-        private static void Slot(Motion motion, string pose, int start, int end)
+        private static readonly int[] BuiltIn = { 0, 1, 2, Art.Christmas };
+
+        private static float Progress(Motion motion, int t, int outfit, string pose)
         {
-            Check(motion.Pose(start - 1, 0) != pose && motion.RestProgress(start, pose) == 0f &&
-                motion.RestProgress((start + end) / 2, pose) == .5f && motion.Pose(end - 1, 0) == pose &&
-                motion.Pose(end, 0) == "idle" && motion.RestProgress(end, pose) == -1f,
-                pose + " interval [" + start + ", " + end + ")");
+            float progress;
+            return motion.Resolve(t, outfit, out progress) == pose ? progress : -1f;
+        }
+
+        private static void Slot(Motion motion, int outfit, string pose, int start, int end)
+        {
+            Check(motion.Pose(start - 1, outfit) != pose && Progress(motion, start, outfit, pose) == 0f &&
+                Progress(motion, (start + end) / 2, outfit, pose) == .5f && motion.Pose(end - 1, outfit) == pose &&
+                motion.Pose(end, outfit) == "idle" && Progress(motion, end, outfit, pose) == -1f,
+                outfit + "/" + pose + " interval [" + start + ", " + end + ")");
+        }
+
+        private static readonly Dictionary<string,int> Durations = new Dictionary<string,int> {
+            { "think", 3200 }, { "tea", 9000 }, { "study", 3800 }, { "read", 15000 },
+            { "pencil", 4800 }, { "pout", 2650 }, { "love", 3500 }
+        };
+
+        private static int NextGesture(Motion m, int from, int outfit)
+        {
+            for (int t = from; t <= from + 18000; t += 100)
+            {
+                string pose = m.Pose(t, outfit);
+                if (pose == "idle" || pose == "blink") continue;
+                Check(outfit == 0 || pose == "tea" || pose == "read", "unexpected gesture " + outfit + "/" + pose);
+                Check(Durations.ContainsKey(pose) && t >= from + 12000, "standing interval before " + pose);
+                Check(Progress(m, t, outfit, pose) == 0, "stable draw at gesture start");
+                return t;
+            }
+            throw new Exception("No gesture within 18 seconds for outfit " + outfit);
+        }
+
+        private static void Shuffle()
+        {
+            foreach (int outfit in BuiltIn)
+            foreach (bool interrupt in new[] { false, true })
+            {
+                var m = new Motion(72);
+                int count = outfit == 0 ? Durations.Count : 2;
+                int from = 0;
+                string previous = null;
+                var gaps = new HashSet<int>();
+                for (int cycle = 0; cycle < 4; cycle++)
+                {
+                    var seen = new HashSet<string>();
+                    for (int i = 0; i < count; i++)
+                    {
+                        m.NoteInput(from);
+                        int at = NextGesture(m, from, outfit);
+                        gaps.Add(at - from);
+                        string name = m.Pose(at, outfit);
+                        Check(name != previous && seen.Add(name), "repeated gesture " + name);
+                        previous = name;
+                        if (interrupt)
+                        {
+                            m.Key("A", at + 50, false);
+                            Check(m.Pose(at + 50, outfit) == "type", "key interrupts " + name);
+                            from = at + 400;
+                        }
+                        else
+                        {
+                            Check(m.MovePointer(15, 1, at) && m.Pose(at, outfit) == name,
+                                "awake pointer keeps the selected gesture");
+                            from = at + Durations[name];
+                            Slot(m, outfit, name, at, from);
+                            Check(Progress(m, from, outfit, "idle") == 0f, "direct return to standing");
+                        }
+                    }
+                }
+                Check(gaps.Count > 1, "idle delays vary");
+            }
         }
 
         private static void Interactions()
         {
             var m = new Motion();
-            Check(m.Pose(0, 0) == "idle" && m.Pose(4150, 0) == "blink", "idle blink");
-            Slot(m, "think", 6500, 9700);
-            Slot(m, "tea", 16500, 25500);
-            Slot(m, "study", 31200, 35000);
-            Slot(m, "read", 39000, 54000);
-            Slot(m, "pencil", 57600, 62400);
-            Slot(m, "pout", 67300, 69950);
-            Slot(m, "love", 79000, 82500);
-            Check(m.RestProgress(9700, "idle") == 0f && m.RestProgress(4200, "blink") == .5f,
-                "progress follows the visible slot");
-            Check(m.RestProgress(21000, "sip") == -1f, "the old cup pose lasts the full nine seconds");
-            foreach (int outfit in new[] { 1, 2, 3, Art.Christmas })
-            foreach (int time in new[] { 7000, 17000, 21000, 32000, 44000, 59000, 68000, 80000 })
-                Check(m.Pose(time, outfit) == "idle", "no daily poses on other outfits");
-            Check(m.Pose(89999, 0) != "sleep" && m.Pose(90000, 0) == "sleep" &&
-                m.Pose(93600, 0) == "sleep", "sleep starts after ninety seconds");
+            Check(m.Pose(0, 0) == "idle" && m.Pose(4150, 0) == "blink" &&
+                m.RestProgress(4200, "blink") == .5f, "idle blink");
+            var drag = new Motion(51);
+            int start=NextGesture(drag,0,2);
+            drag.EndDrag(start+100);
+            Check(drag.Pose(start+101,2)=="idle","dragging cancels the previous gesture");
+            NextGesture(drag,start+100,2);
+            var custom = new Motion();
+            for (int time = 0; time < Motion.SleepAfter; time += 500)
+            {
+                string pose = custom.Pose(time, 3);
+                Check(pose == "idle" || pose == "blink", "no built-in gestures on custom themes");
+            }
+            Check(custom.Pose(60000, 3) == "sleep", "custom theme sleep");
             var manual = new Motion();
             manual.Play("love", 100, 500);
             Check(manual.Pose(200, 0) == "love" && manual.RestProgress(200, "love") == -1f,
                 "manual heart is independent of the idle animation");
             var routine = new Motion();
-            Check(routine.MovePointer(1, 0, 80000) && routine.Pose(111000, 0) == "tea" &&
-                routine.Pose(113000, 0) == "tea" && routine.Pose(170000, 0) == "sleep",
-                "awake pointer movement keeps the routine cycling without restarting it");
             routine.Key("A", 111010, false);
-            Check(routine.Pose(111020, 0) == "type" && routine.Pose(111360, 0) == "idle" &&
-                routine.Pose(118010, 0) == "think", "typing interrupts tea and restarts routine");
+            Check(routine.Pose(111020, 0) == "type" && routine.Pose(111360, 0) == "idle",
+                "typing restarts routine");
             routine.Mouse("right", 118020);
             Check(routine.Pose(118021, 0) == "right" && routine.Pose(118465, 0) == "idle",
-                "click interrupts thinking");
+                "click interrupts standing");
             routine.Fixed = true;
             Check(routine.Pose(135020, 0) == "pad" && routine.RestProgress(135020, "pad") == -1f,
                 "fixed controller overrides daily routine");
             routine.SwitchGame(GameProfile.Defaults()[0], 135100);
-            Check(routine.Pose(179100, 0) == "type" && routine.RestProgress(179100, "type") == -1f,
-                "game overrides daily routine");
+            Check(routine.Pose(178019, 0) == "type" && routine.RestProgress(178019, "type") == -1f,
+                "game overrides the daily routine while awake");
+            Check(routine.Pose(178020, 0) == "sleep", "game detection does not reset the last click time");
             Check(m.Pose(91000, 1) == "sleep", "sleep after inactivity");
-            Check(m.MovePointer(8, 0, 91001) && m.Pose(91002, 1) == "idle" && m.Pose(181002, 1) == "sleep",
-                "pointer wake restarts the sleep timer");
+            Check(m.MovePointer(8, 0, 91001) && m.Pose(91002, 1) == "idle","pointer wake");
             m.Key("A", 92000, true);
             Check(m.Pose(92349, 1) == "type" && m.Pose(92350, 1) == "idle", "wake and type");
             m.Mouse("left", 92400);
@@ -115,18 +178,50 @@ namespace ShinkuPet
 
         private static void SleepAndWake()
         {
+            // A late random choice must never squeeze a fraction of a gesture
+            // into the last moments before the mandatory sleep deadline.
+            foreach (int outfit in BuiltIn)
+            for (int seed = 0; seed < 100; seed++)
+            {
+                var run = new Motion(seed);
+                int end = 0;
+                for (int time = 0; time < 60000; time += 50)
+                {
+                    string pose = run.Pose(time, outfit);
+                    if (!Durations.ContainsKey(pose)) continue;
+                    if (time >= end)
+                    {
+                        end = time + Durations[pose];
+                        Check(end <= 60000, "partial gesture before sleep");
+                    }
+                }
+                Check(run.Pose(59999, outfit) != "sleep" && run.Pose(60000, outfit) == "sleep", "one-minute deadline");
+                Check(run.MovePointer(8, 0, 60001) && run.Pose(60001, outfit) == "idle", "fresh standing pose");
+                NextGesture(run, 60001, outfit);
+                Check(run.Pose(120000, outfit) != "sleep" && run.Pose(120001, outfit) == "sleep", "new deadline");
+            }
             var m = new Motion();
-            // These times would be in the middle of reading if the clock ran through sleep.
+            m.Clear(58000);
+            m.Play("mail", 59000, 3500);
+            Check(m.Pose(59999, 0) == "mail" && m.Pose(60000, 0) == "sleep", "automatic activity cannot delay sleep");
+            m.Clear(70000);
+            m.Pad("A", 70000, false);
+            Check(m.Pose(70001, 0) == "sleep", "demo input cannot wake the pet");
+            m.Pad("A", 72000);
+            Check(m.Pose(72001, 0) == "jump" && m.Pose(131999, 0) == "pad" &&
+                m.Pose(132000, 0) == "sleep", "real pad input wakes and eventually sleeps");
             Check(m.Pose(135000, 0) == "sleep" && !m.MovePointer(4, 0, 135000) &&
                 !m.MovePointer(-4, 0, 135020) && !m.MovePointer(4, 0, 135040),
                 "small back-and-forth jitter does not wake the pet");
             Check(!m.MovePointer(4, 0, 135500) && !m.MovePointer(2, 1, 135520) &&
                 m.Pose(135520, 0) == "sleep", "isolated movements do not accumulate while asleep");
-            Check(m.MovePointer(0, 1, 135540) && m.Pose(135540, 0) == "idle" &&
-                m.Pose(142540, 0) == "think", "deliberate movement wakes into a fresh routine");
-            Check(m.Pose(900000, 0) == "sleep", "sleep lasts until input");
+            Check(m.MovePointer(0, 1, 135540) && m.Pose(135540, 0) == "idle", "deliberate pointer movement wakes");
+            for (int i = 0; i < 6000; ++i) m.MovePointer((i&1)==0 ? 1 : -1, 0, 135540 + i*10);
+            Check(m.Pose(195540, 0) == "sleep" && m.Pose(900000, 0) == "sleep", "jitter does not prevent sleep");
             m.Mouse("left", 900010);
             Check(m.Pose(900010, 0) == "left", "click wakes immediately");
+            m.Fixed = true;
+            Check(m.Pose(960009, 1) == "pad" && m.Pose(960010, 1) == "sleep", "controller grip can sleep");
         }
 
         private static void Bubbles()
@@ -194,66 +289,71 @@ namespace ShinkuPet
                 Check(Frame(art.Get(3, pair.Key), pair.Key) == pair.Value, "PNG round trip " + pair.Key);
         }
 
-        // Keep breathing and floating decorations at the same wall-clock phase.
-        // Use a fresh renderer so the sprite cache cannot hide a changed drawing.
-        private static string RestFrame(Art art, string pose, int elapsed, bool still)
+        // Keep breathing at the same phase and use fresh renderers so the
+        // cache cannot hide any changes to the artwork.
+        private static string RestFrame(Art art, int outfit, int seed, string pose, int elapsed, bool still)
         {
             const int now = 180000;
-            var motion = new Motion();
+            var motion = new Motion(seed);
+            motion.NoteInput(now - elapsed);
             motion.Clear(now - elapsed);
-            Check(motion.Pose(now, 0) == pose, "expected " + pose + " at " + elapsed);
+            Check(motion.Pose(now, outfit) == pose, "expected " + outfit + "/" + pose + " at " + elapsed);
             using (var renderer = new Renderer(art, motion, 192))
             {
-                Check(renderer.Draw(0, now), "first render of " + pose);
+                Check(renderer.Draw(outfit, now), "first render of " + pose);
                 if (still)
-                    Check(!renderer.AnimatingPose && !renderer.Draw(0, now), pose + " must be cacheable");
+                    Check(!renderer.AnimatingPose && !renderer.Draw(outfit, now), pose + " must be cacheable");
                 return Frame(renderer.Frame, pose);
             }
         }
 
-        private static void StillPose(Art art, string pose, int start, params int[] samples)
+        private static void RestFrames(Art art, int outfit)
         {
-            string first = RestFrame(art, pose, start, true);
-            foreach (int elapsed in samples)
-                Check(RestFrame(art, pose, elapsed, true) == first, pose + " artwork changed at " + elapsed);
-        }
-
-        private static void RestFrames(Art art)
-        {
-            StillPose(art, "tea", 16500, 17800, 19100, 19799, 19800, 21000, 22200, 24900, 25499);
-            StillPose(art, "read", 39000, 43000, 45800, 46500, 52000, 53600, 53999);
-            StillPose(art, "sleep", 90000, 90900, 91800, 93600, 135000);
-            // No second hand drawing or blink sneaks in at the end of a hold.
-            StillPose(art, "think", 8700, 9150, 9699);
-            StillPose(art, "study", 33000, 34500, 34999);
-            StillPose(art, "pencil", 60900, 61700, 62399);
-            StillPose(art, "pout", 68100, 69300, 69949);
-            string idle = RestFrame(art, "idle", 0, true);
-            foreach (int end in new[] { 9700, 25500, 35000, 54000, 62400, 69950, 82500 })
-                Check(RestFrame(art, "idle", end, true) == idle, "direct switch to idle at " + end);
-
-            var motion = new Motion();
-            using (var renderer = new Renderer(art, motion, 192))
+            string sleeping = RestFrame(art, outfit, 0, "sleep", 60000, true);
+            foreach (int t in new[] { 60900, 61800, 90000, 135000 })
+                Check(RestFrame(art, outfit, 0, "sleep", t, true) == sleeping, "sleep is still");
+            string idle = RestFrame(art, outfit, 0, "idle", 0, true);
+            var seen = new HashSet<string>();
+            int count = outfit == 0 ? Durations.Count : 2;
+            // Find each starting pose using the normal shuffle, without a
+            // privileged pose selector or relying on a specific random order.
+            for (int seed = 0; seed < 200 && seen.Count < count; ++seed)
             {
-                foreach (int start in new[] { 6500, 31200, 57600, 67300, 79000 })
+                var motion = new Motion(seed);
+                int start = NextGesture(motion, 0, outfit);
+                string pose = motion.Pose(start, outfit);
+                if (!seen.Add(pose)) continue;
+                int duration = Durations[pose], end = start + duration;
+                Check(RestFrame(art, outfit, seed, "idle", end, true) == idle, "direct return from " + pose);
+
+                if (pose != "love")
                 {
-                    var frames = new HashSet<string>();
-                    string pose = motion.Pose(start, 0);
-                    for (int elapsed = start; elapsed < start + 1600 && frames.Count < 4; elapsed += 80)
-                    {
-                        if (renderer.Draw(0, elapsed) && renderer.AnimatingPose)
-                            frames.Add(RestFrame(art, pose, elapsed, false));
-                    }
-                    Check(frames.Count >= 4, "missing intermediate frames for " + pose);
+                    int hold = pose == "tea" || pose == "read" ? start : start + duration*7/10;
+                    string first = RestFrame(art, outfit, seed, pose, hold, true);
+                    for (int i = 1; i <= 6; ++i)
+                        Check(RestFrame(art, outfit, seed, pose, hold + (end - 1 - hold)*i/6, true) == first,
+                            "artwork changed during hold for " + pose);
                 }
-                motion.Key("A", 82200, false);
-                Check(renderer.Draw(0, 82200) && !renderer.AnimatingPose &&
-                    motion.Pose(82200, 0) == "type", "key interrupts the heart");
-                renderer.Draw(0, 135900);
-                motion.Mouse("right", 135901);
-                Check(renderer.Draw(0, 135901) && !renderer.AnimatingPose &&
-                    motion.Pose(135901, 0) == "right", "click interrupts reading");
+                using (var renderer = new Renderer(art, motion, 192))
+                {
+                    if (pose != "tea" && pose != "read")
+                    {
+                        var frames = new HashSet<string>();
+                        for (int t = start; t < start + 1600 && frames.Count < 4; t += 80)
+                        {
+                            if (renderer.Draw(outfit, t) && renderer.AnimatingPose)
+                                frames.Add(RestFrame(art, outfit, seed, pose, t, false));
+                        }
+                        Check(frames.Count >= 4, "missing intermediate frames for " + pose);
+                    }
+                    int click = end - 1;
+                    renderer.Draw(outfit, click - 1);
+                    motion.Mouse("right", click);
+                    Check(renderer.Draw(outfit, click) && !renderer.AnimatingPose &&
+                        motion.Pose(click, outfit) == "right", "click interrupts " + pose);
+                }
             }
+            Check(seen.Count == count, "all gestures can be first for outfit " + outfit);
         }
 
         private static void BreathOffsets(Art art)
@@ -277,6 +377,44 @@ namespace ShinkuPet
             Check(offsets.Count >= 12, "breathing must use fractional pixel offsets");
         }
 
+        private static void Spectacles(Art art)
+        {
+            var poses=new List<string>(Art.Names){"game","tea","read","sleep","love"};
+            foreach(string pose in poses)
+            {
+                var image=pose=="game" ? art.TypingBody(2) : art.Get(2,pose);
+                int pad=image.Width-320;
+                // Both lower corners and the bridge have red wire, even
+                // on closed eyes with no irises to supply red pixels.
+                foreach(int x in new[]{117,167,216})
+                {
+                    int count=0;
+                    for(int y=136;y<=236;y++)
+                    {
+                        Color c=image.GetPixel(x+pad/2,y+pad);
+                        if(c.R>=190 && c.G<113 && c.R-c.B>96 && c.B>45) count++;
+                    }
+                    Check(count>0,"red half frame at "+x+" on "+pose);
+                }
+            }
+            var gift=art.Get(2,"love");
+            var original=art.Get(0,"love");
+            int padding=gift.Width-320;
+            foreach(int left in new[]{112,190})
+            {
+                int highlights=0;
+                for(int y=102;y<149;y++)
+                for(int x=left;x<left+33;x++)
+                {
+                    Color under=original.GetPixel(x,y);
+                    Color over=gift.GetPixel(x+padding/2,y+padding);
+                    if(over.G>under.G+25 && over.R>218) highlights++;
+                    Check(over.G+2>=under.G,"opaque upper wire on the heart pose");
+                }
+                Check(highlights>=8,"missing transparent upper lens on the heart pose");
+            }
+        }
+
         private static void Outfits()
         {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".zip");
@@ -285,32 +423,27 @@ namespace ShinkuPet
                 using (var art = new Art())
                 {
                     Check(!art.HasCustom, "no theme on startup");
-                    RestFrames(art);
                     BreathOffsets(art);
                     var frames = new HashSet<string>();
-                    foreach (int id in new[] { 0, 1, 2, Art.Christmas })
+                    foreach (int id in BuiltIn)
                     {
+                        RestFrames(art, id);
                         foreach (string pose in Art.Names)
                             Check(frames.Add(Frame(art.Get(id, pose), id + "/" + pose)),
                                 "duplicate outfit frame " + id + "/" + pose);
                         if (id != 0)
                         {
+                            // Compare pixels with all normal poses, including the
+                            // blink and peek fallbacks used by older outfits.
+                            foreach (string pose in new[] { "tea", "read", "sleep" })
+                                Check(frames.Add(Frame(art.Get(id, pose), id + "/" + pose)),
+                                    "missing dedicated pose " + id + "/" + pose);
                             var gift = art.Get(id, "love");
                             Check(frames.Add(Frame(gift, id + "/love")), "dedicated heart pose " + id);
                             int padding = gift.Width - 320;
                             Color center = gift.GetPixel(138 + padding / 2, 267 + padding);
                             Check(center.A > 240 && center.R > 190 && center.R - center.G > 110,
                                 "red heart between the hands " + id);
-                            if (id == 2)
-                            {
-                                // Top arcs of the two tilted lenses, clear of the lashes.
-                                foreach (Point top in new[] { new Point(125, 142), new Point(209, 116) })
-                                {
-                                    Color rim = gift.GetPixel(top.X + padding / 2, top.Y + padding);
-                                    Check(rim.A > 225 && rim.R < 125 && rim.G < 70 && rim.B < 90,
-                                        "missing upper rim on the casual heart pose");
-                                }
-                            }
                             foreach (Point point in new[] { new Point(101, 288), new Point(185, 282), new Point(111, 234) })
                             {
                                 // GDI+ can round channels when it composites the Christmas hat.
@@ -332,6 +465,8 @@ namespace ShinkuPet
                     art.SetCustom(ThemeFile.Load(path));
                     foreach (string pose in Art.Names)
                         Check(art.Get(3, pose) == art.Get(3, "idle"), "single-frame theme fallback " + pose);
+                    foreach (string pose in new[] { "tea", "read", "sleep" })
+                        Check(art.Get(3, pose) == art.Get(3, "idle"), "single-frame theme fallback " + pose);
                     art.SetCustom(null);
                     Check(!art.HasCustom && art.Get(3, "idle") == art.Get(0, "idle"), "restore built-in");
                 }
@@ -342,6 +477,7 @@ namespace ShinkuPet
         public static void Run()
         {
             Interactions();
+            Shuffle();
             SleepAndWake();
             Bubbles();
             Outfits();

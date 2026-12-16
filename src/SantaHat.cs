@@ -4,7 +4,7 @@ using System.Drawing.Imaging;
 
 namespace ShinkuPet
 {
-    // Hat coordinates share the 320px hair silhouette of the twelve winter poses.
+    // Hat coordinates share the 320px hair silhouette of the winter poses.
     // The extra room above the crown is also included in the exported theme.
     internal static class SantaHat
     {
@@ -126,13 +126,19 @@ namespace ShinkuPet
             return image;
         }
 
-        public static Bitmap Dress(Bitmap body,Bitmap hat)
+        public static Bitmap Dress(Bitmap body,Bitmap hat,bool sleeping=false)
         {
             var image=new Bitmap(320+Padding,320+Padding,PixelFormat.Format32bppArgb);
             using(var g=Graphics.FromImage(image))
             {
                 g.DrawImage(body,new Rectangle(Padding/2,Padding,320,320),0,0,320,320,GraphicsUnit.Pixel);
                 g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                if(sleeping)
+                {
+                    g.TranslateTransform(Padding/2+137,Padding+83);
+                    g.RotateTransform(-17);
+                    g.TranslateTransform(-Padding/2-160,-Padding-45);
+                }
                 g.DrawImage(hat,Padding/2,0,320,Height);
             }
             return image;

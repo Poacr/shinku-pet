@@ -42,6 +42,80 @@ namespace ShinkuPet
                 158,310,130,316,113,306, 101,311,81,304,87,278);
         }
 
+        // On the sleeveless dress the outside of the palm continues into
+        // the forearm. The front fold turns inward just below the elbow.
+        private static void DressArms(Graphics g)
+        {
+            Color light=Color.FromArgb(255,240,233);
+            Color skin=Color.FromArgb(255,222,210);
+            Color rose=Color.FromArgb(249,182,166);
+            // Far elbow peeking from behind the heart.
+            Paint(g,Curve(56,289, 62,286,66,284,72,292,
+                72,295,73,299,74,303, 64,302,58,297,56,289),
+                Color.FromArgb(255,224,166),Color.FromArgb(255,228,172),0);
+            using(var lockLine=new Pen(Ink,2.15f){StartCap=LineCap.Round,EndCap=LineCap.Round})
+            {
+                g.DrawBezier(lockLine,60,277,61,284,64,288,69,291);
+                g.DrawBezier(lockLine,54,299,62,302,68,302,74,303);
+            }
+            Paint(g,Curve(90,260, 78,268,67,280,68,292,
+                69,306,81,310,101,302, 101,290,96,274,90,260),
+                light,skin,2.1f);
+            Paint(g,Curve(70,293, 74,302,86,304,98,298, 89,304,73,309,70,293),
+                skin,rose,0);
+
+            // The hair curves behind the arm and returns to the outer
+            // sticker edge. Cover the old sleeve's white point here.
+            Paint(g,Curve(223,287, 227,288,245,279,258,290,
+                252,303,233,310,220,305, 214,301,220,293,223,287),
+                Color.FromArgb(227,134,132),Color.FromArgb(226,132,132),0);
+            using(var hair=new Pen(Ink,2.2f){StartCap=LineCap.Round,EndCap=LineCap.Round})
+                g.DrawBezier(hair,219,305,235,310,256,299,261,286);
+
+            // Her left shoulder, inner elbow and wrist form one silhouette.
+            Paint(g,Curve(199,211, 211,207,218,215,222,225,
+                227,237,237,263,237,278, 237,294,226,300,208,297,
+                201,296,197,295,192,297, 185,297,184,276,194,271,
+                199,272,204,270,211,269, 211,257,203,242,203,231,
+                203,223,196,219,199,211),light,skin,2.15f);
+            Paint(g,Curve(204,224, 207,239,219,258,217,269,
+                216,271,213,270,212,270, 211,253,201,234,205,224),skin,rose,0);
+            // Last ruffle folds over the seam at the top of the armhole.
+            Paint(g,Curve(192,213, 190,208,194,205,198,207,
+                200,203,206,204,207,209, 203,210,201,211,200,217,
+                197,216,195,214,192,216),Cream,Color.FromArgb(236,218,222),1.35f);
+            using(var fold=new Pen(Color.FromArgb(168,126,141),1.1f))
+                g.DrawBezier(fold,198,207,197,209,196,211,197,214);
+            Paint(g,Curve(194,289, 212,296,230,296,235,279,
+                234,297,221,299,195,294),skin,rose,0);
+            using(var crease=new Pen(Color.FromArgb(142,67,63),1.45f){StartCap=LineCap.Round,EndCap=LineCap.Round})
+                g.DrawBezier(crease,211,269,216,267,221,268,225,271);
+        }
+
+        private static void DressWrists(Graphics g)
+        {
+            // Keep the atlas fingers and knuckles against the heart. Cover
+            // only the old cuff seams, which otherwise close off both palms.
+            Color light=Color.FromArgb(255,237,230), skin=Color.FromArgb(255,221,209);
+            Paint(g,Curve(187,268, 193,267,196,269,200,272,
+                205,272,208,270,213,271, 214,280,211,288,209,294,
+                202,293,198,293,194,296, 189,299,184,299,180,299,
+                192,291,195,279,187,268),light,skin,0);
+            Paint(g,Curve(76,283, 81,281,86,279,91,274, 98,276,98,291,97,301,
+                91,300,84,304,78,301, 76,298,75,290,76,283),light,skin,0);
+            Paint(g,Curve(79,300, 87,302,94,297,102,302, 101,305,96,304,92,303,
+                88,302,81,304,79,300),skin,Color.FromArgb(248,184,167),0);
+            using(var pen=new Pen(Ink,2.05f){StartCap=LineCap.Round,EndCap=LineCap.Round})
+            {
+                g.DrawBezier(pen,80,281,89,278,90,273,95,272);
+                g.DrawBezier(pen,82,305,88,305,91,301,97,303);
+                g.DrawBezier(pen,97,303,101,305,105,305,110,303);
+                g.DrawBezier(pen,183,267,190,266,194,268,199,272);
+                g.DrawBezier(pen,199,272,203,271,208,269,212,269);
+                g.DrawBezier(pen,180,298.5f,193,303,194,293,205,295);
+            }
+        }
+
         private static void Clothes(Graphics g, Bitmap uniform,int id)
         {
             bool festive=id==Art.Christmas, dress=id==1;
@@ -53,11 +127,11 @@ namespace ShinkuPet
                 250,209,281,267,253,294, 246,302,230,304,199,304, 121,309,68,316,64,273),
                 inner,Color.FromArgb(228,136,132),0);
             Paint(g,Curve(118,248, 134,222,137,213,165,211, 179,211,190,207,197,206,
-                224,212,226,215,236,249, 193,270,162,271,118,248),dress?Color.FromArgb(255,183,171):festive?red:shade,dress?skin:festive?wine:Cream);
+                dress?212:224,212,dress?212:226,215,dress?216:236,249, 193,270,162,271,118,248),dress?Color.FromArgb(255,183,171):festive?red:shade,dress?skin:festive?wine:Cream);
             using(var rim=new Pen(Color.White,12){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})
-                g.DrawBezier(rim,67,300,91,314,219,315,248,299);
+                g.DrawBezier(rim,67,300,91,314,219,315,dress?231:248,299);
             Paint(g,Curve(84,303, 108,263,143,250,152,220, 164,238,189,226,207,216,
-                221,239,230,277,245,299, 216,311,121,315,84,303),
+                dress?208:221,239,dress?212:230,277,dress?226:245,299, 216,311,121,315,84,303),
                 festive?red:Cream,festive?wine:shade);
             if(!festive)
             {
@@ -68,96 +142,162 @@ namespace ShinkuPet
                     Paint(g,Curve(166,260, 174,249,187,249,181,266, 175,274,163,264,166,260),red,wine,1.5f);
                     Paint(g,Curve(166,260, 154,255,146,258,149,271, 154,276,165,264,166,260),red,wine,1.5f);
                 }
-                else
-                    Paint(g,Curve(175,230, 177,241,177,251,175,266, 185,265,191,264,195,263,
-                        187,249,185,241,185,227, 182,227,178,228,175,230),red,wine,1.5f);
+            }
+            if(festive) Cape(g,red,wine);
+            else if(!dress)
+            {
+                Paint(g,Curve(133,218, 136,214,139,211,144,211,
+                    149,211,151,212,157,212, 150,218,139,221,133,218),inner,inner,0);
+                Stitch(g,Ink,1.95f,Curve(129,227,137,219,147,215,157,212));
+                Paint(g,Curve(130,232, 137,218,148,215,162,213, 179,211,195,206,203,208,
+                    219,210,231,230,236,250, 214,258,201,268,177,266, 148,263,132,247,130,232),
+                    Color.FromArgb(254,247,248),Cream,0);
+                Paint(g,Curve(175,227, 175,238,177,249,174,263, 181,265,191,264,195,263,
+                    190,250,186,240,185,225, 182,225,178,225,175,227),red,wine,1.65f);
             }
             // Lay the actual ruffled neckline, tie or holly over the new shoulders.
             var saved=g.Save();
             g.TranslateTransform(179,209);
             g.RotateTransform(-8);
             g.TranslateTransform(-170,-230);
-            using(var collar=festive ? Curve(86,246, 83,230,105,230,115,224, 141,236,198,233,216,224,
-                252,218,260,256,232,260, 206,272,171,235,150,255, 116,266,100,264,86,246) :
+            using(var collar=festive ? Curve(100,240, 100,233,106,232,113,229, 146,235,198,230,216,222,
+                230,216,242,256,226,262, 208,267,191,261,181,245, 172,243,163,245,159,251,
+                148,269,100,266,98,240) :
                 dress ? Curve(137,234, 137,231,152,229,170,230, 189,229,206,231,203,236,
                 194,244,202,249,200,255, 183,248,172,240,140,254, 141,249,144,244,137,234) :
-                Curve(136,244, 143,230,148,230,161,230, 177,231,185,224,201,239,
-                209,259,187,251,180,251, 174,254,170,254,165,251, 145,254,135,259,136,244))
+                Curve(145,238, 146,232,149,230,161,230, 175,231,190,226,195,236,
+                194,242,191,251,183,252, 173,253,170,254,163,252, 150,254,145,244,145,238))
             {
                 g.SetClip(collar);
                 g.DrawImage(uniform,0,0,320,320);
             }
             g.Restore(saved);
-            if(festive)
-            {
-                Paint(g,Curve(143,241, 170,245,203,240,225,244, 224,254,217,275,213,283, 194,258,164,271,143,241),red,wine,0);
-                Paint(g,Curve(205,246, 212,241,232,238,236,244, 249,256,255,275,256,290,
-                    258,308,215,312,181,308, 167,302,182,263,205,242),red,wine);
-                using(var gold=new Pen(Color.FromArgb(255,205,106),3))
-                    g.DrawBezier(gold,208,288,232,286,249,277,250,267);
-                // The fur cuffs are part of the winter outfit, in front of the cape.
-                using(var path=Curve(181,283, 180,262,194,258,206,261, 219,262,229,274,227,287, 226,304,195,312,184,302, 182,297,180,288,181,283))
-                {
-                    var s=g.Save();
-                    g.SetClip(path);
-                    g.DrawImage(uniform,new Rectangle(175,254,60,58),171,257,60,58,GraphicsUnit.Pixel);
-                    g.Restore(s);
-                    using(var cuff=new Pen(Ink,2.2f)) g.DrawPath(cuff,path);
-                }
-            }
-            else
-            {
-                Paint(g,Curve(201,266, 211,253,200,223,220,218, 231,215,242,249,247,270,
-                    254,299,230,308,195,303, 185,297,184,276,201,266),
-                    dress?skin:Cream,dress?Color.FromArgb(254,193,172):shade);
-                Paint(g,Curve(195,270, 216,252,231,257,239,270, 231,263,220,266,202,282,
-                    197,282,195,276,195,270),dress?Color.FromArgb(250,186,172):shade,dress?skin:Cream,0);
-                if(!dress)
-                    Paint(g,Curve(181,269, 189,255,207,253,215,263, 230,280,216,306,198,305,
-                        180,303,175,286,181,269),Cream,shade,1.6f);
-            }
-            Paint(g,Curve(65,295, 71,281,77,267,90,264, 101,263,116,293,112,307,
-                103,312,58,311,65,295),dress?skin:Cream,dress?Color.FromArgb(255,187,170):shade);
+            if(dress) { DressArms(g); return; }
+            if(festive) WinterSleeves(g);
+            else ShirtSleeves(g,shade);
         }
 
-        private static void Accessories(Graphics g,Bitmap uniform)
+        private static void Stitch(Graphics g,Color color,float width,GraphicsPath line)
         {
-            var state=g.Save();
-            g.TranslateTransform(142,15);
-            g.RotateTransform(-10);
-            g.TranslateTransform(-160,-40);
-            using(var hat=Curve(58,64, 39,11,173,-31,209,0, 247,23,275,58,246,69,
-                230,80,187,37,164,45, 158,46,154,52,152,55, 137,32,101,67,58,64))
+            using(line)
+            using(var pen=new Pen(color,width){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round})
+                g.DrawPath(pen,line);
+        }
+
+        private static void Cape(Graphics g,Color red,Color wine)
+        {
+            Color gold=Color.FromArgb(255,212,112);
+            // Taper the back lock into the hair behind the bent elbow.
+            Stitch(g,Color.FromArgb(145,62,65),1.55f,Curve(254,227,264,251,271,273,257,290));
+
+            // A single panel under the fur and clasp keeps the chest continuous.
+            Paint(g,Curve(125,240, 136,224,172,215,215,212,
+                230,213,248,241,255,269, 269,305,243,310,195,309,
+                143,309,123,268,125,240),red,wine,0);
+            Paint(g,Curve(223,223, 230,217,244,243,249,255,
+                233,249,228,259,205,262, 213,253,221,241,223,223),
+                Color.FromArgb(196,24,52),Color.FromArgb(192,20,49),0);
+            Paint(g,Curve(213,261, 229,249,239,249,251,260,
+                260,268,265,295,251,301, 242,307,222,309,196,308,
+                214,292,209,270,213,261),Color.FromArgb(179,20,48),wine,0);
+            Stitch(g,Ink,2.15f,Curve(229,224, 238,230,248,248,252,259,
+                264,284,262,301,242,305, 231,308,210,310,190,309));
+            Stitch(g,Color.FromArgb(111,9,33),1.6f,Curve(223,231,221,241,213,251,207,255));
+            Stitch(g,Color.FromArgb(111,9,33),1.8f,Curve(216,258,226,252,237,250,244,255));
+            Stitch(g,gold,2.85f,Curve(216,293,235,289,250,280,254,267));
+            Stitch(g,gold,1.65f,Curve(229,289,241,283,249,272,243,269,
+                240,267,236,272,240,273));
+            Stitch(g,Color.FromArgb(252,173,87),1.8f,Curve(223,298,239,294,252,282,256,277));
+            // Finish both ends of the stole under the atlas holly and ribbon.
+            Paint(g,Curve(225,204, 232,202,238,197,244,194,
+                248,194,251,197,251,200, 257,201,260,207,258,211,
+                261,217,258,222,254,223, 254,227,249,230,244,229,
+                241,234,233,233,228,231, 225,224,222,211,225,204),
+                Cream,Color.FromArgb(238,205,216),2.05f);
+            Stitch(g,Color.FromArgb(105,27,47),2.3f,Curve(248,207,249,208,250,209,250,211));
+            Paint(g,Curve(112,220, 113,213,120,213,124,214,
+                129,210,136,212,139,213, 141,223,138,232,131,231, 122,230,116,225,112,220),
+                Cream,Color.FromArgb(238,205,216),1.9f);
+            Paint(g,Curve(85,261, 74,268,61,281,62,296, 64,307,77,309,106,308,
+                112,287,98,265,85,261),red,wine);
+            Stitch(g,gold,2.6f,Curve(65,285,67,295,77,301,91,302));
+            Stitch(g,gold,1.6f,Curve(69,292,65,282,73,278,73,284));
+        }
+
+        private static void WinterSleeves(Graphics g)
+        {
+            Color shade=Color.FromArgb(239,206,217);
+            Color fleck=Color.FromArgb(116,40,54);
+            // Mask the crop below the berries with the shadow of the ribbon.
+            Stitch(g,Ink,2.0f,Curve(192,222, 199,229,206,236,220,236));
+            Stitch(g,Color.FromArgb(135,55,16),1.35f,Curve(170,221,168,228,162,234,156,237));
+            // Rebuild the tips below the tilted clasp, outside the atlas crop.
+            Paint(g,Curve(155,238, 159,233,165,228,171,224,
+                172,228,172,231,169,235, 165,238,162,239,155,238),
+                Color.FromArgb(255,244,147),Color.FromArgb(238,149,36),1.45f);
+            var star=new GraphicsPath();
+            star.AddPolygon(new[]{new Point(230,216),new Point(234,223),new Point(243,226),
+                new Point(237,231),new Point(236,240),new Point(228,235),
+                new Point(219,237),new Point(221,228),new Point(216,221),new Point(225,222)});
+            Paint(g,star,Color.FromArgb(255,242,140),Color.FromArgb(234,130,26),1.8f);
+            Stitch(g,Color.FromArgb(255,255,205),1.65f,Curve(222,224,228,225,229,222,230,220));
+            Paint(g,Curve(169,230, 167,215,192,212,194,228,
+                195,245,170,247,169,230),
+                Color.FromArgb(255,241,143),Color.FromArgb(234,141,33),1.9f);
+            Stitch(g,Color.FromArgb(156,73,21),1.6f,Curve(170,229,177,231,188,230,193,227));
+            Stitch(g,Color.FromArgb(255,254,218),2.6f,Curve(173,226,174,224,176,222,178,222));
+
+            // Scallops sit behind the palm. The little tufts follow the wrist.
+            Paint(g,Curve(182,270, 183,264,187,259,194,260,
+                196,255,203,253,208,257, 213,256,220,259,220,264,
+                226,265,229,270,228,274, 234,278,233,286,230,289,
+                231,295,226,300,221,300, 217,306,212,306,208,305,
+                200,309,195,307,192,304, 186,305,180,301,180,296,
+                177,288,177,277,182,270),Cream,shade,1.95f);
+            Stitch(g,Color.FromArgb(185,133,151),1.3f,Curve(200,271,207,275,209,289,204,294));
+            Stitch(g,fleck,2.2f,Curve(217,270,219,271,220,272,220,274));
+            Stitch(g,fleck,2.2f,Curve(210,297,212,296,213,295,214,294));
+            Paint(g,Curve(82,274, 83,269,86,266,90,267,
+                95,263,101,266,101,274, 105,281,119,299,113,304,
+                110,310,104,311,100,308, 96,312,88,311,85,308,
+                80,309,76,305,77,301, 73,298,73,291,76,287,
+                73,282,77,275,82,274),Cream,shade,1.95f);
+            Stitch(g,fleck,2.15f,Curve(80,290,80,291,81,292,82,293));
+            Stitch(g,fleck,2.15f,Curve(87,302,88,303,89,303,90,303));
+            Stitch(g,Ink,1.9f,Curve(82,257,83,266,86,272,89,276));
+        }
+
+        private static void ShirtSleeves(Graphics g,Color shade)
+        {
+            Color fold=Color.FromArgb(179,126,145);
+            Paint(g,Curve(206,258, 208,244,204,224,219,218,
+                233,224,245,255,248,273, 255,303,232,309,200,307,
+                185,305,181,271,206,258),Cream,shade,2.05f);
+            Stitch(g,fold,1.3f,Curve(207,258,219,255,231,255,239,262));
+            Paint(g,Curve(211,262,224,254,233,265,242,274,
+                231,269,222,267,213,267, 212,266,211,264,211,262),shade,Cream,0);
+            Paint(g,Curve(184,267, 193,262,203,257,211,256,
+                224,260,232,275,230,292, 225,298,211,305,197,305,
+                187,305,181,300,181,292, 180,285,182,275,184,267),Cream,shade,1.9f);
+            Paint(g,Curve(181,271, 187,264,196,262,202,268, 213,279,210,294,199,301,
+                194,304,187,300,180,295, 176,285,178,277,181,271),shade,Color.FromArgb(192,151,166),1.4f);
+            Stitch(g,fold,1.2f,Curve(206,263,215,266,223,282,220,289));
+            Paint(g,Curve(86,263, 71,270,61,292,66,300,
+                71,309,94,311,109,308, 112,294,95,263,86,263),Cream,shade,2.1f);
+            Paint(g,Curve(85,268, 75,276,73,292,78,301,
+                84,306,102,312,111,307, 117,297,101,264,85,268),Cream,shade,1.8f);
+            Paint(g,Curve(91,272, 84,276,82,291,88,300,
+                95,307,106,308,111,305, 110,290,100,269,91,272),shade,Color.FromArgb(192,151,166),1.3f);
+            foreach(Point p in new[]{new Point(224,289),new Point(81,296)})
             {
-                g.SetClip(hat);
-                g.DrawImage(uniform,0,0,320,320);
+                using(var btn=new SolidBrush(Color.FromArgb(143,40,64)))
+                    g.FillEllipse(btn,p.X-2,p.Y-2,4,4);
             }
-            g.Restore(state);
-            state=g.Save();
-            // Keep the rims clear of the raised lashes and the open smile.
-            g.TranslateTransform(173.5f,149);
-            g.RotateTransform(-17.5f);
-            using(var pen=new Pen(Ink,2.3f){StartCap=LineCap.Round,EndCap=LineCap.Round})
-            using(var lens=Curve(14,0, 14,-15,26,-21,44,-21, 62,-21,75,-15,75,-2,
-                75,12,64,19,45,19, 24,19,14,13,14,0))
-            {
-                lens.CloseFigure();
-                g.DrawBezier(pen,-14,4,-9,1,9,1,14,4);
-                for(int side=-1;side<=1;side+=2)
-                {
-                    var eye=g.Save();
-                    g.ScaleTransform(side,1);
-                    g.DrawPath(pen,lens);
-                    g.DrawLine(pen,75,-4,80,-8);
-                    g.Restore(eye);
-                }
-            }
-            g.Restore(state);
         }
 
         internal static Bitmap Create(Bitmap original,Bitmap uniform,int outfit)
         {
-            int pad=outfit==2?36:0;
+            int pad=outfit==2?CasualFrames.Padding:0;
             var result=new Bitmap(320+pad,320+pad,PixelFormat.Format32bppArgb);
             using(var g=Graphics.FromImage(result))
             {
@@ -173,7 +313,8 @@ namespace ShinkuPet
                     g.DrawImage(original,0,0,320,320);
                     g.Restore(state);
                 }
-                if(outfit==2) Accessories(g,uniform);
+                if(outfit==1) DressWrists(g);
+                if(outfit==2) CasualFrames.Accessories(g,uniform,"love");
             }
             return result;
         }

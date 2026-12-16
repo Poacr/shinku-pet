@@ -58,6 +58,7 @@ namespace ShinkuPet
             input.MouseMoved+=OnMouseMoved;
             input.PadPressed+=delegate(string key)
             {
+                if(Interactive && motion.Board.Active) motion.NoteInput(Now);
                 if(Interactive && !motion.Board.Active)
                 {
                     StopDemo();
@@ -110,6 +111,7 @@ namespace ShinkuPet
             }
             if(!dialog && recall!=null && recall.WaitOne(0))
             {
+                motion.NoteInput(Now);
                 if(!Visible) ToggleVisible();
                 else { Home(); Save(); }
                 motion.Play(motion.Holding ? "wink":"peek",Now,740);
@@ -118,7 +120,7 @@ namespace ShinkuPet
             if(mail!=null && mail.Tick(t,Visible && !prefs.Paused)) mailPending=true;
             if(!Visible) return;
             SyncGame(t);
-            if(mailPending && Interactive && !motion.Board.Active && !motion.Holding &&
+            if(mailPending && Interactive && !motion.Sleeping(t) && !motion.Board.Active && !motion.Holding &&
                 motion.TouchStart<0 && demo<0 && t>=motion.Until) ShowLetter();
             // A timer tick can observe the release before the mouse-up message.
             if(motion.TouchStart>=0 && (Control.MouseButtons & MouseButtons.Left)==0)
@@ -126,7 +128,7 @@ namespace ShinkuPet
             if(demo>=0 && t>=demoNext)
             {
                 if(demo>=DemoInputs.Length) StopDemo();
-                else { motion.Pad(DemoInputs[demo++],t); demoNext=t+795; }
+                else { motion.Pad(DemoInputs[demo++],t,false); demoNext=t+795; }
             }
             if(connected>0 && input.ConnectedCount==0 && demo<0 && !smoke && motion.UsingPad)
                 motion.Clear(t);
@@ -202,6 +204,7 @@ namespace ShinkuPet
 
         private void ToggleVisible()
         {
+            motion.NoteInput(Now);
             StopDemo();
             motion.Clear(Now);
             bubbles.Hide();
@@ -263,6 +266,7 @@ namespace ShinkuPet
             StopDemo();
             down=Control.MousePosition;
             origin=Location;
+            motion.NoteInput(Now);
             motion.TouchStart=Now;
             motion.Dragging=false;
             motion.Until=Now;
@@ -294,12 +298,13 @@ namespace ShinkuPet
         private void FinishTouch(long t,bool released)
         {
             if(motion.TouchStart<0) return;
+            motion.NoteInput(t);
             bool moved=motion.Dragging;
             bool pat=t-motion.TouchStart>=230;
             motion.Dragging=false;
             motion.TouchStart=-1;
             if(Capture) Capture=false;
-            if(moved) Save();
+            if(moved) { motion.EndDrag(t); Save(); }
             else if(released && !motion.Board.Active)
             {
                 if(pat && !motion.Fixed) motion.UsingPad=false;

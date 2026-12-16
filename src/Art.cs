@@ -15,6 +15,13 @@ namespace ShinkuPet
         private readonly Dictionary<string, Bitmap>[] sheets = new Dictionary<string, Bitmap>[5];
         private readonly Dictionary<string, Bitmap> extras;
         private readonly Dictionary<string, Bitmap> typing;
+        private readonly Dictionary<string,Bitmap> behindGlass=new Dictionary<string,Bitmap>();
+        internal Bitmap EyeSource(int id,string pose)
+        {
+            Bitmap source;
+            return id==2 && behindGlass.TryGetValue(pose,out source) ? source : Get(id,pose);
+        }
+
         internal Art()
         {
             sheets[0] = Read("daily", Names);
@@ -25,19 +32,55 @@ namespace ShinkuPet
             foreach(var pair in Read("rest",new[]{"think",null,"pencil"}))
                 extras.Add(pair.Key,pair.Value);
             typing = Read("typing",new[]{"daily","dress","casual"});
+            foreach(string pose in Names) CompleteFrames(sheets[2],pose,pose);
+            CompleteFrames(typing,"casual","game");
             sheets[Christmas] = Read("christmas",Names);
             foreach(int id in new[]{1,2,Christmas})
-                sheets[id]["love"]=HeartGift.Create(extras["love"],sheets[id]["blink"],id);
+            {
+                var uniform=sheets[id]["blink"];
+                sheets[id]["love"]=HeartGift.Create(extras["love"],uniform,id);
+                foreach(string pose in new[]{"tea","read","sleep"})
+                    sheets[id][pose]=Rest(extras[pose],uniform,id,pose);
+            }
             typing["santaHat"]=SantaHat.Create();
             foreach(string pose in new List<string>(sheets[Christmas].Keys))
             {
                 var body=sheets[Christmas][pose];
-                sheets[Christmas][pose]=SantaHat.Dress(body,typing["santaHat"]);
+                sheets[Christmas][pose]=SantaHat.Dress(body,typing["santaHat"],pose=="sleep");
                 // The game table obscures the original keyboard. Its moving
                 // arms and headset need the character without the hat on top.
                 if(pose=="type") typing["christmas"]=body;
                 else body.Dispose();
             }
+        }
+
+        private Bitmap Rest(Bitmap original,Bitmap uniform,int id,string pose)
+        {
+            int pad=id==2?CasualFrames.Padding:0;
+            var image=new Bitmap(320+pad,320+pad,PixelFormat.Format32bppArgb);
+            using(var g=Graphics.FromImage(image))
+            {
+                g.TranslateTransform(pad/2,pad);
+                g.DrawImage(original,0,0,320,320);
+                if(pose=="tea") TeaOutfit.Draw(g,original,uniform,id);
+                else if(pose=="read") ReadOutfit.Draw(g,original,uniform,id);
+                else SleepOutfit.Draw(g,original,uniform,id);
+                if(id==2)
+                {
+                    if(pose=="read") behindGlass[pose]=(Bitmap)image.Clone();
+                    CasualFrames.Accessories(g,uniform,pose);
+                }
+            }
+            return image;
+        }
+
+        private void CompleteFrames(Dictionary<string,Bitmap> sprites,string key,string pose)
+        {
+            Bitmap old=sprites[key];
+            sprites[key]=CasualFrames.Complete(old,pose);
+            if(pose=="idle" || pose=="peek" || pose=="type" || pose=="left" || pose=="right" || pose=="wheel")
+                behindGlass[pose]=old;
+            else old.Dispose();
         }
 
         private static Dictionary<string, Bitmap> Read(string file, string[] names)
@@ -80,14 +123,15 @@ namespace ShinkuPet
                 if (pose == "sleep" || pose == "peek") fallback = "blink";
                 return outfit.TryGetValue(fallback, out bitmap) ? bitmap : outfit["idle"];
             }
-            if (id != 0) return outfit[pose == "sleep" ? "blink" : "peek"];
+            if (id != 0) return outfit["peek"];
             return extras.TryGetValue(pose, out bitmap) ? bitmap : outfit["idle"];
         }
 
         public Dictionary<string, Bitmap> Export(int id)
         {
             if (id == 3) return sheets[id];
-            var map = new Dictionary<string, Bitmap>(sheets[id]);
+            var map = new Dictionary<string, Bitmap>();
+            foreach(string key in Names) map.Add(key,Get(id,key));
             map["sleep"] = Get(id, "sleep");
             map["love"] = Get(id, "love");
             return map;
@@ -111,6 +155,7 @@ namespace ShinkuPet
         public void Dispose()
         {
             foreach (var sheet in sheets) Free(sheet);
+            Free(behindGlass);
             Free(extras);
             Free(typing);
         }

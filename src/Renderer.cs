@@ -153,9 +153,11 @@ namespace ShinkuPet
                 return;
             }
             Bitmap original = art.Get(outfit,pose);
-            if(!same) gaze.Pose(original,outfit,pose);
+            if(!same) gaze.Pose(art.EyeSource(outfit,pose),outfit,pose);
             if(step>=0) original=validOffsets==0 ? Animate(original,outfit,pose,progress) : work;
-            double scale = Size/(double)Math.Max(original.Width,original.Height);
+            // Beret headroom fits inside the window margin. Keep her face,
+            // the cuff line and eye tracking at the standing pose's scale.
+            double scale = Size/(double)(outfit==2 ? 320 : Math.Max(original.Width,original.Height));
             int w = Math.Max(1,(int)Math.Round(original.Width*scale));
             int h = Math.Max(1,(int)Math.Round(original.Height*scale));
             sprite=offsets[phase];
@@ -182,7 +184,7 @@ namespace ShinkuPet
 
         public bool Draw(int outfit,long t,bool labels=true,bool headset=true,Point? pointer=null)
         {
-            if(motion.Board.Active)
+            if(motion.Board.Active && !motion.Sleeping(t))
             {
                 AnimatingPose=FloatingHearts=false;
                 gaze.Reset();
@@ -230,7 +232,7 @@ namespace ShinkuPet
             Cache(pose,outfit,step==steps ? end : progress,step,phaseY);
             int x=(int)Math.Round((Frame.Width-sprite.Width)*.5+shift);
             int y=baselineQ/Phases-sprite.Height;
-            bool look=gaze.Aim(pointer,x,y,Size,t);
+            bool look=gaze.Aim(pointer,x,y,sprite.Width,t);
             bool quiet=!active && !motion.Dragging && motion.TouchStart<0 && !FloatingHearts;
             if(quiet && same && lastIdleY==baselineQ && !look) return false;
             lastIdleY=quiet ? baselineQ : int.MinValue;
@@ -254,7 +256,7 @@ namespace ShinkuPet
                 }
                 if(outfit==0 && pose=="wheel" && key=="wheel")
                     CatHeadset.DrawHeadband(g,art.Get(0,"wheel"),Size);
-                gaze.Paint(g,Size);
+                gaze.Paint(g,sprite.Width);
                 g.Restore(state);
 
                 float center=Frame.Width*.5f;

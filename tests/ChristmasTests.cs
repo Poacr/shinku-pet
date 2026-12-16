@@ -54,7 +54,26 @@ namespace ShinkuPet
             {
                 foreach(string pose in Art.Names)
                     Check(RedHat(art.Get(Art.Christmas,pose)),"missing hat on "+pose);
-                Check(RedHat(art.Get(Art.Christmas,"love")),"missing hat on heart pose");
+                foreach(string pose in new[]{"love","tea","read","sleep"})
+                    Check(RedHat(art.Get(Art.Christmas,pose)),"missing hat on "+pose);
+                var gift=art.Get(Art.Christmas,"love");
+                int pad=gift.Width-320;
+                // Clasp, star, velvet sleeve and cuff on the visible elbow.
+                foreach(var p in new[]{new Point(181,234),new Point(229,228)})
+                {
+                    var c=gift.GetPixel(p.X+pad/2,p.Y+pad);
+                    Check(c.R>210 && c.G>110 && c.B<155,"gold detail cut off at "+p);
+                }
+                foreach(var p in new[]{new Point(230,245),new Point(244,264),new Point(243,291),new Point(74,279)})
+                {
+                    var c=gift.GetPixel(p.X+pad/2,p.Y+pad);
+                    Check(c.A>235 && c.R>90 && c.G<75 && c.B<105,"disconnected velvet sleeve at "+p);
+                }
+                foreach(var p in new[]{new Point(82,285),new Point(215,282)})
+                {
+                    var c=gift.GetPixel(p.X+pad/2,p.Y+pad);
+                    Check(c.A>235 && c.R>210 && c.G>170 && c.B>180,"missing fur on cuff at "+p);
+                }
                 string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
                 try
                 {

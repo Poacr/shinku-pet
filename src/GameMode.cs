@@ -69,6 +69,7 @@ namespace ShinkuPet
                 motion.Key(key,t,prefs.Labels);
                 Wake();
             }
+            else motion.NoteInput(t);
         }
 
         private void OnMouseChanged(string key,bool downNow)
@@ -82,6 +83,7 @@ namespace ShinkuPet
                 if(motion.GameEvent(key,downNow,true,t)) Wake();
                 return;
             }
+            motion.NoteInput(t);
             if(!downNow || motion.TouchStart>=0) return;
             if(!Through && (key=="left" || key=="right"))
             {
@@ -94,7 +96,13 @@ namespace ShinkuPet
 
         private void OnMouseMoved(int dx,int dy)
         {
-            if(!Interactive || motion.TouchStart>=0 || motion.Holding || demo>=0) return;
+            if(!Interactive || motion.TouchStart>=0) return;
+            // The gaze and mouse display preferences affect graphics only.
+            long now=Now;
+            bool asleep=motion.Sleeping(now);
+            if(!motion.MovePointer(dx,dy,now)) return;
+            if(asleep) Wake();
+            if(motion.Holding || demo>=0) return;
             if(motion.Board.Active)
             {
                 if(!prefs.GameMouseMotion) return;
@@ -103,7 +111,6 @@ namespace ShinkuPet
             else
             {
                 if(!prefs.MouseMotion || prefs.Outfit==3) return;
-                if(!motion.MovePointer(dx,dy,Now)) return;
             }
             // Desktop gaze samples the real pointer once per frame, even if
             // multiple raw input packets arrive in the same timer interval.

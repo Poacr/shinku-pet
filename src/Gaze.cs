@@ -75,6 +75,8 @@ namespace ShinkuPet
                 }
             }
 
+            public void Reflect(Graphics g,TextureBrush sheen) { g.FillPath(sheen,opening); }
+
             public void Paint(Graphics g,float dx,float dy)
             {
                 iris.ResetTransform();
@@ -98,6 +100,7 @@ namespace ShinkuPet
 
         private Eye left,right;
         private bool casual;
+        private TextureBrush sheen;
         private int canvas;
         private float centerX,centerY;
         private float gazeX,gazeY;
@@ -111,9 +114,9 @@ namespace ShinkuPet
             casual=outfit==2;
             if(outfit==3) return;
             canvas=art.Width;
-            if(pose=="read" && outfit==0)
+            if(pose=="read")
             {
-                Open(art,131,166,205,162,true);
+                Open(art,131,166,205,162,true,pose);
                 return;
             }
             int n;
@@ -128,12 +131,26 @@ namespace ShinkuPet
                 default: return;
             }
             int row=outfit==Art.Christmas ? 3 : outfit;
-            Open(art,Positions[row,n],Positions[row,n+1],Positions[row,n+2],Positions[row,n+3],pose=="type");
+            Open(art,Positions[row,n],Positions[row,n+1],Positions[row,n+2],Positions[row,n+3],pose=="type",pose);
         }
 
-        private void Open(Bitmap art,int x1,int y1,int x2,int y2,bool narrow)
+        private void Open(Bitmap art,int x1,int y1,int x2,int y2,bool narrow,string pose)
         {
-            // The Christmas sprite has additional headroom above the original art.
+            if(casual)
+            {
+                // Clip the stationary lens layer to the two moving eye openings.
+                using(var layer=new Bitmap(canvas,canvas,PixelFormat.Format32bppPArgb))
+                {
+                    using(var surface=Graphics.FromImage(layer))
+                    {
+                        int margin=canvas-320;
+                        surface.TranslateTransform(margin/2,margin);
+                        CasualFrames.Glass(surface,pose);
+                    }
+                    sheen=new TextureBrush(layer,WrapMode.Clamp);
+                }
+            }
+            // The beret and Christmas hat need headroom above the original art.
             int pad=canvas-320;
             x1+=pad/2; y1+=pad;
             if(x2!=0) { x2+=pad/2; y2+=pad; }
@@ -181,6 +198,11 @@ namespace ShinkuPet
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             left.Paint(g,dx/8f,dy/8f);
             if(right!=null) right.Paint(g,dx/8f,dy/8f);
+            if(sheen!=null)
+            {
+                left.Reflect(g,sheen);
+                if(right!=null) right.Reflect(g,sheen);
+            }
             g.Restore(save);
         }
 
@@ -189,6 +211,8 @@ namespace ShinkuPet
             if(left!=null) left.Dispose();
             if(right!=null) right.Dispose();
             left=right=null;
+            if(sheen!=null) sheen.Dispose();
+            sheen=null;
         }
 
         public void Dispose() { FreeEyes(); }
