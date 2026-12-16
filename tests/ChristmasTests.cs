@@ -54,6 +54,7 @@ namespace ShinkuPet
             {
                 foreach(string pose in Art.Names)
                     Check(RedHat(art.Get(Art.Christmas,pose)),"missing hat on "+pose);
+                Check(RedHat(art.Get(Art.Christmas,"love")),"missing hat on heart pose");
                 string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
                 try
                 {

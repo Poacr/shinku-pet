@@ -120,13 +120,9 @@ namespace ShinkuPet
             SyncGame(t);
             if(mailPending && Interactive && !motion.Board.Active && !motion.Holding &&
                 motion.TouchStart<0 && demo<0 && t>=motion.Until) ShowLetter();
+            // A timer tick can observe the release before the mouse-up message.
             if(motion.TouchStart>=0 && (Control.MouseButtons & MouseButtons.Left)==0)
-            {
-                if(motion.Dragging) Save();
-                motion.Dragging=false;
-                motion.TouchStart=-1;
-                Capture=false;
-            }
+                FinishTouch(t,Capture);
             if(demo>=0 && t>=demoNext)
             {
                 if(demo>=DemoInputs.Length) StopDemo();
@@ -140,7 +136,7 @@ namespace ShinkuPet
             if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
             Draw();
             int rate=(motion.Board.Animating || render.Panel.Moving || render.EyesMoving || t<motion.Until || motion.TouchStart>=0) ? 16 :
-                motion.Bubbles.Count!=0 ? 24 : 95;
+                motion.Bubbles.Count!=0 ? 24 : render.AnimatingPose ? 40 : 95;
             if(timer.Interval!=rate) timer.Interval=rate;
         }
 
@@ -292,14 +288,23 @@ namespace ShinkuPet
                 menu.Show(Control.MousePosition);
                 return;
             }
-            if(e.Button!=MouseButtons.Left || motion.TouchStart<0) return;
+            if(e.Button==MouseButtons.Left) FinishTouch(Now,true);
+        }
+
+        private void FinishTouch(long t,bool released)
+        {
+            if(motion.TouchStart<0) return;
             bool moved=motion.Dragging;
-            bool pat=Now-motion.TouchStart>=230;
+            bool pat=t-motion.TouchStart>=230;
             motion.Dragging=false;
             motion.TouchStart=-1;
-            Capture=false;
+            if(Capture) Capture=false;
             if(moved) Save();
-            else motion.Play(motion.Holding ? "wink" : pat ? "love":"peek",Now,pat?970:510);
+            else if(released && !motion.Board.Active)
+            {
+                if(pat && !motion.Fixed) motion.UsingPad=false;
+                motion.Play(motion.Holding ? "wink" : pat ? "love":"peek",t,pat?970:510);
+            }
             Wake();
         }
 

@@ -12,7 +12,7 @@ try {
         '/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
         '/r:System.Security.dll','/r:System.Web.Extensions.dll',
         '/r:System.IO.Compression.dll','/win32icon:assets/shinku.ico','/win32manifest:src/app.manifest')
-    foreach ($name in 'daily','dress','casual','special','typing','christmas') {
+    foreach ($name in 'daily','dress','casual','special','typing','christmas','rest') {
         $flags += "/resource:assets/$name.png,$name.png"
     }
     $src = @(Get-ChildItem -LiteralPath src -Filter '*.cs' -File | Sort-Object Name | ForEach-Object { $_.FullName })

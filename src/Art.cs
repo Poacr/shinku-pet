@@ -21,10 +21,14 @@ namespace ShinkuPet
             sheets[1] = Read("dress", Names);
             sheets[2] = Read("casual", Names);
             extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat","point","cheer","punch"});
+            foreach(var pair in Read("rest",new[]{"think","sip","pencil"}))
+                extras.Add(pair.Key,pair.Value);
             typing = Read("typing",new[]{"daily","dress","casual"});
             sheets[Christmas] = Read("christmas",Names);
+            foreach(int id in new[]{1,2,Christmas})
+                sheets[id]["love"]=HeartGift.Create(extras["love"],sheets[id]["blink"],id);
             typing["santaHat"]=SantaHat.Create();
-            foreach(string pose in Names)
+            foreach(string pose in new List<string>(sheets[Christmas].Keys))
             {
                 var body=sheets[Christmas][pose];
                 sheets[Christmas][pose]=SantaHat.Dress(body,typing["santaHat"]);

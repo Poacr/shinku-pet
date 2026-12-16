@@ -55,6 +55,9 @@ namespace ShinkuPet
 
         public bool GameEvent(string name,bool down,bool mouse,long t)
         {
+            // Map both edges to the game mouse's labels. Desktop events keep
+            // their original Windows XButton names.
+            if(mouse) name=name=="x1" ? "x2" : name=="x2" ? "x1" : name;
             if(!Board.Change(name,down,mouse,t)) return false;
             if(down) Play("type",t,180);
             return true;
@@ -128,8 +131,62 @@ namespace ShinkuPet
             Until = t + duration;
         }
 
+        private const int RestCycle = 90000;
+        private const int BlinkCycle = 13200;
+
+        private struct RestSlot
+        {
+            public readonly string Name;
+            public readonly int Start, End;
+            public readonly bool Lowering;
+
+            public RestSlot(string name, int start, int end, bool lowering = false)
+            {
+                Name = name;
+                Start = start;
+                End = end;
+                Lowering = lowering;
+            }
+        }
+
+        private static readonly RestSlot[] DailyRoutine = {
+            new RestSlot("think", 6500, 8900),
+            new RestSlot("tea", 16500, 17800),
+            new RestSlot("sip", 17800, 19100),
+            new RestSlot("tea", 19100, 20300, true),
+            new RestSlot("study", 31200, 34700),
+            new RestSlot("read", 43000, 47000),
+            new RestSlot("pencil", 57600, 61500),
+            new RestSlot("pout", 67300, 69700),
+            new RestSlot("love", 79000, 81500)
+        };
+
         public string Pose(long t, int outfit)
         {
+            float progress;
+            bool lowering;
+            return Resolve(t, outfit, out progress, out lowering);
+        }
+
+        public float RestProgress(long t, string pose)
+        {
+            float progress;
+            bool lowering;
+            return Resolve(t, 0, out progress, out lowering) == pose ? progress : -1f;
+        }
+
+        public bool LoweringCup(long t)
+        {
+            float progress;
+            bool lowering;
+            Resolve(t, 0, out progress, out lowering);
+            return lowering;
+        }
+
+        internal string Resolve(long t, int outfit, out float progress, out bool lowering)
+        {
+            progress = -1f;
+            lowering = false;
             if (Board.Active) return "type";
             if (Dragging) return Holding ? "surprise" : "peek";
             if (TouchStart >= 0 && t - TouchStart >= 230)
@@ -137,15 +194,50 @@ namespace ShinkuPet
                                : (t - TouchStart < 1050 ? "blink" : "peek");
             if (t < Until) return ActionName;
             if (Holding) return "pad";
+            long sleeping = t - Math.Max(Activity, PointerActivity) - RestCycle;
+            if (sleeping >= 0)
+            {
+                progress = sleeping % 3600 / 3600f;
+                return "sleep";
+            }
             long still = t - Activity;
-            if (still > 90000 && t-PointerActivity > 90000) return "sleep";
+            long start = 0, end = long.MaxValue;
             if (outfit == 0)
             {
-                if (still >= 16500 && still < 20300) return "tea";
-                if (still >= 43000 && still < 52500) return "read";
+                // Pointer movement keeps her awake without restarting the routine.
+                still %= RestCycle;
+                end = RestCycle;
+                foreach (var slot in DailyRoutine)
+                {
+                    if (still < slot.Start) { end = slot.Start; break; }
+                    if (still < slot.End)
+                    {
+                        progress = (still - slot.Start) / (float)(slot.End - slot.Start);
+                        lowering = slot.Lowering;
+                        return slot.Name;
+                    }
+                    start = slot.End;
+                }
             }
-            long blink = still % 13200;
-            return (blink >= 4100 && blink < 4300) || (blink >= 9140 && blink < 9320) ? "blink" : "idle";
+            // Limit idle progress to the gap between neighboring poses and blinks.
+            long cycle = still - still % BlinkCycle;
+            long first = cycle + 4100, second = cycle + 9140;
+            if (still >= first && still < first + 200)
+            {
+                progress = (still - first) / 200f;
+                return "blink";
+            }
+            if (still >= second && still < second + 180)
+            {
+                progress = (still - second) / 180f;
+                return "blink";
+            }
+            long lastBlink = still < first ? second - BlinkCycle + 180 : still < second ? first + 200 : second + 180;
+            long nextBlink = still < first ? first : still < second ? second : first + BlinkCycle;
+            start = Math.Max(start, lastBlink);
+            end = Math.Min(end, nextBlink);
+            progress = (still - start) / (float)(end - start);
+            return "idle";
         }
     }
 }

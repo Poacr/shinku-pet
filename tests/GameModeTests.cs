@@ -46,6 +46,38 @@ namespace ShinkuPet
             }
         }
 
+        private static void CheckSideButtons(Art art,GameProfile game)
+        {
+            // This mouse reports physical 1 as XButton2 and 2 as XButton1.
+            // Sample the outer halves of the original caps, away from the thumb.
+            var m=new Motion();
+            m.SwitchGame(game,0);
+            using(var input=new InputMonitor())
+            using(var r=new Renderer(art,m,256))
+            {
+                long time=0;
+                input.MouseChanged+=(name,down)=>m.GameEvent(name,down,true,time);
+                r.Draw(0,100);
+                int x=(int)r.Panel.MouseCenter.X,y=(int)r.Panel.MouseCenter.Y;
+                var upper=new Rectangle(x-27,y-11,6,12);
+                var lower=new Rectangle(x-27,y+5,6,12);
+                using(var rest=(Bitmap)r.Frame.Clone())
+                foreach(ushort flag in new ushort[]{0x100,0x40})
+                {
+                    bool first=flag==0x100;
+                    input.Dispatch(0,IntPtr.Zero,new RawBody { MouseFlags=flag });
+                    time+=200;
+                    m.Prune(time);
+                    r.Draw(0,100);
+                    Check(m.Board.Lit("x1")==first && m.Board.Lit("x2")!=first,"game side button mapping");
+                    Check(Changed(rest,r.Frame,lower)==first && Changed(rest,r.Frame,upper)!=first,"side 1 below side 2");
+                    input.Dispatch(0,IntPtr.Zero,new RawBody { MouseFlags=(ushort)(flag<<1) });
+                    r.Draw(0,100);
+                    Check(!Changed(rest,r.Frame,new Rectangle(x-28,y-14,22,36)),"side button release");
+                }
+            }
+        }
+
         public static void Run()
         {
             var profiles=GameProfile.Defaults();
@@ -67,10 +99,10 @@ namespace ShinkuPet
             m.GameEvent("wheelUp",true,true,77);
             m.Pad("B",78);
             m.Prune(90);
-            Check(m.Board.Lit("x1") && m.Board.Lit("wheelUp"),"very short taps visible");
+            Check(m.Board.Lit("x2") && m.Board.Lit("wheelUp"),"very short taps visible");
             m.Prune(400);
-            Check(m.Board.Lit("W") && m.Board.Lit("Shift") && m.Board.Lit("left") && m.Board.Lit("x2")
-                && !m.Board.Lit("x1") && !m.Board.Lit("wheelUp"),"independent holds");
+            Check(m.Board.Lit("W") && m.Board.Lit("Shift") && m.Board.Lit("left") && m.Board.Lit("x1")
+                && !m.Board.Lit("x2") && !m.Board.Lit("wheelUp"),"independent holds");
             Check(m.Pose(401,2)=="type" && m.Bubbles.Count==0 && !m.UsingPad,"no pose or label takeover");
             m.GameEvent("W",false,false,402);
             Check(!m.Board.Lit("W") && m.Board.Lit("Shift"),"release");
@@ -89,6 +121,7 @@ namespace ShinkuPet
             using(var art=new Art())
             {
                 CheckMouseOnly(art,world);
+                CheckSideButtons(art,world);
                 art.SetCustom(new Dictionary<string,Bitmap>{{"idle",new Bitmap(2,2)}});
                 foreach(int size in Preferences.Sizes)
                 using(var renderer=new Renderer(art,m,size))

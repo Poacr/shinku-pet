@@ -128,7 +128,7 @@ namespace ShinkuPet
 
         public static Bitmap Dress(Bitmap body,Bitmap hat)
         {
-            var image=new Bitmap(320+Padding,320+Padding,PixelFormat.Format32bppPArgb);
+            var image=new Bitmap(320+Padding,320+Padding,PixelFormat.Format32bppArgb);
             using(var g=Graphics.FromImage(image))
             {
                 g.DrawImage(body,new Rectangle(Padding/2,Padding,320,320),0,0,320,320,GraphicsUnit.Pixel);

@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace ShinkuPet
@@ -62,7 +63,7 @@ namespace ShinkuPet
                         for(int outfit=0;outfit<=Art.Christmas;outfit++)
                         {
                             m.Clear(0);
-                            foreach(string pose in Art.Names)
+                            foreach(string pose in Art.Names.Concat(new[]{"love"}))
                             {
                                 m.Play(pose,10,500);
                                 r.Draw(outfit,260);
