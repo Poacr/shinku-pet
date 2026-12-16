@@ -184,30 +184,63 @@ namespace ShinkuPet
                 g.DrawPath(pen,line);
         }
 
+        // Draw the sleeve in front of the back lock. The shoulder starts
+        // under the stole, and the elbow turns in front of the blonde ends.
+        private static void WinterArm(Graphics g,Color gold)
+        {
+            Color crimson=Color.FromArgb(202,26,52);
+            Color shadow=Color.FromArgb(115,8,37);
+            // Only the underside of the elbow borders the transparent desktop.
+            Stitch(g,Color.White,11,Curve(207,308, 240,311,257,308,268,298));
+            using(var sleeve=Curve(214,226,
+                225,221,245,209,254,221,
+                262,231,266,243,268,253,
+                277,258,282,270,278,283,
+                275,299,262,305,246,308,
+                230,311,210,310,200,307,
+                198,293,199,271,208,257,
+                214,250,220,241,214,226))
+            {
+                using(var velvet=new LinearGradientBrush(new Point(240,222),new Point(240,310),crimson,shadow))
+                    g.FillPath(velvet,sleeve);
+                // The folded forearm lies over the upper arm. Keep the
+                // velvet highlights and both gold threads inside its outline.
+                var clipped=g.Save();
+                g.SetClip(sleeve,CombineMode.Intersect);
+                Paint(g,Curve(211,261, 220,246,244,233,268,253,
+                    250,245,231,248,215,265),Color.FromArgb(137,10,36),shadow,0);
+                Paint(g,Curve(206,264, 221,252,243,237,268,253,
+                    277,258,284,270,279,285, 272,309,238,312,205,309,
+                    213,296,216,279,206,264),
+                    Color.FromArgb(200,22,51),Color.FromArgb(123,9,38),0);
+                Paint(g,Curve(219,259, 234,248,252,243,265,255,
+                    253,250,239,257,229,269, 225,263,223,262,219,259),
+                    Color.FromArgb(236,53,70),Color.FromArgb(196,19,47),0);
+                Paint(g,Curve(229,299, 250,297,272,283,278,270,
+                    274,296,260,309,220,308),Color.FromArgb(149,10,39),shadow,0);
+                Stitch(g,Color.FromArgb(101,9,30),1.85f,
+                    Curve(211,259,224,249,246,238,268,253));
+                Stitch(g,Color.FromArgb(146,12,39),1.55f,
+                    Curve(232,259,243,255,254,257,261,264));
+                Stitch(g,gold,3.25f,Curve(222,294,244,293,269,280,278,263));
+                Stitch(g,gold,1.8f,Curve(236,291,249,286,257,274,250,270,
+                    244,267,240,274,245,275));
+                Stitch(g,Color.FromArgb(255,173,86),1.7f,
+                    Curve(221,300,246,299,268,287,280,270));
+                g.Restore(clipped);
+                using(var outline=new Pen(Ink,2.4f){LineJoin=LineJoin.Round})
+                    g.DrawPath(outline,sleeve);
+            }
+        }
+
         private static void Cape(Graphics g,Color red,Color wine)
         {
             Color gold=Color.FromArgb(255,212,112);
-            // Taper the back lock into the hair behind the bent elbow.
-            Stitch(g,Color.FromArgb(145,62,65),1.55f,Curve(254,227,264,251,271,273,257,290));
-
             // A single panel under the fur and clasp keeps the chest continuous.
             Paint(g,Curve(125,240, 136,224,172,215,215,212,
                 230,213,248,241,255,269, 269,305,243,310,195,309,
                 143,309,123,268,125,240),red,wine,0);
-            Paint(g,Curve(223,223, 230,217,244,243,249,255,
-                233,249,228,259,205,262, 213,253,221,241,223,223),
-                Color.FromArgb(196,24,52),Color.FromArgb(192,20,49),0);
-            Paint(g,Curve(213,261, 229,249,239,249,251,260,
-                260,268,265,295,251,301, 242,307,222,309,196,308,
-                214,292,209,270,213,261),Color.FromArgb(179,20,48),wine,0);
-            Stitch(g,Ink,2.15f,Curve(229,224, 238,230,248,248,252,259,
-                264,284,262,301,242,305, 231,308,210,310,190,309));
-            Stitch(g,Color.FromArgb(111,9,33),1.6f,Curve(223,231,221,241,213,251,207,255));
-            Stitch(g,Color.FromArgb(111,9,33),1.8f,Curve(216,258,226,252,237,250,244,255));
-            Stitch(g,gold,2.85f,Curve(216,293,235,289,250,280,254,267));
-            Stitch(g,gold,1.65f,Curve(229,289,241,283,249,272,243,269,
-                240,267,236,272,240,273));
-            Stitch(g,Color.FromArgb(252,173,87),1.8f,Curve(223,298,239,294,252,282,256,277));
+            WinterArm(g,gold);
             // Finish both ends of the stole under the atlas holly and ribbon.
             Paint(g,Curve(225,204, 232,202,238,197,244,194,
                 248,194,251,197,251,200, 257,201,260,207,258,211,

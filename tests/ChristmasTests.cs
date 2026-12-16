@@ -59,12 +59,17 @@ namespace ShinkuPet
                 var gift=art.Get(Art.Christmas,"love");
                 int pad=gift.Width-320;
                 // Clasp, star, velvet sleeve and cuff on the visible elbow.
-                foreach(var p in new[]{new Point(181,234),new Point(229,228)})
+                foreach(var p in new[]{new Point(181,234),new Point(229,228),new Point(243,291)})
                 {
                     var c=gift.GetPixel(p.X+pad/2,p.Y+pad);
                     Check(c.R>210 && c.G>110 && c.B<155,"gold detail cut off at "+p);
                 }
-                foreach(var p in new[]{new Point(230,245),new Point(244,264),new Point(243,291),new Point(74,279)})
+                // These points follow the sleeve from the stole to the outside
+                // of the elbow, then back towards the cuff. The old silhouette
+                // left a band of pink and blonde hair across the bend.
+                foreach(var p in new[]{new Point(230,245),new Point(244,264),new Point(74,279),
+                    new Point(248,234),new Point(259,248),new Point(267,264),
+                    new Point(270,286),new Point(258,297)})
                 {
                     var c=gift.GetPixel(p.X+pad/2,p.Y+pad);
                     Check(c.A>235 && c.R>90 && c.G<75 && c.B<105,"disconnected velvet sleeve at "+p);
