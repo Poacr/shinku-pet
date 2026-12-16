@@ -114,7 +114,7 @@ namespace ShinkuPet
         private int revision=-1, generation=-1, costume=-1;
         private readonly CatHeadset accessory=new CatHeadset();
         private bool show,wearing;
-        private float lastLift;
+        private float lastLift,lastTap;
         public bool Moving {get;private set;}
 
         public void Reset() { generation=-1; Moving=false; }
@@ -254,15 +254,15 @@ namespace ShinkuPet
             }
         }
 
-        public bool Draw(Bitmap frame,Art art,int outfit,GameInput input,long t,bool labels,bool headset)
+        public bool Draw(Bitmap frame,Art art,int outfit,GameInput input,long t,bool labels,bool headset,float tap)
         {
             bool layout=generation!=input.Generation || show!=labels || costume!=outfit;
             float lift=(float)Math.Round(1.35*Math.Sin(t*.0028));
-            if(!layout && wearing==headset && !Moving && input.Revision==revision && lift==lastLift) return false;
+            if(!layout && wearing==headset && !Moving && input.Revision==revision && lift==lastLift && tap==lastTap) return false;
             wearing=headset;
             if(layout) Layout(input);
             revision=input.Revision; generation=input.Generation; show=labels; costume=outfit;
-            lastLift=lift;
+            lastLift=lift; lastTap=tap;
             MoveHands(input,t);
             float x=28, y=3+lift;
             using(var g=Graphics.FromImage(frame))
@@ -279,16 +279,9 @@ namespace ShinkuPet
                     // Fit the smaller hat between the two ears over the band.
                     var body=art.TypingBody(outfit);
                     float top=y+43;
-                    if(headset)
-                    {
-                        accessory.Draw(g,body,true,x,top-16,Left.KeyName!=null,MouseActive(input));
-                        g.DrawImage(art.ChristmasHat,x+45,top-33,161,79);
-                    }
-                    else
-                    {
-                        g.DrawImage(body,x+8,top,235,235);
-                        g.DrawImage(art.ChristmasHat,x+8,top-41,235,115);
-                    }
+                    if(headset) accessory.Draw(g,body,true,x,top-16,Left.KeyName!=null,MouseActive(input));
+                    else g.DrawImage(body,x+8,top,235,235);
+                    SantaHat.Game(g,x,top,headset,tap);
                 }
                 else if(headset)
                     accessory.Draw(g,art.TypingBody(outfit),outfit==2,x,y,

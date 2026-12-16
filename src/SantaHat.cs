@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -8,7 +9,7 @@ namespace ShinkuPet
     // The extra room above the crown is also included in the exported theme.
     internal static class SantaHat
     {
-        private const int Padding=56, Height=156;
+        private const int Padding=56;
         private static readonly Color Ink=Color.FromArgb(68,19,34);
         private static readonly Color Cream=Color.FromArgb(255,252,244);
         private static readonly Color Pink=Color.FromArgb(229,180,191);
@@ -74,7 +75,13 @@ namespace ShinkuPet
                 225,72,215,64,211,58, 198,62,184,56,178,49, 167,54,149,53,141,49,
                 128,57,114,58,103,55, 97,62,85,68,75,66, 65,76,42,79,44,55))
             {
-                using(var rim=Curve(44,55, 39,41,50,27,65,26, 69,14,82,9,94,10)) Line(g,rim,Color.White,11);
+                // A warm contact shadow on the bangs, just below the wool.
+                using(var shade=Curve(51,66, 64,74,87,63,103,55, 119,57,131,53,141,49,
+                    153,53,168,54,178,49, 193,59,204,60,211,58, 223,69,231,71,243,70))
+                {
+                    Line(g,shade,Color.FromArgb(36,121,36,52),13);
+                    Line(g,shade,Color.FromArgb(62,124,40,54),7);
+                }
                 Fill(g,fur,Cream,Pink);
                 using(var lit=Curve(46,53, 46,37,53,32,68,30, 72,17,83,14,96,14,
                     108,1,123,2,134,6, 149,-2,164,-1,176,4, 187,1,204,5,209,13,
@@ -111,37 +118,116 @@ namespace ShinkuPet
             }
         }
 
-        public static Bitmap Create()
+        // Measured from the hair part and the ribbon roots in each 320 px cell.
+        // The brim stays in the same place when only the eyelids change.
+        private struct Fit
         {
-            var image=new Bitmap(640,2*Height,PixelFormat.Format32bppPArgb);
-            using(var g=Graphics.FromImage(image))
+            public readonly float X,Y,Angle;
+            public Fit(float x,float y,float angle) { X=x; Y=y; Angle=angle; }
+        }
+
+        private static Fit Placement(string pose)
+        {
+            switch(pose)
             {
-                g.SmoothingMode=SmoothingMode.AntiAlias;
-                g.ScaleTransform(2,2);
-                g.TranslateTransform(0,Padding);
-                Crown(g);
-                Brim(g);
-                Pom(g);
+                case "idle": case "blink": case "peek": return new Fit(160,50,-2);
+                case "type": return new Fit(162,51,1);
+                case "left": return new Fit(163,48,-1.5f);
+                case "right": return new Fit(162,50,.7f);
+                case "wheel": return new Fit(163,50,-1);
+                case "pad": return new Fit(159,51,.5f);
+                case "jump": return new Fit(159,48,-2.5f);
+                case "wink": return new Fit(159,49,-1.5f);
+                case "focus": return new Fit(160,52,.5f);
+                case "surprise": return new Fit(160,48,0);
+                case "tea": return new Fit(146,58,-9);
+                case "read": return new Fit(164,55,-3);
+                case "sleep": return new Fit(130,80,-16);
+                case "love": return new Fit(155,49,-8);
+                default: throw new ArgumentException("Unknown winter pose: "+pose);
             }
+        }
+
+        // Smooth zero-velocity endpoints. Use the gesture's own clock, never
+        // the system clock or the position of the cursor.
+        internal static float Flex(string pose,float progress)
+        {
+            if(pose=="love") progress/=.42f;
+            if(progress<=0 || progress>=1) return 0;
+            double t=Math.PI*progress;
+            double ease=Math.Sin(t);
+            float bend=(float)(Math.Sin(2*t)*ease*ease);
+            switch(pose)
+            {
+                case "type": case "pad": return .58f*bend;
+                case "left": return 1.12f*bend;
+                case "right": return -.95f*bend;
+                case "wheel": return -1.16f*bend;
+                case "jump": return 1.32f*bend;
+                case "wink": case "focus": case "surprise": return .66f*bend;
+                case "love": return .76f*bend;
+                default: return 0;
+            }
+        }
+
+        private static void Paint(Graphics g,Fit fit,float flex)
+        {
+            var start=g.Save();
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            g.TranslateTransform(fit.X,fit.Y);
+            // The white sticker edge runs behind both shapes. Drawing it
+            // on the fur itself leaves a white cut across the red velvet.
+            var edge=g.Save();
+            g.RotateTransform(fit.Angle);
+            g.TranslateTransform(-160,-45);
+            using(var rim=Curve(44,55,39,41,50,27,65,26,69,14,82,9,94,10))
+                Line(g,rim,Color.White,11);
+            g.Restore(edge);
+            // Keep the crown seated under the fur. Its tip hangs a little
+            // lower on inclined heads and carries the pom with it.
+            float angle=fit.Angle*.62f+flex*1.65f;
+            var swivel=g.Save();
+            g.RotateTransform(angle);
+            g.TranslateTransform(-160,-45);
+            Crown(g);
+            g.Restore(swivel);
+            var band=g.Save();
+            g.RotateTransform(fit.Angle);
+            g.TranslateTransform(-160,-45);
+            Brim(g);
+            g.Restore(band);
+            g.RotateTransform(angle);
+            g.TranslateTransform(-160-flex,-45+1.3f*flex);
+            Pom(g);
+            g.Restore(start);
+        }
+
+        public static void Dress(Bitmap target,Bitmap body,string pose,float flex)
+        {
+            using(var g=Graphics.FromImage(target))
+            {
+                g.Clear(Color.Transparent);
+                g.TranslateTransform(Padding/2,Padding);
+                g.DrawImage(body,new Rectangle(0,0,320,320),0,0,320,320,GraphicsUnit.Pixel);
+                Paint(g,Placement(pose),flex);
+            }
+        }
+
+        public static Bitmap Still(Bitmap body,string pose)
+        {
+            var image=new Bitmap(320+Padding,320+Padding,PixelFormat.Format32bppArgb);
+            Dress(image,body,pose,0);
             return image;
         }
 
-        public static Bitmap Dress(Bitmap body,Bitmap hat,bool sleeping=false)
+        public static void Game(Graphics g,float x,float y,bool headset,float flex)
         {
-            var image=new Bitmap(320+Padding,320+Padding,PixelFormat.Format32bppArgb);
-            using(var g=Graphics.FromImage(image))
-            {
-                g.DrawImage(body,new Rectangle(Padding/2,Padding,320,320),0,0,320,320,GraphicsUnit.Pixel);
-                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-                if(sleeping)
-                {
-                    g.TranslateTransform(Padding/2+137,Padding+83);
-                    g.RotateTransform(-17);
-                    g.TranslateTransform(-Padding/2-160,-Padding-45);
-                }
-                g.DrawImage(hat,Padding/2,0,320,Height);
-            }
-            return image;
+            var state=g.Save();
+            float scale=headset ? 161/320f : 235/320f;
+            g.TranslateTransform(x+(headset?45:8),y+(headset?-5:0));
+            g.ScaleTransform(scale,scale);
+            Paint(g,headset ? new Fit(160,46,0) : Placement("type"),flex);
+            g.Restore(state);
         }
     }
 }

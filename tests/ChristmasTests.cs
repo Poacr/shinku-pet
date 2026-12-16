@@ -48,10 +48,69 @@ namespace ShinkuPet
             }
         }
 
+        private static bool Same(Bitmap first,Bitmap second,Rectangle area)
+        {
+            for(int y=area.Top;y<area.Bottom;y++)
+            for(int x=area.Left;x<area.Right;x++)
+                if(first.GetPixel(x,y)!=second.GetPixel(x,y)) return false;
+            return true;
+        }
+
+        private static void HatMotion(Art art)
+        {
+            // Mirror two points on the same typing bounce. The body has
+            // identical lift, but the velvet is settling in opposite directions.
+            var m=new Motion();
+            using(var r=new Renderer(art,m,256))
+            {
+                m.Play("type",880,360);
+                r.Draw(Art.Christmas,1000);
+                using(var first=(Bitmap)r.Frame.Clone())
+                {
+                    m.Play("type",760,360);
+                    r.Draw(Art.Christmas,1000);
+                    Check(!Same(first,r.Frame,new Rectangle(75,53,170,36)),"cached hat suppressed motion");
+                    Check(!Same(first,r.Frame,new Rectangle(220,116,46,35)),"stuck pom");
+                    // The puff reaches x=219 on the right. Test the fixed
+                    // brim below the crown and both eyes below the puff.
+                    Check(Same(first,r.Frame,new Rectangle(95,112,119,34)) &&
+                        Same(first,r.Frame,new Rectangle(95,160,143,65)),"hat shifted face or fur");
+                }
+            }
+            Bitmap idle=art.Get(Art.Christmas,"idle");
+            var crown=new Rectangle(85,0,200,45);
+            Check(Same(idle,art.Get(Art.Christmas,"blink"),crown),"blink must not shift the hat");
+            foreach(string pose in new[]{"type","left","right","wheel","pad","jump","wink","focus",
+                "surprise","love","read","tea","sleep"})
+            {
+                Bitmap still=art.Get(Art.Christmas,pose);
+                Check(!Same(idle,still,crown),"hat was left at the standing position on "+pose);
+                using(var layer=new Bitmap(still.Width,still.Height))
+                {
+                    foreach(float progress in new[]{.33f,.67f})
+                    {
+                        float flex=SantaHat.Flex(pose,progress);
+                        art.DrawWinter(layer,pose,flex);
+                        for(int x=0;x<layer.Width;x++) Check(layer.GetPixel(x,0).A<80,"top edge cut on "+pose);
+                        if(pose=="tea" || pose=="sleep" || pose=="read")
+                            Check(flex==0,"stationary pose must not wobble");
+                        // Simulate a moving crown over the same face. Fur,
+                        // fringe and everything below the eyes must stay put.
+                        Check(Same(still,layer,new Rectangle(111,93,133,111)),"brim slipped on "+pose);
+                        Check(Same(still,layer,new Rectangle(0,205,layer.Width,layer.Height-205)),
+                            "hat motion changed the outfit on "+pose);
+                        if(flex!=0) Check(!Same(still,layer,crown),"stuck crown on "+pose);
+                    }
+                }
+                Check(SantaHat.Flex(pose,0)==0 && SantaHat.Flex(pose,1)==0,"unsettled at boundary");
+            }
+        }
+
         public static void Run()
         {
             using(var art=new Art())
             {
+                HatMotion(art);
                 foreach(string pose in Art.Names)
                     Check(RedHat(art.Get(Art.Christmas,pose)),"missing hat on "+pose);
                 foreach(string pose in new[]{"love","tea","read","sleep"})

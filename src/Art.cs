@@ -22,6 +22,8 @@ namespace ShinkuPet
             return id==2 && behindGlass.TryGetValue(pose,out source) ? source : Get(id,pose);
         }
 
+        private readonly Dictionary<string,Bitmap> winter;
+
         internal Art()
         {
             sheets[0] = Read("daily", Names);
@@ -42,16 +44,10 @@ namespace ShinkuPet
                 foreach(string pose in new[]{"tea","read","sleep"})
                     sheets[id][pose]=Rest(extras[pose],uniform,id,pose);
             }
-            typing["santaHat"]=SantaHat.Create();
-            foreach(string pose in new List<string>(sheets[Christmas].Keys))
-            {
-                var body=sheets[Christmas][pose];
-                sheets[Christmas][pose]=SantaHat.Dress(body,typing["santaHat"],pose=="sleep");
-                // The game table obscures the original keyboard. Its moving
-                // arms and headset need the character without the hat on top.
-                if(pose=="type") typing["christmas"]=body;
-                else body.Dispose();
-            }
+            // Keep unadorned poses for the moving cap and the game headset.
+            // Composed stills are cached on demand, including theme exports.
+            winter=sheets[Christmas];
+            sheets[Christmas]=new Dictionary<string,Bitmap>();
         }
 
         private Bitmap Rest(Bitmap original,Bitmap uniform,int id,string pose)
@@ -100,10 +96,14 @@ namespace ShinkuPet
         }
 
         public bool HasCustom { get { return sheets[3] != null; } }
-        public Bitmap ChristmasHat { get { return typing["santaHat"]; } }
+        public void DrawWinter(Bitmap frame,string pose,float flex)
+        {
+            SantaHat.Dress(frame,winter[pose],pose,flex);
+        }
         public Bitmap TypingBody(int id)
         {
-            return typing[id==1 ? "dress":id==2 ? "casual":id==Christmas ? "christmas":"daily"];
+            if(id==Christmas) return winter["type"];
+            return typing[id==1 ? "dress":id==2 ? "casual":"daily"];
         }
         public void SetCustom(Dictionary<string, Bitmap> custom)
         {
@@ -115,6 +115,13 @@ namespace ShinkuPet
         {
             var outfit = sheets[id] ?? sheets[0];
             Bitmap bitmap;
+            if(id==Christmas)
+            {
+                if(!winter.ContainsKey(pose)) pose="peek";
+                if(!outfit.TryGetValue(pose,out bitmap))
+                    outfit[pose]=bitmap=SantaHat.Still(winter[pose],pose);
+                return bitmap;
+            }
             if (outfit.TryGetValue(pose, out bitmap)) return bitmap;
             if (id == 3)
             {
@@ -155,6 +162,7 @@ namespace ShinkuPet
         public void Dispose()
         {
             foreach (var sheet in sheets) Free(sheet);
+            Free(winter);
             Free(behindGlass);
             Free(extras);
             Free(typing);

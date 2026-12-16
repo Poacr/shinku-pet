@@ -28,7 +28,7 @@ namespace ShinkuPet
             // At 256 px the frame matches the 320-unit game coordinates.
             // Freeze the breathing clock so only mouse input can change pixels.
             using(var r=new Renderer(art,m,256))
-            for(int outfit=0;outfit<3;outfit++)
+            foreach(int outfit in new[]{0,1,2,Art.Christmas})
             foreach(bool headset in new[]{false,true})
             {
                 m.SwitchGame(game,0);

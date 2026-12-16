@@ -30,6 +30,7 @@ namespace ShinkuPet
         private readonly Bitmap[] offsets=new Bitmap[Phases];
         private int validOffsets;
         private long lastStep=-1;
+        private int lastBend;
         public bool AnimatingPose { get; private set; }
         public bool FloatingHearts { get; private set; }
 
@@ -126,12 +127,17 @@ namespace ShinkuPet
             }
         }
 
-        private Bitmap Animate(Bitmap original,int outfit,string pose,float progress)
+        private Bitmap Animate(Bitmap original,int outfit,string pose,float progress,int bend)
         {
             if(work==null || work.Size!=original.Size)
             {
                 if(work!=null) work.Dispose();
                 work=new Bitmap(original.Width,original.Height,PixelFormat.Format32bppPArgb);
+            }
+            if(outfit==Art.Christmas)
+            {
+                art.DrawWinter(work,pose,bend/32f);
+                return work;
             }
             using(var g=Graphics.FromImage(work))
             {
@@ -142,10 +148,10 @@ namespace ShinkuPet
             return work;
         }
 
-        private void Cache(string pose,int outfit,float progress,long step,int phase)
+        private void Cache(string pose,int outfit,float progress,long step,int phase,int bend)
         {
             bool same=cached==pose && cachedOutfit==outfit;
-            if(!same || step!=lastStep) validOffsets=0;
+            if(!same || step!=lastStep || bend!=lastBend) validOffsets=0;
             int bit=1<<phase;
             if((validOffsets&bit)!=0)
             {
@@ -154,7 +160,8 @@ namespace ShinkuPet
             }
             Bitmap original = art.Get(outfit,pose);
             if(!same) gaze.Pose(art.EyeSource(outfit,pose),outfit,pose);
-            if(step>=0) original=validOffsets==0 ? Animate(original,outfit,pose,progress) : work;
+            if(step>=0 || bend!=0)
+                original=validOffsets==0 ? Animate(original,outfit,pose,progress,bend) : work;
             // Beret headroom fits inside the window margin. Keep her face,
             // the cuff line and eye tracking at the standing pose's scale.
             double scale = Size/(double)(outfit==2 ? 320 : Math.Max(original.Width,original.Height));
@@ -179,6 +186,7 @@ namespace ShinkuPet
             cached=pose;
             cachedOutfit=outfit;
             lastStep=step;
+            lastBend=bend;
             validOffsets|=bit;
         }
 
@@ -189,7 +197,13 @@ namespace ShinkuPet
                 AnimatingPose=FloatingHearts=false;
                 gaze.Reset();
                 lastIdleY=int.MinValue;
-                return Panel.Draw(Frame,art,outfit,motion.Board,t,labels,headset);
+                float tap=0;
+                if(outfit==Art.Christmas && t<motion.Until && motion.ActionName=="type")
+                {
+                    double u=(t-motion.Activity)/(double)(motion.Until-motion.Activity);
+                    tap=(float)Math.Pow(Math.Sin(Math.PI*u),2)*.42f;
+                }
+                return Panel.Draw(Frame,art,outfit,motion.Board,t,labels,headset,tap);
             }
             Panel.Reset();
             float progress;
@@ -208,7 +222,8 @@ namespace ShinkuPet
             AnimatingPose=end>0 && progress<end;
             const int steps=240;
             long step=end==0 ? -1 : AnimatingPose ? (int)(progress*steps) : steps;
-            bool same=cached==pose && cachedOutfit==outfit && lastStep==step;
+            int bend=outfit==Art.Christmas && active ? (int)Math.Round(SantaHat.Flex(pose,p)*32) : 0;
+            bool same=cached==pose && cachedOutfit==outfit && lastStep==step && lastBend==bend;
             float arc = (float)Math.Sin(Math.PI*p);
             if (active)
             {
@@ -229,7 +244,7 @@ namespace ShinkuPet
             int baselineQ=!active && !motion.Dragging && outfit!=3
                 ? (int)Math.Round(baseline*Phases) : (int)Math.Round(baseline)*Phases;
             int phaseY=baselineQ%Phases;
-            Cache(pose,outfit,step==steps ? end : progress,step,phaseY);
+            Cache(pose,outfit,step==steps ? end : progress,step,phaseY,bend);
             int x=(int)Math.Round((Frame.Width-sprite.Width)*.5+shift);
             int y=baselineQ/Phases-sprite.Height;
             bool look=gaze.Aim(pointer,x,y,sprite.Width,t);
@@ -276,7 +291,10 @@ namespace ShinkuPet
                     }
                     if(fade>.01f)
                     {
-                        Heart(g,center+s*.38f,baseY+s*(.19f-.25f*a),s*(.06f-.022f*a)*fade);
+                        // Leave the moving pom clear while the heart rises.
+                        float right=outfit==Art.Christmas ? .425f : .38f;
+                        float height=outfit==Art.Christmas ? .13f : .19f;
+                        Heart(g,center+s*right,baseY+s*(height-.25f*a),s*(.06f-.022f*a)*fade);
                         Heart(g,center-s*.35f,baseY+s*(.045f+.12f*b),s*(.032f+.028f*b)*fade);
                     }
                 }
