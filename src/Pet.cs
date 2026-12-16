@@ -135,7 +135,7 @@ namespace ShinkuPet
             motion.Prune(t);
             if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
             Draw();
-            int rate=(motion.Board.Animating || render.Panel.Moving || render.EyesMoving || t<motion.Until || motion.TouchStart>=0) ? 16 :
+            int rate=(motion.Board.Animating || render.Panel.Moving || render.EyesMoving || render.Returning || t<motion.Until || motion.TouchStart>=0) ? 16 :
                 motion.Bubbles.Count!=0 ? 24 : render.AnimatingPose ? 40 : 95;
             if(timer.Interval!=rate) timer.Interval=rate;
         }

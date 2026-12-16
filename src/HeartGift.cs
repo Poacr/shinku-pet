@@ -134,13 +134,23 @@ namespace ShinkuPet
             }
             g.Restore(state);
             state=g.Save();
-            g.TranslateTransform(171,152);
-            g.RotateTransform(-15);
-            using(var pen=new Pen(Ink,2.3f))
+            // Keep the rims clear of the raised lashes and the open smile.
+            g.TranslateTransform(173.5f,149);
+            g.RotateTransform(-17.5f);
+            using(var pen=new Pen(Ink,2.3f){StartCap=LineCap.Round,EndCap=LineCap.Round})
+            using(var lens=Curve(14,0, 14,-15,26,-21,44,-21, 62,-21,75,-15,75,-2,
+                75,12,64,19,45,19, 24,19,14,13,14,0))
             {
-                g.DrawBezier(pen,-72,-1,-71,31,-15,31,-13,1);
-                g.DrawBezier(pen,13,1,15,31,71,31,72,-1);
-                g.DrawBezier(pen,-13,5,-8,2,8,2,13,5);
+                lens.CloseFigure();
+                g.DrawBezier(pen,-14,4,-9,1,9,1,14,4);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var eye=g.Save();
+                    g.ScaleTransform(side,1);
+                    g.DrawPath(pen,lens);
+                    g.DrawLine(pen,75,-4,80,-8);
+                    g.Restore(eye);
+                }
             }
             g.Restore(state);
         }
@@ -170,6 +180,42 @@ namespace ShinkuPet
                 brush.TranslateTransform(-pad/2,-pad);
                 g.TranslateTransform(0,-6f*lift);
                 g.FillPath(brush,gift);
+            }
+            g.Restore(state);
+        }
+
+        // Once the hands close, only the heart leaves them. Do not carry
+        // the old fingers along on top of the new sleeves.
+        internal static void Release(Graphics g,float f)
+        {
+            if(f>=1) return;
+            var state=g.Save();
+            g.TranslateTransform(135-18*f,266-44*f);
+            g.RotateTransform(14*f);
+            g.ScaleTransform(1-f,1-f);
+            g.TranslateTransform(-135,-266);
+            using(var heart=Curve(147,245, 127,196,55,228,91,284, 104,309,137,316,169,299,
+                213,268,178,230,147,245))
+            using(var fill=new LinearGradientBrush(new Point(137,220),new Point(137,304),
+                Color.FromArgb(254,98,109),Color.FromArgb(236,59,80)))
+            using(var rim=new Pen(Ink,2.8f){LineJoin=LineJoin.Round})
+            {
+                g.FillPath(fill,heart);
+                using(var shadow=new SolidBrush(Color.FromArgb(193,38,62)))
+                using(var shade=Curve(83,265, 113,308,164,292,189,260, 186,306,107,337,83,265))
+                {
+                    g.SetClip(heart);
+                    g.FillPath(shadow,shade);
+                    g.ResetClip();
+                }
+                g.DrawPath(rim,heart);
+                using(var glint=new SolidBrush(Color.FromArgb(255,192,191)))
+                {
+                    g.TranslateTransform(109,236);
+                    g.RotateTransform(-30);
+                    g.FillEllipse(glint,-11,-7,22,14);
+                    g.FillEllipse(glint,-16,6,8,8);
+                }
             }
             g.Restore(state);
         }
