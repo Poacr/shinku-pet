@@ -20,7 +20,9 @@ namespace ShinkuPet
             try
             {
                 g.SmoothingMode=SmoothingMode.AntiAlias;
-                if(pose=="study")
+                if(pose=="read")
+                    TurnPage(g,Ease(progress,.27f,.63f));
+                else if(pose=="study")
                 {
                     float push=Ease(progress,.12f,.30f)-Ease(progress,.48f,.84f);
                     if(push>0)
@@ -125,6 +127,39 @@ namespace ShinkuPet
                 float x=177+32*sweep;
                 g.DrawLine(bright,x,149,x-24,204);
                 g.DrawLine(thin,x+7,149,x-17,204);
+            }
+        }
+
+        // Only the part of the turning leaf above the two stacks is visible.
+        private static void TurnPage(Graphics g,float t)
+        {
+            if(t<=0 || t>=1) return;
+            float curve=(float)Math.Sin(Math.PI*t);
+            float x=168-76*(float)Math.Cos(Math.PI*t)+7*curve;
+            float y=197-29*curve;
+            using(var leaf=new GraphicsPath())
+            {
+                leaf.AddBezier(168,218,168+(x-168)*.26f-17*curve,201-8*curve,
+                               x+(168-x)*.35f-16*curve,y-3,x,y);
+                leaf.AddBezier(x,y,x+4*curve,y+14,x+3*curve,211,x,225);
+                leaf.AddLine(x,225,168,225);
+                leaf.CloseFigure();
+                using(var exposed=new GraphicsPath())
+                {
+                    exposed.AddBezier(91,197,119,196,155,204,168,218);
+                    exposed.AddBezier(168,218,183,202,218,195,245,196);
+                    exposed.AddLine(245,196,253,147);
+                    exposed.AddLine(253,147,82,147);
+                    exposed.CloseFigure();
+                    g.SetClip(exposed,CombineMode.Intersect);
+                }
+                using(var paper=new LinearGradientBrush(new PointF(168,y-5),new PointF(168,219),
+                                                        Color.White,Color.FromArgb(201,180,200)))
+                using(var edge=new Pen(Color.FromArgb(58,23,31),1.8f){LineJoin=LineJoin.Round})
+                {
+                    g.FillPath(paper,leaf);
+                    g.DrawPath(edge,leaf);
+                }
             }
         }
     }

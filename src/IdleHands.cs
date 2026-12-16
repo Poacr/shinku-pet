@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
 
 namespace ShinkuPet
 {
@@ -28,6 +27,11 @@ namespace ShinkuPet
             using(var brush=new SolidBrush(Rgb(color))) g.FillPath(brush,path);
         }
 
+        private static void Patch(Graphics g,int color,float x,float y,float w,float h)
+        {
+            using(var brush=new SolidBrush(Rgb(color))) g.FillRectangle(brush,x,y,w,h);
+        }
+
         private static void Line(Graphics g,int color,float width,GraphicsPath path)
         {
             using(path)
@@ -46,17 +50,6 @@ namespace ShinkuPet
             return Ease(1-Math.Abs(t-center)/duration);
         }
 
-        // Each 3.3 s hold only needs one second of arm movement.
-        private static float CupLift(float p,bool lowering)
-        {
-            return Ease(1-(lowering?p:1-p)*3.3f);
-        }
-
-        internal static bool CupMoving(string pose,float p,bool lowering)
-        {
-            return pose=="sip" || CupLift(p,lowering)>0;
-        }
-
         public static void Draw(Graphics g,Bitmap source,string pose,float progress,bool lowering)
         {
             var state=g.Save();
@@ -67,14 +60,8 @@ namespace ShinkuPet
             {
                 if(pose=="think") Think(g,ink,progress);
                 if(pose=="pencil") Pencil(g,ink,progress);
-                if(pose=="tea" || pose=="sip")
-                {
-                    bool sip=pose=="sip";
-                    float arm=sip?1:CupLift(progress,lowering);
-                    float tip=sip?Pulse(progress,.49f,.34f):0;
-                    float rise=arm*49+(sip?Ease(Math.Min(progress,1-progress)/.23f)*8:0)+3*tip;
-                    Tea(g,source,ink,rise,tip);
-                }
+                if(pose=="tea") Tea(g,ink,lowering ? 1-progress : progress);
+                if(pose=="sip") Sip(g,ink,progress);
             }
             g.Restore(state);
         }
@@ -127,14 +114,13 @@ namespace ShinkuPet
                 g.FillPath(ink,hand);
         }
 
-        private static void Tea(Graphics g,Bitmap source,Brush ink,float rise,float tip)
+        private static void Tea(Graphics g,Brush ink,float p)
         {
-            if(rise<=0) return;
-            float lift=rise/60;
-            float dy=-rise;
+            float lift=Ease((p-.35f)/.65f);
+            float dy=-36*lift;
+            if(lift<=0) return;
             // Only the two moving arm openings expose the hidden ribbon ends.
-            using(var vest=new LinearGradientBrush(new Point(142,265),new Point(142,297),Rgb(0x4b48ad),Rgb(0x37257e)))
-                g.FillRectangle(vest,133,265,64,32);
+            Patch(g,0x453585,133,265,64,32);
             Line(g,0xf4ebfb,2.5f,Curve(165,272, 165,286,165,294,165,300));
             for(int side=-1;side<=1;side+=2)
             {
@@ -159,38 +145,53 @@ namespace ShinkuPet
                 Line(g,0x653049,2,Curve(43,302, 48,287+dy,43,271+dy,37,270+dy,
                     48,267+dy,63,278,66,299));
                 Line(g,0xd1b6d8,2,Curve(60,302, 59,293,54,281+dy,43,274+dy));
-                // Follow the outer wrist edge as the cup tilts and exposes the cuff.
-                float y=289+dy+2*lift-side*3*tip;
-                float x=42+5*lift;
-                Fill(g,0xffc6b9,Curve(40,y-4, x,y-8,x+2,y-5,x,y, x-2,y+4,42,y+5,42,y+12,
-                    40,y+11,40,y+4,40,y-4));
-                Line(g,Ink,1.9f,Curve(x,y-4, x,y+1,43,y+3,43,y+9));
                 g.Restore(restored);
             }
-            // Ease the seam where each sleeve opens as her wrists start lifting.
-            if(rise<3)
-            {
-                var alpha=new ColorMatrix { Matrix33=1-Ease(rise/3) };
-                using(var attr=new ImageAttributes())
-                {
-                    attr.SetColorMatrix(alpha);
-                    g.DrawImage(source,new Rectangle(96,253,138,54),96,253,138,54,GraphicsUnit.Pixel,attr);
-                }
-            }
             g.TranslateTransform(165,282+dy);
-            g.RotateTransform(-4*tip);
-            g.ScaleTransform(1+.12f*lift,1+.15f*lift);
+            g.ScaleTransform(1+.10f*lift,1+.14f*lift);
             g.TranslateTransform(-165,-282);
             using(var cup=Curve(122,296, 118,290,119,267,136,268, 138,268,141,269,143,270,
                 151,262,177,261,186,270, 201,262,213,277,208,296, 191,292,187,293,185,286,
                 182,286,181,287,175,290, 188,301,146,303,155,290, 151,290,146,285,144,286,
                 141,292,125,296,122,296))
                 g.FillPath(ink,cup);
-            if(lift>.25f)
+        }
+
+        private static void Sip(Graphics g,Brush ink,float p)
+        {
+            float sip=Pulse(p,.5f,.3f);
+            float lift=Ease(Math.Min(p,1-p)/.28f);
+            float dy=9*(1-lift)-4*sip;
+            // The cup tilts with the hands inside the open cuffs.
+            Fill(g,Pink,Curve(115,235, 117,224,143,212,151,232, 198,220,207,214,218,236,
+                205,246,125,248,115,235));
+            using(var cheek=new LinearGradientBrush(new Point(157,200),new Point(157,226),Rgb(0xfbe4da),Rgb(0xffede7)))
             {
-                Line(g,Ink,1.8f,Curve(209,285, 209,291,208,293,203,295));
-                Line(g,Ink,1.8f,Curve(121,285, 121,291,122,293,127,295));
+                g.FillRectangle(cheek,132,204,66,21);
+                using(var jaw=Curve(111,222, 138,232,174,235,208,215, 207,211,191,206,180,208))
+                    g.FillPath(cheek,jaw);
             }
+            Line(g,Ink,2.8f,Curve(111,222, 138,232,174,235,208,215));
+            Line(g,0x975149,1.3f,Curve(160,204, 163,209,169,207,172,201));
+            Patch(g,0xbf203d,148,240,37,19);
+            Fill(g,0x891534,Curve(155,245, 164,249,170,248,179,246, 176,262,159,260,155,245));
+            Line(g,0x881230,1.4f,Curve(152,256, 158,262,175,264,182,256));
+            // Leave a narrow skin strip between each hand and its anchored sleeve.
+            Fill(g,0xffc6b9,Curve(189,244, 194,238,210,242,211,250,
+                207,256,205,259,202,263, 197,260,196,256,189,252));
+            Fill(g,0xffc6b9,Curve(118,247, 126,240,136,242,141,244,
+                140,254,135,257,129,263, 126,257,122,251,118,247));
+            using(var opening=Curve(113,192, 111,215,116,243,129,260, 143,277,191,277,206,260,
+                216,247,220,218,220,192))
+                g.SetClip(opening,CombineMode.Intersect);
+            g.TranslateTransform(166,236+dy);
+            g.RotateTransform(-3*sip);
+            g.TranslateTransform(-166,-236);
+            using(var cup=Curve(133,214, 145,203,186,201,198,211, 198,216,197,220,197,224,
+                207,221,218,229,217,241, 218,252,209,258,204,263, 192,263,190,255,189,251,
+                186,256,175,258,167,258, 156,260,149,256,142,251, 136,263,126,264,122,254,
+                109,238,121,218,135,222, 134,220,133,216,133,214))
+                g.FillPath(ink,cup);
         }
     }
 }

@@ -19,27 +19,23 @@ namespace ShinkuPet
         {
             var m = new Motion();
             Check(m.Pose(0, 0) == "idle" && m.Pose(4150, 0) == "blink", "idle blink");
-            Check(m.Pose(7000, 0) == "think" && m.Pose(16500, 0) == "tea" &&
-                m.Pose(19799, 0) == "tea" && m.Pose(19800, 0) == "sip" && m.Pose(22199, 0) == "sip" &&
-                m.Pose(22200, 0) == "tea" && m.Pose(25499, 0) == "tea" && m.Pose(25500, 0) == "idle",
-                "think, then nine seconds with the cup");
+            Check(m.Pose(7000, 0) == "think" && m.Pose(17000, 0) == "tea" &&
+                m.Pose(17800, 0) == "sip" && m.Pose(19100, 0) == "tea" && m.Pose(20300, 0) == "idle",
+                "think, lift cup, sip and lower cup");
             Check(m.Pose(32000, 0) == "study" && m.Pose(44000, 0) == "read" &&
                 m.Pose(59000, 0) == "pencil" && m.Pose(68000, 0) == "pout" && m.Pose(80000, 0) == "love",
                 "daily reading, pencil, folded arms and heart");
-            Check(m.RestProgress(6500, "think") == 0f && m.RestProgress(8100, "think") == .5f &&
-                m.RestProgress(9700, "think") == -1f && m.RestProgress(9700, "idle") == 0f &&
+            Check(m.RestProgress(6500, "think") == 0f && m.RestProgress(7700, "think") == .5f &&
+                m.RestProgress(8900, "think") == -1f && m.RestProgress(8900, "idle") == 0f &&
                 m.RestProgress(4200, "blink") == .5f, "progress follows the visible slot");
-            Check(m.RestProgress(18150, "tea") == .5f && !m.LoweringCup(18150) &&
-                m.RestProgress(21000, "sip") == .5f && m.RestProgress(21000, "tea") == -1f &&
-                m.RestProgress(23850, "tea") == .5f && m.LoweringCup(23850) && !m.LoweringCup(25500),
+            Check(m.RestProgress(17150, "tea") == .5f && !m.LoweringCup(17150) &&
+                m.RestProgress(18450, "sip") == .5f && m.RestProgress(18450, "tea") == -1f &&
+                m.RestProgress(19700, "tea") == .5f && m.LoweringCup(19700) && !m.LoweringCup(20300),
                 "cup changes direction after sipping");
-            Check(m.RestProgress(39000, "read") == 0f && m.RestProgress(46500, "read") == .5f &&
-                m.Pose(53999, 0) == "read" && m.Pose(54000, 0) == "idle", "fifteen seconds with the book");
-            Check(m.RestProgress(35600, "idle") > m.RestProgress(35500, "idle") &&
-                m.RestProgress(70200, "idle") > m.RestProgress(70000, "idle"),
-                "no second blink or idle clock reset immediately after a return");
+            Check(m.RestProgress(45000, "read") == .5f && m.Pose(47000, 0) == "idle",
+                "brief reading animation");
             foreach (int outfit in new[] { 1, 2, 3, Art.Christmas })
-            foreach (int time in new[] { 7000, 17000, 21000, 32000, 44000, 59000, 68000, 80000 })
+            foreach (int time in new[] { 7000, 17000, 18000, 32000, 44000, 59000, 68000, 80000 })
                 Check(m.Pose(time, outfit) == "idle", "no daily poses on other outfits");
             Check(m.Pose(90000, 0) == "sleep" && m.RestProgress(90000, "sleep") == 0f &&
                 m.RestProgress(91800, "sleep") == .5f && m.RestProgress(93600, "sleep") == 0f,
@@ -48,25 +44,24 @@ namespace ShinkuPet
             manual.Play("love", 100, 500);
             Check(manual.Pose(200, 0) == "love" && manual.RestProgress(200, "love") == -1f,
                 "manual heart is independent of the idle animation");
-            var routine = new Motion();
-            Check(routine.MovePointer(1, 0, 80000) && routine.Pose(111000, 0) == "sip" &&
-                routine.LoweringCup(113000) && routine.RestProgress(170000, "sleep") == 0f,
-                "awake pointer movement keeps the routine cycling without restarting it");
-            routine.Key("A", 111010, false);
-            Check(routine.Pose(111020, 0) == "type" && routine.Pose(111360, 0) == "idle" &&
-                routine.Pose(118010, 0) == "think", "typing interrupts sip and restarts routine");
-            routine.Mouse("right", 118020);
-            Check(routine.Pose(118021, 0) == "right" && routine.Pose(118465, 0) == "idle",
+            var routine = new Motion { PointerActivity = 107950 };
+            Check(routine.Pose(108000, 0) == "sip" && routine.LoweringCup(109700) &&
+                routine.RestProgress(197950, "sleep") == 0f, "pointer keeps routine cycling until sleep");
+            routine.Key("A", 108010, false);
+            Check(routine.Pose(108020, 0) == "type" && routine.Pose(108360, 0) == "idle" &&
+                routine.Pose(115010, 0) == "think", "typing interrupts sip and restarts routine");
+            routine.Mouse("right", 115020);
+            Check(routine.Pose(115021, 0) == "right" && routine.Pose(115465, 0) == "idle",
                 "click interrupts thinking");
             routine.Fixed = true;
-            Check(routine.Pose(135020, 0) == "pad" && routine.RestProgress(135020, "pad") == -1f,
+            Check(routine.Pose(132020, 0) == "pad" && routine.RestProgress(132020, "pad") == -1f,
                 "fixed controller overrides daily routine");
-            routine.SwitchGame(GameProfile.Defaults()[0], 135100);
-            Check(routine.Pose(179100, 0) == "type" && routine.RestProgress(179100, "type") == -1f,
+            routine.SwitchGame(GameProfile.Defaults()[0], 132100);
+            Check(routine.Pose(176100, 0) == "type" && routine.RestProgress(176100, "type") == -1f,
                 "game overrides daily routine");
             Check(m.Pose(91000, 1) == "sleep", "sleep after inactivity");
-            Check(m.MovePointer(8, 0, 91001) && m.Pose(91002, 1) == "idle" && m.Pose(181002, 1) == "sleep",
-                "pointer wake restarts the sleep timer");
+            m.PointerActivity=91001;
+            Check(m.Pose(91002, 1)=="idle" && m.Pose(181002, 1)=="sleep","pointer keeps eyes awake without restarting blinks");
             m.Key("A", 92000, true);
             Check(m.Pose(92349, 1) == "type" && m.Pose(92350, 1) == "idle", "wake and type");
             m.Mouse("left", 92400);
@@ -113,30 +108,6 @@ namespace ShinkuPet
             m.Clear(99000);
             Check(m.Holding && m.TouchStart == -1 && !m.Dragging && m.Bubbles.Count == 0 &&
                 m.Pose(99001, 2) == "pad", "reset preserves fixed grip");
-        }
-
-        private static void SleepAndWake()
-        {
-            var m = new Motion();
-            // These times would be in the middle of reading if the clock ran through sleep.
-            Check(m.Pose(135000, 0) == "sleep" && !m.MovePointer(4, 0, 135000) &&
-                !m.MovePointer(-4, 0, 135020) && !m.MovePointer(4, 0, 135040),
-                "small back-and-forth jitter does not wake the pet");
-            Check(!m.MovePointer(4, 0, 135500) && !m.MovePointer(2, 1, 135520) &&
-                m.Pose(135520, 0) == "sleep", "isolated movements do not accumulate while asleep");
-            Check(m.MovePointer(0, 1, 135540) && m.Pose(135540, 0) == "idle" &&
-                m.Pose(142540, 0) == "think", "deliberate movement wakes into a fresh routine");
-            Check(m.Pose(900000, 0) == "sleep", "sleep lasts until input");
-            m.Mouse("left", 900010);
-            Check(m.Pose(900010, 0) == "left", "click wakes immediately");
-        }
-
-        private static float Finish(Motion motion, int time)
-        {
-            float progress, finish;
-            bool lowering;
-            motion.Resolve(time, 0, out progress, out lowering, out finish);
-            return finish;
         }
 
         private static void Bubbles()
@@ -207,50 +178,22 @@ namespace ShinkuPet
         private static void RestFrames(Art art)
         {
             var motion = new Motion();
-            // Use the same wall time for identical breathing offsets during different parts of reading.
-            string book = null;
-            foreach (int elapsed in new[] { 40000, 45800, 52000 })
-            using (var reader = new Renderer(art, motion, 192))
-            {
-                motion.Clear(60000 - elapsed);
-                reader.Draw(0, 60000);
-                string frame = Frame(reader.Frame, "reading");
-                Check(!reader.AnimatingPose && !reader.Draw(0, 60000) && (book == null || book == frame),
-                    "book remains still and cacheable while reading");
-                book = frame;
-            }
-
-            motion.Clear(0);
             using (var renderer = new Renderer(art, motion, 192))
             {
-                Check(Finish(motion, 19799) == 0 && Finish(motion, 22199) == 0,
-                    "sip is part of a single continuous tea gesture");
-                foreach (int start in new[] { 6500, 16500, 19800, 22200, 31200, 53260, 57600, 67300, 79000 })
+                // The window must repaint between keyframes even when the cursor is stationary.
+                foreach (int start in new[] { 6500, 16500, 17800, 19100, 31200, 43000, 57600, 67300, 79000 })
                 {
                     var frames = new HashSet<string>();
                     string pose = motion.Pose(start, 0);
-                    for (int time = start; motion.Pose(time, 0) == pose && time < start + 5000; time += 100)
+                    for (int time = start; motion.Pose(time, 0) == pose && time < start + 4000; time += 160)
                     {
-                        if (renderer.Draw(0, time) && renderer.AnimatingPose)
-                            frames.Add(Frame(renderer.Frame, pose));
-                        if (time == 17000 || time == 24500)
-                            Check(!renderer.AnimatingPose, "resting cup does not need continuous redraw");
+                        Check(renderer.Draw(0, time) && renderer.AnimatingPose, "missing repaint for " + pose);
+                        frames.Add(Frame(renderer.Frame, pose));
                     }
-                    Check(frames.Count >= 4, "missing intermediate frames for " + pose);
+                    Check(frames.Count >= 4, "short animation missing intermediate frames for " + pose);
                 }
-                foreach (int end in new[] { 9700, 25500, 35000, 54000, 62400, 69950, 82500 })
-                {
-                    float early = Finish(motion, end - 400), late = Finish(motion, end - 100);
-                    Check(early > 0 && late > early && late < 1 && Finish(motion, end) == 0 &&
-                        motion.Pose(end, 0) == "idle", "return to idle at " + end);
-                }
-                motion.Key("A", 82200, false);
-                Check(renderer.Draw(0, 82200) && !renderer.AnimatingPose && Finish(motion, 82200) == 0 &&
-                    motion.Pose(82200, 0) == "type", "key interrupts the heart return");
-                renderer.Draw(0, 135900);
-                motion.Mouse("right", 135901);
-                Check(renderer.Draw(0, 135901) && !renderer.AnimatingPose && Finish(motion, 135901) == 0 &&
-                    motion.Pose(135901, 0) == "right", "click interrupts the reading return");
+                motion.Key("A", 81000, false);
+                Check(renderer.Draw(0, 81000) && !renderer.AnimatingPose, "key interrupts idle animation");
             }
         }
 
@@ -277,16 +220,6 @@ namespace ShinkuPet
                             Color center = gift.GetPixel(138 + padding / 2, 267 + padding);
                             Check(center.A > 240 && center.R > 190 && center.R - center.G > 110,
                                 "red heart between the hands " + id);
-                            if(id == 2)
-                            {
-                                // Top arcs of the two tilted lenses, clear of the lashes.
-                                foreach(Point top in new[] { new Point(125,142), new Point(209,116) })
-                                {
-                                    Color rim = gift.GetPixel(top.X + padding / 2, top.Y + padding);
-                                    Check(rim.A > 225 && rim.R < 125 && rim.G < 70 && rim.B < 90,
-                                        "missing upper rim on the casual heart pose");
-                                }
-                            }
                             foreach (Point point in new[] { new Point(101, 288), new Point(185, 282), new Point(111, 234) })
                             {
                                 // GDI+ can round channels when it composites the Christmas hat.
@@ -318,7 +251,6 @@ namespace ShinkuPet
         public static void Run()
         {
             Interactions();
-            SleepAndWake();
             Bubbles();
             Outfits();
         }

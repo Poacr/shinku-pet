@@ -26,7 +26,6 @@ namespace ShinkuPet
         private Bitmap sprite, work;
         private long lastStep=-1;
         public bool AnimatingPose { get; private set; }
-        public bool Returning { get; private set; }
 
         public Renderer(Art art, Motion motion, int size)
         {
@@ -121,37 +120,32 @@ namespace ShinkuPet
             }
         }
 
-        private Bitmap Animate(Bitmap original,int outfit,string pose,float progress,bool lowering,float finish)
+        private Bitmap Animate(Bitmap original,int outfit,string pose,float progress,bool lowering)
         {
-            Bitmap basis=finish>=RestReturn.Close ? art.Get(outfit,"blink") :
-                pose=="sip" ? art.Get(0,"tea") : original;
-            if(work==null || work.Size!=basis.Size)
+            if(work==null || work.Size!=original.Size)
             {
                 if(work!=null) work.Dispose();
-                work=new Bitmap(basis.Width,basis.Height,PixelFormat.Format32bppPArgb);
+                work=new Bitmap(original.Width,original.Height,PixelFormat.Format32bppPArgb);
             }
             using(var g=Graphics.FromImage(work))
             {
                 g.Clear(Color.Transparent);
-                g.DrawImage(basis,0,0,basis.Width,basis.Height);
-                if(finish>=RestReturn.Close)
-                    RestReturn.Draw(g,art,original,outfit,pose,finish);
-                else if(pose=="love") HeartGift.Lift(g,original,outfit,progress);
-                else if(pose=="study" || pose=="pout")
+                g.DrawImage(original,0,0,original.Width,original.Height);
+                if(pose=="love") HeartGift.Lift(g,original,outfit,progress);
+                else if(pose=="study" || pose=="read" || pose=="pout")
                     ReadingActions.Draw(g,original,pose,progress);
-                else if(pose!="read")
-                    IdleHands.Draw(g,basis,pose,progress,lowering);
+                else IdleHands.Draw(g,original,pose,progress,lowering);
             }
             return work;
         }
 
-        private void Cache(string pose,int outfit,float progress,bool lowering,float finish,long step)
+        private void Cache(string pose,int outfit,float progress,bool lowering,long step)
         {
             bool same=cached==pose && cachedOutfit==outfit;
             if (same && step==lastStep) return;
             Bitmap original = art.Get(outfit,pose);
             if(!same) gaze.Pose(original,outfit,pose);
-            if(step>=0) original=Animate(original,outfit,pose,progress,lowering,finish);
+            if(step>=0) original=Animate(original,outfit,pose,progress,lowering);
             double scale = Size/(double)Math.Max(original.Width,original.Height);
             int w = Math.Max(1,(int)Math.Round(original.Width*scale));
             int h = Math.Max(1,(int)Math.Round(original.Height*scale));
@@ -179,15 +173,14 @@ namespace ShinkuPet
             if(motion.Board.Active)
             {
                 AnimatingPose=false;
-                Returning=false;
                 gaze.Reset();
                 lastIdleY=int.MinValue;
                 return Panel.Draw(Frame,art,outfit,motion.Board,t,labels,headset);
             }
             Panel.Reset();
-            float progress,finish;
+            float progress;
             bool lowering;
-            string pose=motion.Resolve(t,outfit,out progress,out lowering,out finish);
+            string pose=motion.Resolve(t,outfit,out progress,out lowering);
             if(pose=="mail") outfit=0;
             bool active = t<motion.Until && pose==motion.ActionName;
             string key = active ? motion.Direction : "";
@@ -195,28 +188,13 @@ namespace ShinkuPet
             float lift = (float)(.008*s*(1-Math.Cos(t*.0022)));
             float shift=0, tilt=0;
             float p = active ? (float)(t-motion.Activity)/Math.Max(1,motion.Until-motion.Activity) : 0;
-            if(active && pose=="love")
-            {
-                progress=p;
-                if(outfit!=3) finish=Math.Max(0,(p-.64f)/.36f);
-            }
-            // The hands follow slightly behind the head. Reopen the eyes only
-            // after the sleeves have settled, with gaze bound to the new pose.
-            if(finish>0)
-            {
-                RestReturn.Settle(pose,finish,s,ref lift,ref tilt);
-                if(finish>=RestReturn.Open) pose="idle";
-            }
-            bool moving=progress>=0 && (pose=="love" && outfit!=3 ||
-                outfit==0 && (pose=="think" || pose=="pencil" || pose=="study" ||
-                pose=="pout" || (pose=="tea" || pose=="sip") && IdleHands.CupMoving(pose,progress,lowering)));
-            Returning=finish>0;
-            AnimatingPose=moving || Returning;
+            if(active && pose=="love") progress=p;
+            AnimatingPose=progress>=0 && (pose=="love" && outfit!=3 ||
+                outfit==0 && pose!="idle" && pose!="blink" && pose!="sleep");
             // Reuse the same artwork between gesture frames, even during rapid input.
-            long step=finish>=RestReturn.Close && finish<RestReturn.Open ? t/20 :
-                moving ? t/40 : -1;
+            long step=AnimatingPose ? t/40 : -1;
             bool same=cached==pose && cachedOutfit==outfit && lastStep==step;
-            Cache(pose,outfit,progress,lowering,finish,step);
+            Cache(pose,outfit,progress,lowering,step);
             if(progress>=0 && outfit==0 && pose=="sleep")
                 lift=.007f*s*(1-(float)Math.Cos(progress*Math.PI*2));
             if(progress>=0 && pose=="love" && outfit!=3)
@@ -239,8 +217,8 @@ namespace ShinkuPet
             if (motion.Dragging) tilt = (float)(Math.Sin(t*.012)*4);
             int x=(int)Math.Round((Frame.Width-sprite.Width)*.5+shift);
             int y=(int)Math.Round(Frame.Height-sprite.Height-lift-.026*s);
-            bool look=gaze.Aim(finish>=RestReturn.Close && finish<RestReturn.Open ? null : pointer,x,y,Size,t);
-            bool quiet=finish==0 && !active && !motion.Dragging && motion.TouchStart<0 && pose!="love";
+            bool look=gaze.Aim(pointer,x,y,Size,t);
+            bool quiet=!active && !motion.Dragging && motion.TouchStart<0 && pose!="love";
             if(quiet && same && lastIdleY==y && !look) return false;
             lastIdleY=quiet ? y : int.MinValue;
             using(Graphics g=Graphics.FromImage(Frame))
@@ -257,7 +235,7 @@ namespace ShinkuPet
                 {
                     g.TranslateTransform(x+sprite.Width/2f,y+sprite.Height/2f);
                     g.RotateTransform(tilt);
-                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    g.InterpolationMode=InterpolationMode.HighQualityBilinear;
                     g.DrawImage(sprite,-sprite.Width/2,-sprite.Height/2,sprite.Width,sprite.Height);
                     g.TranslateTransform(-sprite.Width/2,-sprite.Height/2);
                 }
@@ -271,13 +249,8 @@ namespace ShinkuPet
                 if (motion.TouchStart>=0 && t-motion.TouchStart>230 && !motion.Dragging || pose=="love")
                 {
                     float phase=(float)(t%950)/950;
-                    float pulse=RestReturn.Ease(Math.Min(phase,1-phase)/.16f);
-                    float scale=s*pulse*(1-RestReturn.Ease(finish/RestReturn.Close));
-                    if(scale>1)
-                    {
-                        Heart(g,center+s*.38f,baseY+s*(.19f-.26f*phase),scale*(.06f-.022f*phase));
-                        Heart(g,center-s*.35f,baseY+s*(.045f+.12f*phase),scale*(.032f+.028f*phase));
-                    }
+                    Heart(g,center+s*.38f,baseY+s*(.19f-.26f*phase),s*(.06f-.022f*phase));
+                    Heart(g,center-s*.35f,baseY+s*(.045f+.12f*phase),s*(.032f+.028f*phase));
                 }
                 if (active && (pose=="wink"||pose=="peek"||pose=="jump"||pose=="left"||pose=="focus"))
                     Spark(g,center+(pose=="focus"?.45f:-.44f)*s,baseY+s*(.65f-.13f*p),s*(.032f+.04f*arc),Color.FromArgb(255,86,117));

@@ -20,8 +20,6 @@ namespace ShinkuPet
         public bool Holding { get { return !Board.Active && (Fixed || UsingPad); } }
         public long Activity;
         public long PointerActivity;
-        private int sleepDx, sleepDy;
-        private long lastSleepMove = -1;
         public string ActionName = "";
         public string Direction = "";
         public long Until;
@@ -34,7 +32,6 @@ namespace ShinkuPet
 
         public void Clear(long t)
         {
-            lastSleepMove=-1;
             Board.Set(null);
             Bubbles.Clear();
             ActionName = Direction = "";
@@ -137,49 +134,31 @@ namespace ShinkuPet
         private const int RestCycle = 90000;
         private const int BlinkCycle = 13200;
 
-        // A resting mouse can report a pixel of motion. Wake on a deliberate
-        // move, then start from the standing pose even after hours asleep.
-        public bool MovePointer(int dx,int dy,long t)
-        {
-            if(t-Math.Max(Activity,PointerActivity)>=RestCycle)
-            {
-                if(lastSleepMove<0 || t-lastSleepMove>250) sleepDx=sleepDy=0;
-                lastSleepMove=t;
-                sleepDx+=dx;
-                sleepDy+=dy;
-                if(Math.Abs((long)sleepDx)+Math.Abs((long)sleepDy)<8) return false;
-                Activity=t;
-            }
-            PointerActivity=t;
-            return true;
-        }
-
         private struct RestSlot
         {
             public readonly string Name;
-            public readonly int Start, End, ReturnMs;
+            public readonly int Start, End;
             public readonly bool Lowering;
 
-            public RestSlot(string name, int start, int end, int returnMs, bool lowering = false)
+            public RestSlot(string name, int start, int end, bool lowering = false)
             {
                 Name = name;
                 Start = start;
                 End = end;
-                ReturnMs = returnMs;
                 Lowering = lowering;
             }
         }
 
         private static readonly RestSlot[] DailyRoutine = {
-            new RestSlot("think", 6500, 9700, 580),
-            new RestSlot("tea", 16500, 19800, 0),
-            new RestSlot("sip", 19800, 22200, 0),
-            new RestSlot("tea", 22200, 25500, 550, true),
-            new RestSlot("study", 31200, 35000, 650),
-            new RestSlot("read", 39000, 54000, 740),
-            new RestSlot("pencil", 57600, 62400, 640),
-            new RestSlot("pout", 67300, 69950, 510),
-            new RestSlot("love", 79000, 82500, 620)
+            new RestSlot("think", 6500, 8900),
+            new RestSlot("tea", 16500, 17800),
+            new RestSlot("sip", 17800, 19100),
+            new RestSlot("tea", 19100, 20300, true),
+            new RestSlot("study", 31200, 34700),
+            new RestSlot("read", 43000, 47000),
+            new RestSlot("pencil", 57600, 61500),
+            new RestSlot("pout", 67300, 69700),
+            new RestSlot("love", 79000, 81500)
         };
 
         public string Pose(long t, int outfit)
@@ -204,15 +183,8 @@ namespace ShinkuPet
             return lowering;
         }
 
-        private string Resolve(long t,int outfit,out float progress,out bool lowering)
+        internal string Resolve(long t, int outfit, out float progress, out bool lowering)
         {
-            float finish;
-            return Resolve(t,outfit,out progress,out lowering,out finish);
-        }
-
-        internal string Resolve(long t,int outfit,out float progress,out bool lowering,out float finish)
-        {
-            finish = 0;
             progress = -1f;
             lowering = false;
             if (Board.Active) return "type";
@@ -242,8 +214,6 @@ namespace ShinkuPet
                     {
                         progress = (still - slot.Start) / (float)(slot.End - slot.Start);
                         lowering = slot.Lowering;
-                        if(slot.ReturnMs>0)
-                            finish = Math.Max(0,1-(slot.End-still)/(float)slot.ReturnMs);
                         return slot.Name;
                     }
                     start = slot.End;
@@ -251,21 +221,21 @@ namespace ShinkuPet
             }
             // Limit idle progress to the gap between neighboring poses and blinks.
             long cycle = still - still % BlinkCycle;
-            // Each return already includes a blink. A skipped blink must not split idle.
-            for(int i=-1;i<=2;i++)
+            long first = cycle + 4100, second = cycle + 9140;
+            if (still >= first && still < first + 200)
             {
-                bool first=(i&1)==0;
-                long when=cycle+(first?4100:9140)+(i<0?-BlinkCycle:i==2?BlinkCycle:0);
-                if(when<start+800) continue;
-                if(still<when) { end=Math.Min(end,when); break; }
-                int length=first?200:180;
-                if(still<when+length)
-                {
-                    progress=(still-when)/(float)length;
-                    return "blink";
-                }
-                start=when+length;
+                progress = (still - first) / 200f;
+                return "blink";
             }
+            if (still >= second && still < second + 180)
+            {
+                progress = (still - second) / 180f;
+                return "blink";
+            }
+            long lastBlink = still < first ? second - BlinkCycle + 180 : still < second ? first + 200 : second + 180;
+            long nextBlink = still < first ? first : still < second ? second : first + BlinkCycle;
+            start = Math.Max(start, lastBlink);
+            end = Math.Min(end, nextBlink);
             progress = (still - start) / (float)(end - start);
             return "idle";
         }

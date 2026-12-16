@@ -103,7 +103,7 @@ namespace ShinkuPet
             else
             {
                 if(!prefs.MouseMotion || prefs.Outfit==3) return;
-                if(!motion.MovePointer(dx,dy,Now)) return;
+                motion.PointerActivity=Now;
             }
             // Desktop gaze samples the real pointer once per frame, even if
             // multiple raw input packets arrive in the same timer interval.
