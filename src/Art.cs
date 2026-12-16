@@ -10,7 +10,9 @@ namespace ShinkuPet
     internal sealed class Art : IDisposable
     {
         internal static readonly string[] Names = { "idle","blink","peek","type","left","right","wheel","pad","jump","wink","focus","surprise" };
-        private readonly Dictionary<string, Bitmap>[] sheets = new Dictionary<string, Bitmap>[4];
+        // Keep slot 3 for installed custom themes, including older saved settings.
+        internal const int Christmas=4;
+        private readonly Dictionary<string, Bitmap>[] sheets = new Dictionary<string, Bitmap>[5];
         private readonly Dictionary<string, Bitmap> extras;
         private readonly Dictionary<string, Bitmap> typing;
         internal Art()
@@ -20,6 +22,17 @@ namespace ShinkuPet
             sheets[2] = Read("casual", Names);
             extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat","point","cheer","punch"});
             typing = Read("typing",new[]{"daily","dress","casual"});
+            sheets[Christmas] = Read("christmas",Names);
+            typing["santaHat"]=SantaHat.Create();
+            foreach(string pose in Names)
+            {
+                var body=sheets[Christmas][pose];
+                sheets[Christmas][pose]=SantaHat.Dress(body,typing["santaHat"]);
+                // The game table obscures the original keyboard. Its moving
+                // arms and headset need the character without the hat on top.
+                if(pose=="type") typing["christmas"]=body;
+                else body.Dispose();
+            }
         }
 
         private static Dictionary<string, Bitmap> Read(string file, string[] names)
@@ -38,9 +51,10 @@ namespace ShinkuPet
         }
 
         public bool HasCustom { get { return sheets[3] != null; } }
+        public Bitmap ChristmasHat { get { return typing["santaHat"]; } }
         public Bitmap TypingBody(int id)
         {
-            return typing[id==1 ? "dress":id==2 ? "casual":"daily"];
+            return typing[id==1 ? "dress":id==2 ? "casual":id==Christmas ? "christmas":"daily"];
         }
         public void SetCustom(Dictionary<string, Bitmap> custom)
         {

@@ -64,6 +64,12 @@ namespace ShinkuPet
                 var dress=Item(list,"换装与二创主题…",Dress);
                 dress.ForeColor=Color.FromArgb(170,51,85);
                 GameMenu(list);
+                var mailMenu=Item(list,"Outlook 来信提醒",null).DropDownItems;
+                Item(mailMenu,"管理邮箱…",ManageMail);
+                Item(mailMenu,"预览举信",delegate {
+                    if(!Visible) ToggleVisible();
+                    if(!motion.Board.Active) ShowLetter();
+                }).Enabled=!motion.Board.Active;
                 Item(list,"桌面眼珠跟随鼠标",delegate { prefs.MouseMotion=!prefs.MouseMotion; Wake(); },prefs.MouseMotion);
                 var pad=Item(list,"手柄互动",null).DropDownItems;
                 padStatus=Item(pad,"连接状态",null);
@@ -147,7 +153,7 @@ namespace ShinkuPet
             ShowPanel(delegate
             {
                 var previews=new[]{art.Get(0,"idle"),art.Get(1,"idle"),art.Get(2,"idle"),
-                    art.HasCustom?art.Get(3,"idle"):null};
+                    art.HasCustom?art.Get(3,"idle"):null,art.Get(4,"idle")};
                 using(var form=new Wardrobe(previews,prefs.Outfit,prefs.Fixed,badge))
                 {
                     if(form.ShowDialog()!=DialogResult.OK) return;

@@ -40,7 +40,12 @@ namespace ShinkuPet
             m.Pad("左摇杆←", 93700);
             Check(m.Direction == "左摇杆←" && m.Pose(93701, 0) == "pad", "stick direction");
             m.Mouse("wheel", 93800);
-            Check(!m.Holding && m.Direction == "" && m.Pose(93801, 2) == "wheel", "mouse takeover");
+            Check(!m.Holding && m.Direction == "wheel" && m.Pose(93801, 2) == "wheel", "mouse takeover");
+            foreach(string wheel in new[]{"wheelUp","wheelDown","wheelLeft","wheelRight"})
+            {
+                m.Mouse(wheel,93810);
+                Check(m.Pose(93820,0)=="wheel" && m.Direction=="wheel","original wheel pose with ears");
+            }
             m.Pad("LT", 93900);
             Check(m.Pose(93901, 2) == "focus", "trigger");
             m.Key("Space", 94000, false);

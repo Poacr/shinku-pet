@@ -150,6 +150,7 @@ namespace ShinkuPet
             }
             Panel.Reset();
             string pose=motion.Pose(t,outfit);
+            if(pose=="mail") outfit=0;
             bool same=cached==pose && cachedOutfit==outfit;
             Cache(pose,outfit);
             bool active = t<motion.Until && pose==motion.ActionName;
@@ -198,6 +199,8 @@ namespace ShinkuPet
                     g.DrawImage(sprite,-sprite.Width/2,-sprite.Height/2,sprite.Width,sprite.Height);
                     g.TranslateTransform(-sprite.Width/2,-sprite.Height/2);
                 }
+                if(outfit==0 && pose=="wheel" && key=="wheel")
+                    CatHeadset.DrawHeadband(g,art.Get(0,"wheel"),Size);
                 gaze.Paint(g,Size);
                 g.Restore(state);
 

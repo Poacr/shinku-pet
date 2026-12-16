@@ -43,7 +43,7 @@ namespace ShinkuPet
             p.Placed=kv.TryGetValue("X",out p.X) && kv.TryGetValue("Y",out p.Y);
             int n;
             if(kv.TryGetValue("Size",out n) && Array.IndexOf(Sizes,n)>=0) p.Size=n;
-            if(kv.TryGetValue("Outfit",out n) && n>=0 && n<=3) p.Outfit=n;
+            if(kv.TryGetValue("Outfit",out n) && n>=0 && n<=4) p.Outfit=n;
             p.Paused=kv.TryGetValue("Paused",out n) && n==1;
             p.Locked=kv.TryGetValue("Locked",out n) && n==1;
             p.Through=kv.TryGetValue("Through",out n) && n==1;

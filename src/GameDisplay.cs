@@ -180,12 +180,17 @@ namespace ShinkuPet
             float sign=left?-1:1;
             float px=target.X,py=target.Y;
             float wx=px+sign*2,wy=py-15;
-            float width=outfit==1?19:outfit==2?25:29;
+            float width=outfit==1?19:(outfit==2 || outfit==Art.Christmas)?25:29;
             float elbow=sx+sign*22+(wx-sx)*.39f;
             float bend=sy+(wy-sy)*.64f;
             Color edgeColor=Color.FromArgb(65,23,36);
             Color light=outfit==1?Color.FromArgb(255,244,229):Color.White;
             Color dark=outfit==1?Color.FromArgb(255,197,174):Color.FromArgb(210,176,205);
+            if(outfit==Art.Christmas)
+            {
+                light=Color.FromArgb(216,39,64);
+                dark=Color.FromArgb(117,9,44);
+            }
             using(var arm=new GraphicsPath())
             using(var gradient=new LinearGradientBrush(new PointF(sx,sy-10),new PointF(wx,wy+10),light,dark))
             using(var edge=new Pen(edgeColor,width+3.7f))
@@ -205,7 +210,7 @@ namespace ShinkuPet
                 {
                     path.AddBezier(-17,4,-24,-19,20,-22,17,4);
                     path.AddBezier(17,4,11,14,-9,15,-17,4);
-                    Surface(g,path,Color.White,Color.FromArgb(211,177,205),1.55f);
+                    Surface(g,path,Color.White,outfit==Art.Christmas ? Color.FromArgb(243,196,198):Color.FromArgb(211,177,205),1.55f);
                 }
                 using(var pen=new Pen(Color.FromArgb(175,129,159),1.4f))
                     g.DrawBezier(pen,-16,0,-8,-10,10,-10,16,-1);
@@ -267,15 +272,34 @@ namespace ShinkuPet
                 g.SmoothingMode=SmoothingMode.AntiAlias;
                 g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
                 g.ScaleTransform(frame.Width/320f,frame.Height/320f);
-                if(headset)
+                if(outfit==Art.Christmas)
+                {
+                    // At the top of the breathing cycle the original fingers
+                    // (y >= 249) still sit behind the desk, which starts at 226.
+                    // Fit the smaller hat between the two ears over the band.
+                    var body=art.TypingBody(outfit);
+                    float top=y+43;
+                    if(headset)
+                    {
+                        accessory.Draw(g,body,true,x,top-16,Left.KeyName!=null,MouseActive(input));
+                        g.DrawImage(art.ChristmasHat,x+45,top-33,161,79);
+                    }
+                    else
+                    {
+                        g.DrawImage(body,x+8,top,235,235);
+                        g.DrawImage(art.ChristmasHat,x+8,top-41,235,115);
+                    }
+                }
+                else if(headset)
                     accessory.Draw(g,art.TypingBody(outfit),outfit==2,x,y,
                         Left.KeyName!=null,MouseActive(input));
                 else g.DrawImage(art.TypingBody(outfit),x,y,251,251);
                 Desk(g);
                 Keyboard(g,input);
                 Mouse(g,input);
-                Arm(g,outfit,x+87,y+211,Left.Position,true);
-                Arm(g,outfit,x+174,y+211,new PointF(MouseCenter.X,MouseCenter.Y-4),false);
+                float shoulders=y+(outfit==Art.Christmas?220:211);
+                Arm(g,outfit,x+87,shoulders,Left.Position,true);
+                Arm(g,outfit,x+174,shoulders,new PointF(MouseCenter.X,MouseCenter.Y-4),false);
                 Grip(g,input);
             }
             return true;

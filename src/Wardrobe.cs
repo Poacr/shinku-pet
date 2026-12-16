@@ -8,7 +8,9 @@ namespace ShinkuPet
 {
     internal sealed class Wardrobe : Form
     {
-        private static readonly string[] Names = { "日常装", "白裙", "私服", "自定义" };
+        private static readonly string[] Names = { "日常装", "白裙", "私服", "自定义", "圣诞装" };
+        // Persisted custom themes keep ID 3 even as more outfits are added.
+        private static readonly int[] Order = { 0, 1, 2, 4, 3 };
         private static readonly Color Ink = Color.FromArgb(66, 42, 56);
         private static readonly Color Rose = Color.FromArgb(170, 63, 89);
         private static readonly Color Cream = Color.FromArgb(255, 249, 245);
@@ -32,23 +34,23 @@ namespace ShinkuPet
             AutoScaleMode = AutoScaleMode.None;
             ForeColor = Ink;
             BackColor = Cream;
-            ClientSize = new Size(628, 342);
+            ClientSize = new Size(778, 342);
             Controls.Add(new Label {
                 Text = "换装与二创主题", Font = new Font(Font.FontFamily, 16f, FontStyle.Bold),
                 Bounds = new Rectangle(20, 14, 298, 42), TextAlign = ContentAlignment.MiddleLeft
             });
 
             bool hasCustom = previews.Length > 3 && previews[3] != null;
-            Selection = current >= 0 && current < (hasCustom ? 4 : 3) ? current : 0;
-            for (int i = 0; i < 4; i++)
+            Selection = current >= 0 && current < previews.Length && previews[current]!=null ? current : 0;
+            for (int i = 0; i < Order.Length; i++)
             {
-                int index = i;
-                bool empty = i == 3 && !hasCustom;
-                var card = new Card(empty ? null : previews[i]) {
+                int index = Order[i];
+                bool empty = index == 3 && !hasCustom;
+                var card = new Card(empty ? null : previews[index]) {
                     Bounds = new Rectangle(20 + 150 * i, 68, 138, 190),
-                    Text = empty ? "导入主题" : Names[i],
+                    Text = empty ? "导入主题" : Names[index],
                     Font = new Font(Font.FontFamily, 11f, FontStyle.Bold),
-                    AutoCheck = !empty, Checked = Selection == i
+                    AutoCheck = !empty, Checked = Selection == index
                 };
                 if (empty) card.Click += Import;
                 else card.CheckedChanged += delegate { if (card.Checked) Selection = index; };
@@ -69,14 +71,14 @@ namespace ShinkuPet
                 Bounds = new Rectangle(21, 297, 348, 26), TextAlign = ContentAlignment.MiddleLeft
             });
 
-            var apply = new ActionButton("应用装扮", 466, 277, 142, 44, true) { DialogResult = DialogResult.OK };
-            var cancel = new ActionButton("取消", 376, 277, 80, 44, false) { DialogResult = DialogResult.Cancel };
+            var apply = new ActionButton("应用装扮", 616, 277, 142, 44, true) { DialogResult = DialogResult.OK };
+            var cancel = new ActionButton("取消", 526, 277, 80, 44, false) { DialogResult = DialogResult.Cancel };
             Controls.Add(apply);
             Controls.Add(cancel);
             AcceptButton = apply;
             CancelButton = cancel;
-            var import = new ActionButton("导入 ZIP…", 378, 17, 108, 36, false);
-            var export = new ActionButton("导出所选…", 494, 17, 114, 36, false);
+            var import = new ActionButton("导入 ZIP…", 528, 17, 108, 36, false);
+            var export = new ActionButton("导出所选…", 644, 17, 114, 36, false);
             import.Click += Import;
             export.Click += Export;
             Controls.Add(import);

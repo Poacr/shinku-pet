@@ -7,8 +7,8 @@ using System.Windows.Forms;
 
 [assembly:AssemblyTitle("真红桌宠")]
 [assembly:AssemblyProduct("Shinku Pet")]
-[assembly:AssemblyVersion("1.4.1.0")]
-[assembly:AssemblyFileVersion("1.4.1.0")]
+[assembly:AssemblyVersion("1.5.0.0")]
+[assembly:AssemblyFileVersion("1.5.0.0")]
 
 namespace ShinkuPet
 {
@@ -53,7 +53,11 @@ namespace ShinkuPet
                         }
                         if(settings.Outfit==3 && !art.HasCustom) settings.Outfit=0;
                         using(var pet=new Pet(art,icon,settings,recall,false))
+                        {
+                            if(args.Length==1 && args[0]=="--outlook")
+                                pet.Shown+=delegate { pet.BeginInvoke(new Action(pet.ManageMail)); };
                             Application.Run(pet);
+                        }
                     }
                 }
             }

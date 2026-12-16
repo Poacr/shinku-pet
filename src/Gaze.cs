@@ -82,10 +82,12 @@ namespace ShinkuPet
             // idle               peek           typing             left click         right click        wheel
             {132,143,205,134,  130,146,0,0,  130,152,202,151,  132,146,206,137,  131,147,205,144,  130,140,205,133},
             {132,150,207,141,  129,152,0,0,  129,156,202,154,  132,150,207,142,  132,150,205,147,  129,149,206,142},
-            {132,154,205,145,  130,156,0,0,  131,159,201,157,  133,154,205,146,  132,158,205,153,  131,151,206,145}
+            {132,154,205,145,  130,156,0,0,  131,159,201,157,  133,154,205,146,  132,158,205,153,  131,151,206,145},
+            {131,148,206,139,  129,151,0,0,  128,156,202,154,  132,148,206,140,  132,149,205,146,  129,148,206,141}
         };
 
         private Eye left,right;
+        private int canvas;
         private float centerX,centerY;
         private float gazeX,gazeY;
         private int dx,dy;
@@ -96,6 +98,7 @@ namespace ShinkuPet
         {
             FreeEyes();
             if(outfit==3) return;
+            canvas=art.Width;
             if(pose=="read" && outfit==0)
             {
                 Open(art,131,166,205,162,true);
@@ -112,11 +115,16 @@ namespace ShinkuPet
                 case "wheel": n=20;break;
                 default: return;
             }
-            Open(art,Positions[outfit,n],Positions[outfit,n+1],Positions[outfit,n+2],Positions[outfit,n+3],pose=="type");
+            int row=outfit==Art.Christmas ? 3 : outfit;
+            Open(art,Positions[row,n],Positions[row,n+1],Positions[row,n+2],Positions[row,n+3],pose=="type");
         }
 
         private void Open(Bitmap art,int x1,int y1,int x2,int y2,bool narrow)
         {
+            // The Christmas sprite has additional headroom above the original art.
+            int pad=canvas-320;
+            x1+=pad/2; y1+=pad;
+            if(x2!=0) { x2+=pad/2; y2+=pad; }
             left=new Eye(art,x1,y1,false,narrow);
             if(x2!=0) right=new Eye(art,x2,y2,true,narrow);
             centerX=x2==0 ? x1+36 : (x1+x2)*.5f;
@@ -135,8 +143,8 @@ namespace ShinkuPet
             if(!pointer.HasValue || left==null) Reset();
             else
             {
-                double vx=(pointer.Value.X-originX)*320.0/size-centerX;
-                double vy=(pointer.Value.Y-originY)*320.0/size-centerY;
+                double vx=(pointer.Value.X-originX)*(double)canvas/size-centerX;
+                double vy=(pointer.Value.Y-originY)*(double)canvas/size-centerY;
                 // Continuous near the face, bounded even on a second monitor.
                 double length=Math.Sqrt(vx*vx+vy*vy+180*180);
                 float targetX=(float)(vx*6.8/length);
@@ -157,7 +165,7 @@ namespace ShinkuPet
         {
             if(left==null || lastTime<0) return;
             var save=g.Save();
-            g.ScaleTransform(size/320f,size/320f);
+            g.ScaleTransform(size/(float)canvas,size/(float)canvas);
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             left.Paint(g,dx/8f,dy/8f);
             if(right!=null) right.Paint(g,dx/8f,dy/8f);

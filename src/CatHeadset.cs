@@ -48,27 +48,7 @@ namespace ShinkuPet
                 using(var border=Curve(68,65,88,-10,232,-10,252,65))
                     Stroke(g,border,Color.White,17);
                 g.DrawImage(body,0,0,320,320);
-                Ear(g); Mirror(g); Ear(g); Mirror(g);
-                if(!beret)
-                    using(var lining=Curve(130,13,139,15,159,17,171,13))
-                        Stroke(g,lining,Plum,14);
-                using(var band=Curve(41,148,45,70,102,10,160,10,218,10,270,71,279,148))
-                {
-                    Stroke(g,band,Ink,11);
-                    Stroke(g,band,Plum,7);
-                    Stroke(g,band,Color.FromArgb(115,131,107,153),3);
-                }
-                // Leave the two front locks over the band. The beret has a
-                // different silhouette, with the band sitting on top of it.
-                if(!beret)
-                {
-                    var saved=g.Save();
-                    using(var fringe=Curve(81,55,99,32,116,6,128,6,135,6,144,15,151,24,
-                        158,15,162,6,172,6,185,6,213,30,232,55))
-                        g.SetClip(fringe);
-                    g.DrawImage(body,0,0,320,320);
-                    g.Restore(saved);
-                }
+                Band(g,body,beret,false);
                 for(int side=0;side<2;side++)
                 {
                     Cup(g);
@@ -112,6 +92,54 @@ namespace ShinkuPet
             using(var fill=new LinearGradientBrush(path.GetBounds(),light,shadow,85))
                 g.FillPath(fill,path);
             Stroke(g,path,rim,width);
+        }
+
+        internal static void DrawHeadband(Graphics g,Bitmap body,int size)
+        {
+            var origin=g.Save();
+            g.ScaleTransform(size/320f,size/320f);
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            Band(g,body,false,true);
+            g.Restore(origin);
+        }
+
+        // On desktop the band ends at the temples, leaving the original
+        // wheel gesture intact. The game version continues to the earcups.
+        private static void Band(Graphics g,Bitmap body,bool beret,bool hairband)
+        {
+            for(int side=0;side<2;side++)
+            {
+                var pair=g.Save();
+                if(hairband)
+                {
+                    g.TranslateTransform(23,0);
+                    g.ScaleTransform(.83f,.83f);
+                }
+                Ear(g);
+                g.Restore(pair);
+                Mirror(g);
+            }
+            if(!beret)
+                using(var lining=Curve(130,13,139,15,159,17,171,13))
+                    Stroke(g,lining,Plum,14);
+            using(var band=hairband
+                ? Curve(44,114,52,60,107,10,160,10,216,10,265,58,276,114)
+                : Curve(41,148,45,70,102,10,160,10,218,10,270,71,279,148))
+            {
+                Stroke(g,band,Ink,11);
+                Stroke(g,band,Plum,7);
+                Stroke(g,band,Color.FromArgb(115,131,107,153),3);
+            }
+            if(beret) return;
+            var saved=g.Save();
+            using(var fringe=hairband
+                ? Curve(81,55,100,33,118,13,128,13,135,13,144,23,148,27,
+                    156,16,162,9,170,10,184,11,214,30,236,53)
+                : Curve(81,55,99,32,116,6,128,6,135,6,144,15,151,24,
+                    158,15,162,6,172,6,185,6,213,30,232,55))
+                g.SetClip(fringe,CombineMode.Intersect);
+            g.DrawImage(body,0,0,320,320);
+            g.Restore(saved);
         }
 
         private static void Ear(Graphics g)

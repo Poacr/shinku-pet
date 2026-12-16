@@ -17,6 +17,8 @@ namespace ShinkuPet
         private readonly EventWaitHandle recall;
         private readonly bool smoke;
         private readonly Motion motion=new Motion();
+        private readonly OutlookWatch mail;
+        private bool mailPending;
         private readonly InputMonitor input=new InputMonitor();
         private readonly Layer bubbles=new Layer(true);
         private readonly Stopwatch clock=Stopwatch.StartNew();
@@ -35,6 +37,7 @@ namespace ShinkuPet
         public Pet(Art art,Icon icon,Preferences prefs,EventWaitHandle recall,bool smoke) : base(prefs.Through)
         {
             this.art=art; this.badge=icon; this.prefs=prefs; this.recall=recall; this.smoke=smoke;
+            if(!smoke) mail=new OutlookWatch(Path.Combine(Preferences.Folder,"Outlook"));
             profiles=smoke ? GameProfile.Defaults() : GameProfile.Load(Preferences.Games);
             Text="真红桌宠";
             Icon=icon;
@@ -83,6 +86,21 @@ namespace ShinkuPet
 
         private void Wake() { if(Visible && timer.Interval>16) timer.Interval=16; }
 
+        private void ShowLetter()
+        {
+            mailPending=false;
+            motion.Play("mail",Now,3500);
+            Wake();
+        }
+
+        internal void ManageMail()
+        {
+            ShowPanel(delegate {
+                using(var form=new OutlookSetup(art.Get(0,"mail"),badge,mail)) form.ShowDialog();
+            });
+            if(mail.Accounts.Count==0) mailPending=false;
+        }
+
         private void Tick(object sender,EventArgs e)
         {
             if(smoke)
@@ -96,9 +114,12 @@ namespace ShinkuPet
                 else { Home(); Save(); }
                 motion.Play(motion.Holding ? "wink":"peek",Now,740);
             }
-            if(!Visible) return;
             long t=Now;
+            if(mail!=null && mail.Tick(t,Visible && !prefs.Paused)) mailPending=true;
+            if(!Visible) return;
             SyncGame(t);
+            if(mailPending && Interactive && !motion.Board.Active && !motion.Holding &&
+                motion.TouchStart<0 && demo<0 && t>=motion.Until) ShowLetter();
             if(motion.TouchStart>=0 && (Control.MouseButtons & MouseButtons.Left)==0)
             {
                 if(motion.Dragging) Save();
@@ -307,6 +328,7 @@ namespace ShinkuPet
         {
             if(disposing)
             {
+                if(mail!=null) mail.Dispose();
                 input.Dispose();
                 timer.Dispose();
                 tray.Dispose();

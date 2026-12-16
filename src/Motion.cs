@@ -97,6 +97,7 @@ namespace ShinkuPet
             if(key.StartsWith("wheel",StringComparison.Ordinal)) key="wheel";
             string pose = key == "middle" ? "wheel" : key;
             Play(Fixed ? (pose == "left" ? "wink" : pose == "right" ? "focus" : "jump") : pose, t, 445);
+            if(key=="wheel") Direction="wheel";
         }
 
         public void Pad(string key, long t)

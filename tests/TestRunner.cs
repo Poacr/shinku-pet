@@ -33,6 +33,9 @@ namespace ShinkuPet
             CursorTests.Run();
             ThemeTests.Run();
             MotionTests.Run();
+            InboxDeltaTests.Run();
+            OutlookTests.Run();
+            ChristmasTests.Run();
             var cfg=new Preferences { X=-278, Y=57, Size=256, Outfit=2, Keyboard=true, Labels=false, Locked=true, Paused=true };
             string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".ini");
             try
@@ -56,7 +59,7 @@ namespace ShinkuPet
                     var m=new Motion();
                     using(var r=new Renderer(art,m,size))
                     {
-                        for(int outfit=0;outfit<4;outfit++)
+                        for(int outfit=0;outfit<=Art.Christmas;outfit++)
                         {
                             m.Clear(0);
                             foreach(string pose in Art.Names)
@@ -82,7 +85,7 @@ namespace ShinkuPet
                     }
                 }
             }
-            Console.WriteLine("Raw input, game profiles, keyboard and mouse panel, controller, cursor, themes, gestures, gaze, settings and rendering tests passed.");
+            Console.WriteLine("Input, game profiles, mouse, controller, cursor, themes, gaze, Christmas, Outlook (offline), settings and rendering tests passed.");
         }
     }
 }
