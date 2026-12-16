@@ -42,6 +42,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
+          RELEASE_NOTES: |
+            **[中文介绍](https://github.com/Poacr/shinku-pet#readme) · [English](https://github.com/Poacr/shinku-pet/blob/main/README.en.md)**
+
+            推荐下载 `ShinkuPet-Windows.zip`，解压后运行 `ShinkuPet.exe`。完整包内含「阅读时光」示例主题和使用说明。也可以单独下载 EXE。首次启动可选择是否显示按键名称，输入密码时请暂停输入互动。
+
+            For Windows 10 and 11 with .NET Framework 4.8. Extract `ShinkuPet-Windows.zip` and run `ShinkuPet.exe`. The ZIP includes the Reading Time theme and a quick start guide. The standalone EXE also works on its own. Key bubbles can reveal passwords. Pause input before typing sensitive information.
+
+            **未经授权，禁止转载、二次分发或用于营利。**
+
+            **No reposting, redistribution or commercial use without permission.**
+
+            [版权与使用说明 · Copyright and terms](https://github.com/Poacr/shinku-pet/blob/main/COPYRIGHT.md)
         run: |
           set -eu
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -49,6 +61,6 @@ jobs:
           else
             gh release create "$TAG" dist/ShinkuPet-Windows.zip dist/ShinkuPet.exe \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "真红桌宠 $TAG" \
-              --notes "推荐下载 ShinkuPet-Windows.zip，内含桌宠、阅读时光示例主题和使用说明。也可直接运行 ShinkuPet.exe。首次启动可选择是否显示按键名称。"
+              --notes "$RELEASE_NOTES"
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '{url, assets: [.assets[].name]}'
           fi
