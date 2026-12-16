@@ -1,197 +1,173 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 
 namespace ShinkuPet
 {
-    // Wrist joints, cuffs and the cup share the 320 px coordinates of the pose atlas.
+    // Small moving regions use the same 320px coordinates as the rest atlas.
     internal static class IdleHands
     {
-        private const int Ink=0x481427, Sleeve=0xfefafe, Lilac=0xd7c1dc, Pink=0xd88082;
-        private static Color Rgb(int rgb) { return Color.FromArgb(rgb | (255<<24)); }
-
-        private static GraphicsPath Curve(float x,float y,params float[] c)
+        private const int Ink=0x451520, Fold=0x864256;
+        private static Color C(int c) { return Color.FromArgb(c | (255<<24)); }
+        private static GraphicsPath Path(float x,float y,params float[] c)
         {
-            var path=new GraphicsPath();
+            var p=new GraphicsPath();
             for(int i=0;i<c.Length;i+=6)
             {
-                path.AddBezier(x,y,c[i],c[i+1],c[i+2],c[i+3],c[i+4],c[i+5]);
+                p.AddBezier(x,y,c[i],c[i+1],c[i+2],c[i+3],c[i+4],c[i+5]);
                 x=c[i+4]; y=c[i+5];
             }
-            return path;
+            return p;
         }
 
-        private static void Fill(Graphics g,int color,GraphicsPath path)
+        private static Pen Edge(int color,float width)
+        {
+            return new Pen(C(color),width){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
+        }
+
+        private static void Paint(Graphics g,GraphicsPath path,int top,int bottom,float width=0,int edge=Ink)
         {
             using(path)
-            using(var brush=new SolidBrush(Rgb(color))) g.FillPath(brush,path);
+            using(var fill=new LinearGradientBrush(path.GetBounds(),C(top),C(bottom),86))
+            {
+                path.CloseFigure();
+                g.FillPath(fill,path);
+                if(width>0) using(var pen=Edge(edge,width)) g.DrawPath(pen,path);
+            }
         }
 
-        private static void Patch(Graphics g,int color,float x,float y,float w,float h)
+        private static void Line(Graphics g,int color,float width,float x,float y,params float[] curve)
         {
-            using(var brush=new SolidBrush(Rgb(color))) g.FillRectangle(brush,x,y,w,h);
+            using(var path=Path(x,y,curve))
+            using(var pen=Edge(color,width)) g.DrawPath(pen,path);
         }
 
-        private static void Line(Graphics g,int color,float width,GraphicsPath path)
+        private static float Ease(float p,float from,float to)
         {
-            using(path)
-            using(var pen=new Pen(Rgb(color),width){StartCap=LineCap.Round,EndCap=LineCap.Round})
-                g.DrawPath(pen,path);
-        }
-
-        private static float Ease(float t)
-        {
-            t=Math.Max(0,Math.Min(1,t));
+            float t=Math.Max(0,Math.Min(1,(p-from)/(to-from)));
             return t*t*(3-2*t);
         }
 
-        private static float Pulse(float t,float center,float duration)
+        // Oversample just the hand. The outlines have one width throughout the
+        // swing, independent of how close the pencil is to a pixel boundary.
+        internal static void Draw(Graphics g,string pose,float progress)
         {
-            return Ease(1-Math.Abs(t-center)/duration);
-        }
-
-        public static void Draw(Graphics g,Bitmap source,string pose,float progress,bool lowering)
-        {
-            var state=g.Save();
-            g.SmoothingMode=SmoothingMode.AntiAlias;
-            g.InterpolationMode=InterpolationMode.HighQualityBilinear;
-            g.PixelOffsetMode=PixelOffsetMode.Half;
-            using(var ink=new TextureBrush(source,WrapMode.Clamp))
+            bool think=pose=="think";
+            var box=think?new Rectangle(130,192,68,77):new Rectangle(56,150,110,156);
+            const int scale=3;
+            using(var layer=new Bitmap(box.Width*scale,box.Height*scale,PixelFormat.Format32bppPArgb))
             {
-                if(pose=="think") Think(g,ink,progress);
-                if(pose=="pencil") Pencil(g,ink,progress);
-                if(pose=="tea") Tea(g,ink,lowering ? 1-progress : progress);
-                if(pose=="sip") Sip(g,ink,progress);
+                using(var q=Graphics.FromImage(layer))
+                {
+                    q.SmoothingMode=SmoothingMode.AntiAlias;
+                    q.PixelOffsetMode=PixelOffsetMode.HighQuality;
+                    q.ScaleTransform(scale,scale);
+                    q.TranslateTransform(-box.X,-box.Y);
+                    if(think) Think(q,progress);
+                    else Pencil(q,progress);
+                }
+                var save=g.Save();
+                g.PixelOffsetMode=PixelOffsetMode.Half;
+                g.InterpolationMode=InterpolationMode.HighQualityBilinear;
+                g.DrawImage(layer,box,0,0,layer.Width,layer.Height,GraphicsUnit.Pixel);
+                g.Restore(save);
             }
-            g.Restore(state);
         }
 
-        private static void Think(Graphics g,Brush ink,float p)
+        private static void Think(Graphics g,float p)
         {
-            float away=1-Ease(p/.21f)+.55f*Pulse(p,.53f,.16f)+Ease((p-.83f)/.17f);
-            if(away<.01f) return;
-            // The cheek, jaw and shirt underneath the lifted index finger.
-            using(var cheek=new LinearGradientBrush(new Point(157,207),new Point(157,223),Rgb(0xffe4db),Rgb(0xfff0e9)))
-                g.FillRectangle(cheek,158,207,23,16);
-            Fill(g,0xfaf3fc,Curve(158,223, 173,221,181,217,185,244, 179,246,172,249,160,257));
-            Line(g,Ink,2.7f,Curve(153,223, 166,223,177,222,185,220));
-            Line(g,0xd92a46,2,Curve(171,228, 176,232,182,236,187,240));
-            Fill(g,0xcd2446,Curve(169,247, 174,244,180,241,186,246, 184,250,175,255,171,255));
-            Line(g,Ink,1.8f,Curve(170,250, 173,245,176,243,183,245));
-            g.TranslateTransform(160,258);
-            g.RotateTransform(-14*away);
-            g.TranslateTransform(-160,-258);
-            using(var hand=Curve(146,244, 146,237,151,229,156,223, 160,218,174,202,179,213,
-                181,217,175,221,172,226, 185,227,186,247,180,249, 173,255,168,256,161,260,
-                156,254,151,248,146,244))
-                g.FillPath(ink,hand);
+            // Anchor the wrist against the existing cuff. Only the extended
+            // finger flexes, keeping the folded fingers in front of the collar.
+            float bend=1-Ease(p,0,.19f)+.48f*(Ease(p,.35f,.48f)-Ease(p,.48f,.64f));
+            float x=-5.8f*bend, y=1.7f*bend;
+            Paint(g,Path(154,222,158,211,163,203,179,204,184,205,185,217,183,221,
+                172,224,161,224,154,222),0xfbe5db,0xfbe6dd);
+            Line(g,Ink,2.85f,154,222,161,223,172,223,183,220);
+            Paint(g,Path(157,225,166,223,175,223,179,222,177,228,176,233,167,236,
+                163,233,159,231,157,225),0xfbf1f9,0xfbf7fb);
+            // Index, curled middle, ring and little finger, then the palm.
+            Paint(g,Path(145.8f,244.7f,
+                146,238,150,229,155+x*.48f,223,
+                159+x,218,169+x,208+y,174+x,210+y,
+                181+x,213+y,176+x,218+y,168+x*.74f,225.6f,
+                173,224.3f,177,226,178,229.6f,
+                180,230.2f,181.7f,232.1f,181.6f,235.1f,
+                185.3f,239.2f,182.8f,244.5f,178.5f,244.4f,
+                176,251.9f,168,253,162,258.9f,
+                158,253,151,248.5f,145.8f,244.7f),0xfff7f0,0xffded2,1.9f);
+            Paint(g,Path(148,244.6f,152,247,158,251,166,251,173,250,175,247,177,244,
+                175,251,167,252,162,257.3f,158,252,152,247,148,244.6f),0xffdace,0xeea497);
+            Line(g,0xfff9f5,1.6f,155+x*.43f,227,158+x,221,166+x,213+y,171+x,212.8f+y);
+            Line(g,0xca736b,1.4f,168+x*.74f,225.6f,166+x*.69f,226,163+x*.56f,227,161+x*.4f,228.1f);
+            Line(g,Fold,1.55f,178,229.6f,175,228.3f,171,228.7f,167.3f,231);
+            Line(g,0xa95353,1.5f,181.6f,235.1f,179.6f,233.4f,175.2f,233.8f,171.1f,236.3f);
+            Line(g,0xc66c66,1.4f,178.5f,244.4f,180,241.4f,178.3f,239.3f,174.7f,240.2f);
+            Line(g,0xf7b1a6,1.2f,151,246.6f,154,249,158,250.4f,161,250.3f);
         }
 
-        private static void Pencil(Graphics g,Brush ink,float p)
+        private static void Pencil(Graphics g,float p)
         {
-            float swing=Pulse(p,.23f,.19f)+.72f*Pulse(p,.5f,.19f);
-            if(swing<.01f) return;
-            // Restore the lock of hair and sleeve under the pencil before pivoting the grasp.
-            Fill(g,0xffefaa,Curve(67,170, 78,170,88,189,102,200, 110,207,113,225,103,234,
-                84,228,73,211,67,170));
-            Fill(g,Pink,Curve(76,200, 84,204,103,207,116,221, 128,226,135,232,136,246,
-                115,257,97,249,91,244, 89,227,81,215,76,200));
-            Fill(g,Pink,Curve(89,239, 95,218,101,218,108,238, 105,250,96,253,89,239));
-            Fill(g,Pink,Curve(89,234, 99,228,111,251,109,273, 101,266,91,249,89,234));
-            Fill(g,Sleeve,Curve(91,251, 101,249,110,268,110,282, 101,270,95,256,91,251));
-            Fill(g,0xffeda5,Curve(73,186, 83,192,98,198,111,203, 106,208,81,206,73,186));
-            Line(g,0x8f4932,1.1f,Curve(74,197, 77,206,82,222,86,226));
-            Line(g,0x7c3e28,1.4f,Curve(73,186, 81,201,94,205,110,203));
-            Fill(g,Lilac,Curve(113,272, 123,252,140,246,148,279, 151,293,136,297,131,290));
-            Line(g,0x7e5879,1.6f,Curve(123,299, 129,292,135,285,130,266));
-            g.TranslateTransform(111,285);
-            g.RotateTransform(7*swing);
-            g.TranslateTransform(-111,-285);
-            using(var hand=Curve(67,171, 70,167,101,205,113,222, 120,221,127,226,128,234,
-                131,236,134,241,134,245, 138,248,139,256,135,260, 143,273,156,284,142,291,
-                133,295,126,280,121,274, 118,279,114,283,111,285, 99,267,82,247,94,234,
-                88,224,68,191,67,171))
-                g.FillPath(ink,hand);
-        }
-
-        private static void Tea(Graphics g,Brush ink,float p)
-        {
-            float lift=Ease((p-.35f)/.65f);
-            float dy=-36*lift;
-            if(lift<=0) return;
-            // Only the two moving arm openings expose the hidden ribbon ends.
-            Patch(g,0x453585,133,265,64,32);
-            Line(g,0xf4ebfb,2.5f,Curve(165,272, 165,286,165,294,165,300));
-            for(int side=-1;side<=1;side+=2)
-            {
-                var restored=g.Save();
-                g.TranslateTransform(165,0);g.ScaleTransform(side,1);
-                Fill(g,0xaa1439,Curve(0,261, 8,263,15,266,21,268, 20,277,16,284,15,288,
-                    8,286,7,285,3,281, 2,276,0,266,0,261));
-                Fill(g,0xec3550,Curve(2,266, 8,270,15,275,20,274, 19,276,17,281,15,284,
-                    8,280,6,276,2,266));
-                Line(g,Ink,1.6f,Curve(3,281, 7,285,8,286,15,288, 16,284,20,277,21,268));
-                Line(g,0x711433,1.4f,Curve(0,262, 6,266,12,271,21,270));
-                // Draw the inner shadow of each sleeve, the wrist and its contact line.
-                Fill(g,Lilac,Curve(19,273+dy, 47,265+dy,48,278,42,302, 23,303,19,293,19,273+dy));
-                Fill(g,0xb18cb3,Curve(26,281+dy, 31,276+dy,44,274+dy,42,301,
-                    38,293,34,288+dy,26,281+dy));
-                Fill(g,0xffc5b5,Curve(22,283+dy, 36,281+dy,40,282+dy,43,296+dy*.51f,
-                    37,297+dy*.45f,27,294+dy,22,283+dy));
-                Line(g,Ink,2,Curve(21,286+dy, 25,292+dy,30,294+dy,43,297+dy*.51f));
-                Line(g,Ink,2,Curve(20,288+dy, 23,292,21,301,27,305));
-                Fill(g,Sleeve,Curve(43,302, 47,287+dy,44,271+dy,37,270+dy,
-                    48,267+dy,63,278,66,299, 61,303,54,305,43,302));
-                Line(g,0x653049,2,Curve(43,302, 48,287+dy,43,271+dy,37,270+dy,
-                    48,267+dy,63,278,66,299));
-                Line(g,0xd1b6d8,2,Curve(60,302, 59,293,54,281+dy,43,274+dy));
-                g.Restore(restored);
-            }
-            g.TranslateTransform(165,282+dy);
-            g.ScaleTransform(1+.10f*lift,1+.14f*lift);
-            g.TranslateTransform(-165,-282);
-            using(var cup=Curve(122,296, 118,290,119,267,136,268, 138,268,141,269,143,270,
-                151,262,177,261,186,270, 201,262,213,277,208,296, 191,292,187,293,185,286,
-                182,286,181,287,175,290, 188,301,146,303,155,290, 151,290,146,285,144,286,
-                141,292,125,296,122,296))
-                g.FillPath(ink,cup);
-        }
-
-        private static void Sip(Graphics g,Brush ink,float p)
-        {
-            float sip=Pulse(p,.5f,.3f);
-            float lift=Ease(Math.Min(p,1-p)/.28f);
-            float dy=9*(1-lift)-4*sip;
-            // The cup tilts with the hands inside the open cuffs.
-            Fill(g,Pink,Curve(115,235, 117,224,143,212,151,232, 198,220,207,214,218,236,
-                205,246,125,248,115,235));
-            using(var cheek=new LinearGradientBrush(new Point(157,200),new Point(157,226),Rgb(0xfbe4da),Rgb(0xffede7)))
-            {
-                g.FillRectangle(cheek,132,204,66,21);
-                using(var jaw=Curve(111,222, 138,232,174,235,208,215, 207,211,191,206,180,208))
-                    g.FillPath(cheek,jaw);
-            }
-            Line(g,Ink,2.8f,Curve(111,222, 138,232,174,235,208,215));
-            Line(g,0x975149,1.3f,Curve(160,204, 163,209,169,207,172,201));
-            Patch(g,0xbf203d,148,240,37,19);
-            Fill(g,0x891534,Curve(155,245, 164,249,170,248,179,246, 176,262,159,260,155,245));
-            Line(g,0x881230,1.4f,Curve(152,256, 158,262,175,264,182,256));
-            // Leave a narrow skin strip between each hand and its anchored sleeve.
-            Fill(g,0xffc6b9,Curve(189,244, 194,238,210,242,211,250,
-                207,256,205,259,202,263, 197,260,196,256,189,252));
-            Fill(g,0xffc6b9,Curve(118,247, 126,240,136,242,141,244,
-                140,254,135,257,129,263, 126,257,122,251,118,247));
-            using(var opening=Curve(113,192, 111,215,116,243,129,260, 143,277,191,277,206,260,
-                216,247,220,218,220,192))
-                g.SetClip(opening,CombineMode.Intersect);
-            g.TranslateTransform(166,236+dy);
-            g.RotateTransform(-3*sip);
-            g.TranslateTransform(-166,-236);
-            using(var cup=Curve(133,214, 145,203,186,201,198,211, 198,216,197,220,197,224,
-                207,221,218,229,217,241, 218,252,209,258,204,263, 192,263,190,255,189,251,
-                186,256,175,258,167,258, 156,260,149,256,142,251, 136,263,126,264,122,254,
-                109,238,121,218,135,222, 134,220,133,216,133,214))
-                g.FillPath(ink,cup);
+            // Reconstruct the occluded hair and coat once per drawing, so the
+            // original nib and finger edges never show through a new angle.
+            Paint(g,Path(76,169,90,175,96,195,109,203,115,218,122,222,131,228,
+                127,239,102,252,92,240,89,223,75,201,76,169),0xe98f8c,0xd98284);
+            Paint(g,Path(66,165,73,165,83,165,89,169,95,185,106,198,117,203,
+                103,207,90,202,81,194,83,205,85,218,90,226,
+                78,219,67,194,66,165),0xfcdf9a,0xffe7a2);
+            Line(g,0x864225,1.45f,89,169,95,185,106,198,117,203,103,207,90,202,81,194);
+            Line(g,0x974f30,1.35f,80,191,82,201,83,214,90,226);
+            Line(g,Ink,2.75f,109,204,111,211,118,218,128,220);
+            Paint(g,Path(89,243,89,231,108,219,124,222,131,226,136,239,137,248,
+                134,262,120,270,103,272,99,258,91,248,89,243),0xdd8685,0xe88e88);
+            Paint(g,Path(96,252,104,239,119,240,131,243,142,255,151,278,149,288,
+                142,295,135,301,130,302,124,289,110,274,96,252),0xfffbff,0xeaddec);
+            Paint(g,Path(107,270,118,251,133,251,143,267,149,283,139,294,131,299,
+                128,294,113,275,107,270),0xb787aa,0xd8bed7);
+            Line(g,0x774260,1.5f,131,299,134,291,145,287,144,279);
+            float turn=-4.5f+7.8f*Ease(p,0,.18f)-5.6f*Ease(p,.18f,.35f)
+                +4.3f*Ease(p,.35f,.47f)-2*Ease(p,.47f,.65f);
+            var wrist=g.Save();
+            g.TranslateTransform(111,278);
+            g.RotateTransform(turn);
+            g.TranslateTransform(-111,-278);
+            // The shaft, lacquer highlights and ferrule all rotate as one
+            // rigid object. Do not scale the nib or the outline.
+            var pen=g.Save();
+            g.TranslateTransform(81.5f,173);
+            g.RotateTransform(-28);
+            Paint(g,Path(0,0, -1,0,-9,24,-9,25, -9,53,-9,87,-9,119,
+                -9,132,9,132,9,119, 9,87,9,48,9,25, 8,21,1,0,0,0),
+                0xffdf41,0xffb50b,2.2f);
+            Paint(g,Path(-8,24,-7,25,-5,24,-4,23, -4,46,-4,98,-4,116,
+                 -6,117,-7,117,-8,118,-8,93,-8,55,-8,24),0xde8725,0xbc601a);
+            Line(g,0xc66a1d,1.5f,4.3f,24,4,52,4,86,4,116);
+            Line(g,0xffe774,1.45f,6.3f,25,6,60,6,75,6,116);
+            Paint(g,Path(0,1,-3,10,-6,18,-8,25,-5,23,-3,24,-2,25,
+                2,22,4,23,8,25,6,18,2,7,0,1),0xffebce,0xfff9ed);
+            Paint(g,Path(0,0,-1,3,-2,6,-3.6f,10, -1,9,2,9,3.7f,10,
+                2,5,1,2,0,0),0x30111b,0x581827,1.15f);
+            Line(g,0x8f3e26,1.2f,-8,25,-5,23,-3,24,-2,25,2,22,4,23,8,25);
+            Paint(g,Path(-8.7f,116,-4,114,3,114,8.7f,116,11,130,-10,132,-8.7f,116),
+                0xffce91,0xc36f40,1.65f);
+            Line(g,0xfff7f2,3,-1,116.5f,-1,119,-1,121,-1,123);
+            g.Restore(pen);
+            Paint(g,Path(111,284,103,272,95,261,95,245,94,232,109,221,121,223,
+                127,224,130,228,129,233,135,235,136,240,135,245,
+                141,249,141,256,136,260,125,264,121,275,111,284),
+                0xfff9f3,0xffdfd4,1.95f);
+            Paint(g,Path(101,264,109,272,120,270,128,263,123,270,116,278,111,282,
+                108,277,104,270,101,264),0xffd4c7,0xf3a697);
+            Line(g,Fold,1.65f,129,233,124,230.8f,117,232,111.7f,236);
+            Line(g,Fold,1.55f,135,245,130,242,124,244,119,248);
+            Line(g,0xc57368,1.4f,136,260,138,255,134,252,127,255.6f);
+            Line(g,0xfff8f0,1.6f,99,242,99,238,103,233,107,231);
+            g.Restore(wrist);
+            // Foreground lip of the white cuff stays over the wrist.
+            Paint(g,Path(91,250,99,261,104,272,111,284,115,290,116,294,118,298,
+                107,296,101,282,91,250),0xfdf9fd,0xf4eaf5);
+            Line(g,0x5e2841,1.65f,91,250,99,261,104,272,111,284);
+            Line(g,0xd1b7d3,1.25f,111,285,114,290,116,295,117,298);
         }
     }
 }

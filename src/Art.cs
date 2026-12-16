@@ -21,7 +21,8 @@ namespace ShinkuPet
             sheets[1] = Read("dress", Names);
             sheets[2] = Read("casual", Names);
             extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat","point","cheer","punch"});
-            foreach(var pair in Read("rest",new[]{"think","sip","pencil"}))
+            // The unused middle cell used to contain a second cup pose.
+            foreach(var pair in Read("rest",new[]{"think",null,"pencil"}))
                 extras.Add(pair.Key,pair.Value);
             typing = Read("typing",new[]{"daily","dress","casual"});
             sheets[Christmas] = Read("christmas",Names);
@@ -48,6 +49,7 @@ namespace ShinkuPet
                 int size = atlas.Width / 3;
                 for (int i = 0; i < names.Length; i++)
                 {
+                    if(names[i]==null) continue;
                     result.Add(names[i], atlas.Clone(new Rectangle(i%3*size, i/3*size, size, size),atlas.PixelFormat));
                 }
             }

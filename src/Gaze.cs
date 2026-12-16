@@ -17,14 +17,24 @@ namespace ShinkuPet
             private readonly LinearGradientBrush white;
             private readonly int x,y;
 
-            public Eye(Bitmap art,int cx,int top,bool right,bool narrow)
+            public Eye(Bitmap art,int cx,int top,bool right,bool narrow,bool casual)
             {
                 x=cx-36; y=top-10;
-                if(narrow)
+                // Allow the irises room inside the casual lenses without shifting
+                // the lashes, bridge or the thin frames underneath.
+                if(casual && !narrow)
+                {
+                    opening.AddBezier(-26,17,-23,5,-8,-2,4,1);
+                    opening.AddBezier(4,1,14,2,21,9,21,18);
+                    opening.AddBezier(21,18,21,31,12,40,2,40);
+                    opening.AddBezier(2,40,-13,40,-26,32,-26,17);
+                }
+                else if(narrow)
                 {
                     opening.AddBezier(-28,5,-22,-3,-1,-2,14,7);
-                    opening.AddBezier(14,7,24,23,12,34,2,34);
-                    opening.AddBezier(2,34,-15,34,-28,25,-28,5);
+                    float bottom=casual ? 35 : 34;
+                    opening.AddBezier(14,7,24,23,12,bottom,2,bottom);
+                    opening.AddBezier(2,bottom,-15,bottom,-28,25,-28,5);
                 }
                 else
                 {
@@ -87,6 +97,7 @@ namespace ShinkuPet
         };
 
         private Eye left,right;
+        private bool casual;
         private int canvas;
         private float centerX,centerY;
         private float gazeX,gazeY;
@@ -97,6 +108,7 @@ namespace ShinkuPet
         public void Pose(Bitmap art,int outfit,string pose)
         {
             FreeEyes();
+            casual=outfit==2;
             if(outfit==3) return;
             canvas=art.Width;
             if(pose=="read" && outfit==0)
@@ -125,8 +137,8 @@ namespace ShinkuPet
             int pad=canvas-320;
             x1+=pad/2; y1+=pad;
             if(x2!=0) { x2+=pad/2; y2+=pad; }
-            left=new Eye(art,x1,y1,false,narrow);
-            if(x2!=0) right=new Eye(art,x2,y2,true,narrow);
+            left=new Eye(art,x1,y1,false,narrow,casual);
+            if(x2!=0) right=new Eye(art,x2,y2,true,narrow,casual);
             centerX=x2==0 ? x1+36 : (x1+x2)*.5f;
             centerY=y2==0 ? y1+16 : (y1+y2)*.5f+18;
         }
@@ -147,8 +159,8 @@ namespace ShinkuPet
                 double vy=(pointer.Value.Y-originY)*(double)canvas/size-centerY;
                 // Continuous near the face, bounded even on a second monitor.
                 double length=Math.Sqrt(vx*vx+vy*vy+180*180);
-                float targetX=(float)(vx*6.8/length);
-                float targetY=(float)(vy*4.5/length);
+                float targetX=(float)(vx*(casual?4.45:6.8)/length);
+                float targetY=(float)(vy*(casual?2.95:4.5)/length);
                 float blend=lastTime<0 || t-lastTime>150 ? 1 :
                     (float)(1-Math.Exp(-Math.Max(1,t-lastTime)/36.0));
                 lastTime=t;

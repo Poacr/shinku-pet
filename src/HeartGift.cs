@@ -134,42 +134,23 @@ namespace ShinkuPet
             }
             g.Restore(state);
             state=g.Save();
-            g.TranslateTransform(171,152);
-            g.RotateTransform(-15);
-            using(var pen=new Pen(Ink,2.3f))
+            // Keep the rims clear of the raised lashes and the open smile.
+            g.TranslateTransform(173.5f,149);
+            g.RotateTransform(-17.5f);
+            using(var pen=new Pen(Ink,2.3f){StartCap=LineCap.Round,EndCap=LineCap.Round})
+            using(var lens=Curve(14,0, 14,-15,26,-21,44,-21, 62,-21,75,-15,75,-2,
+                75,12,64,19,45,19, 24,19,14,13,14,0))
             {
-                g.DrawBezier(pen,-72,-1,-71,31,-15,31,-13,1);
-                g.DrawBezier(pen,13,1,15,31,71,31,72,-1);
-                g.DrawBezier(pen,-13,5,-8,2,8,2,13,5);
-            }
-            g.Restore(state);
-        }
-
-        // A short upward offering. Keep the face and elbows fixed while
-        // lifting the original heart and the two hands as one piece.
-        internal static void Lift(Graphics g,Bitmap source,int outfit,float p)
-        {
-            float lift=(float)Math.Sin(Math.PI*Math.Min(1,p*2.2f));
-            if(lift<.01f) return;
-            int pad=source.Width-320;
-            var state=g.Save();
-            g.TranslateTransform(pad/2,pad);
-            g.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var gift=Gift())
-            using(var brush=new TextureBrush(source,WrapMode.Clamp))
-            {
-                // Expose the cuffs below each wrist as the gift moves up.
-                Color fabric=outfit==1 ? Color.FromArgb(255,207,191) : Color.FromArgb(229,205,221);
-                Paint(g,Curve(88,285, 86,303,95,308,115,306, 124,305,124,288,116,281,
-                    110,274,89,275,88,285),Cream,fabric,0);
-                Paint(g,Curve(166,281, 168,300,190,307,200,299, 208,294,205,277,200,275,
-                    193,265,169,267,166,281),Cream,fabric,0);
-                Color cloth=outfit==1 ? Cream : Color.FromArgb(173,27,51);
-                Paint(g,Curve(113,303, 132,314,148,305,183,307, 177,292,149,287,122,294,
-                    115,295,112,298,113,303),fabric,cloth,0);
-                brush.TranslateTransform(-pad/2,-pad);
-                g.TranslateTransform(0,-6f*lift);
-                g.FillPath(brush,gift);
+                lens.CloseFigure();
+                g.DrawBezier(pen,-14,4,-9,1,9,1,14,4);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var eye=g.Save();
+                    g.ScaleTransform(side,1);
+                    g.DrawPath(pen,lens);
+                    g.DrawLine(pen,75,-4,80,-8);
+                    g.Restore(eye);
+                }
             }
             g.Restore(state);
         }
