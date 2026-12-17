@@ -88,14 +88,9 @@ Open **手柄互动** to see the XInput controller count. **自动检测并切�
 
 ## Outfits and themes
 
-Open **换装与二创主题…**, pick an outfit and choose **应用装扮** to wear it. All four have keyboard, mouse, game and controller poses. [Compare tea, reading, sleep and heart poses](outfit-actions.png).
+Open **换装与二创主题…**, choose Daily (日常装), White Dress (白裙), Casual (私服) or Christmas (圣诞装), then select **应用装扮**. All four outfits support keyboard, mouse, game and controller interactions.
 
-| Outfit | Details |
-| --- | --- |
-| **日常装** · Daily | A white coat over a blue vest, a sailor collar with two red stripes, a heart cutout in the white panel and a red bow. |
-| **白裙** · White Dress | A white dress with a slim red belt. |
-| **私服** · Casual | A red plaid beret, a red tie and glasses with red lower rims and translucent white highlights along the top. |
-| **圣诞装** · Christmas | A red cape, white fur collar, gold bell and [moving Santa hat](hat-motion.gif). The brim follows her head and the tip and pom-pom sway. The hat shrinks to make room for the headset ears in games. |
+[Compare all four outfits](outfit-actions.png) · [Santa hat in motion](hat-motion.gif)
 
 ### Import or make a theme
 
@@ -141,7 +136,7 @@ Windows encrypts the mailbox nickname, app and tenant IDs, Inbox ID and refresh 
 
 **真红光标…** previews a 64 or 96 px cursor. **启用真红指针** temporarily replaces the normal selection arrow and leaves text and link cursors alone. Closing the panel keeps the cursor active. Choose **恢复启用前的指针** or exit Shinku Pet normally to restore it. After a forced shutdown, reapply your Windows pointer scheme or sign out and back in if needed.
 
-- **To update**, choose **退出桌宠** before replacing the old EXE. Your preferences and imported theme carry over. Import the newer `ReadingTime.zip` again if you want the updated sample.
+- **To update**, choose **退出桌宠** before replacing the old EXE. Your preferences and imported theme carry over.
 - **To remove**, turn off **开机自启动** if enabled, disconnect any mailboxes, choose **退出桌宠** and delete the program. To clear settings, game profiles, the custom theme and remaining local credentials, delete `%LOCALAPPDATA%\ShinkuPet`.
 
 **Do not repost, redistribute or use this project for profit without permission from the relevant rights holders.** See [copyright and terms of use](../COPYRIGHT.md).

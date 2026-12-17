@@ -1,7 +1,7 @@
 <h1 align="center">Shinku Pet · 真红桌宠</h1>
 
 <p align="center">
-  <a href="https://github.com/Poacr">By Poacr</a>　·　<a href="README.md">简体中文</a>　·　<strong>English</strong>　·　<a href="docs/guide.en.md">User guide</a>　·　<a href="https://github.com/Poacr/shinku-pet/releases">Releases</a>　·　<a href="https://github.com/Poacr/shinku-pet/issues">Report an issue</a>
+  <a href="https://github.com/Poacr">By Poacr</a>　·　<a href="README.md">简体中文</a>　·　<strong>English</strong>　·　<a href="docs/guide.en.md">User guide</a>　·　<a href="https://github.com/Poacr/shinku-pet/issues">Report an issue</a>
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@ Switch to a game with a profile and Shinku puts on her cat-ear headset and pulls
 | [Move the pointer](docs/gaze-demo.gif) | Turn on **桌面眼珠跟随鼠标** and Shinku follows the pointer with just her eyes. |
 | [Scroll the wheel](docs/headband-mail.png) | In her Daily outfit, she slips on a cat-ear headband and raises her paws. |
 | [Take a break](docs/rest.gif) | She waits 12–18 seconds between activities. In her Daily outfit, she might think, adjust her glasses, wave a pencil, fold her arms or hold up a heart. In all four outfits, she drinks tea, reads and falls asleep after 60 seconds without input. |
-| [Change outfits](docs/outfit-actions.png) | Play in the Daily outfit, White Dress, Casual outfit with a plaid beret or Christmas outfit. Watch the [pom-pom on her Santa hat](docs/hat-motion.gif) sway as she moves. |
+| [Change outfits](docs/outfit-actions.png) | Right-click and open **换装与二创主题**. Game mode works with all four outfits, including Christmas. |
 | [Get a new Outlook message](docs/guide.en.md#outlook-alerts) | Connect a Microsoft-hosted personal, school or work mailbox. When a new message arrives in your Inbox, she puts on her Daily outfit and holds up an envelope. Try **预览举信** before connecting. |
 
 <p align="center">
@@ -75,8 +75,6 @@ Run this command from the repository root in Windows PowerShell.
 
 The script compiles the app, runs the tests and writes the EXE, sample theme and Windows ZIP to `dist`. [Windows builds](https://github.com/Poacr/shinku-pet/actions/workflows/windows.yml)
 
-## Credits and copyright
-
-Shinku Pet is an unofficial fan project by [Poacr](https://github.com/Poacr). [草薙真红’s desktop pet video](https://www.bilibili.com/video/BV1YwywzRE5j/) inspired the interactions. The outfits were redrawn using character stickers as references. The demo GIFs use the app’s renderer with simulated input. [Art notes in Chinese](docs/art-prompts.md)
+## Copyright
 
 © 2026 [Poacr](https://github.com/Poacr). The character and third-party materials belong to their respective rights holders. Personal, noncommercial use is welcome. Please share the [project link](https://github.com/Poacr/shinku-pet). **No reposting, redistribution or commercial use without permission.** [Full copyright notice](COPYRIGHT.md)
