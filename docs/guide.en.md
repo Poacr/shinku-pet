@@ -4,14 +4,14 @@
 
 The app uses Chinese menus. Right-click Shinku or her icon in the Windows system tray to find the labels in **bold**.
 
-[Desktop](#desktop-controls) · [Idle and sleep](#idle-and-sleep) · [Games](#game-mode) · [Controllers](#controllers) · [Outfits and themes](#outfits-and-themes) · [Outlook](#outlook-alerts) · [Cursor and removal](#cursor-and-removal)
+[Desktop demo](demo.gif) · [Desktop](#desktop-controls) · [Idle and sleep](#idle-and-sleep) · [Games](#game-mode) · [Controllers](#controllers) · [Outfits and themes](#outfits-and-themes) · [Outlook](#outlook-alerts) · [Cursor and removal](#cursor-and-removal)
 
 ## Desktop controls
 
 | To do this | Try this |
 | --- | --- |
 | Move or resize Shinku | Drag her with the left mouse button. **锁定位置** locks her position. **桌宠大小** offers five sizes from 112 to 320 px, with 200 px as the default. |
-| Give her a pat | Hold the left button on Shinku without dragging. She closes her eyes, then peeks. Release after at least 0.23 seconds to see her hold up a heart. This works on the desktop with **固定握柄** off. |
+| Give her a pat | Hold the left button on Shinku without dragging. She closes her eyes, then peeks. Release after at least 0.23 seconds to see her hold up a heart. This works on the desktop with **固定握柄** off. If it is on, she winks instead. |
 | See mouse reactions | Left-click elsewhere for a poke or right-click to see her raise a hand. In the Daily outfit, scrolling adds a cat-ear headband and a paw pose. A middle-click gives just the paws. |
 | Click through her | Enable **鼠标与触摸穿透** to pass clicks and touches to the window underneath. Right-click the tray icon to turn it off. |
 | Hide or find her | Left-click the tray icon to hide or show her. Launching the EXE again brings her back if hidden, or moves her to the lower right of the primary display if visible. **移回主屏右下角** also returns her there. |
@@ -78,7 +78,9 @@ The ten presets cover Monster Hunter: World, Monster Hunter Rise, CS2, Celeste, 
 
 ## Controllers
 
-Open **手柄互动** to see the XInput controller count. **自动检测并切换** lets controller input switch Shinku into the controller pose. Press A for a hop, X for a wink, B for a surprised look or Y for a celebratory hop. The D-pad, both sticks, shoulder buttons and triggers also have reactions.
+While the game desk is visible, controller input only resets the sleep timer. To see controller poses in a game, choose **游戏模式 → 关闭游戏模式** to turn off game mode.
+
+Open **手柄互动** to see the XInput controller count. **自动检测并切换** lets controller input switch Shinku into the controller pose. Press A or Y for a hop, X for a wink or B for a surprised look. The D-pad, both sticks, shoulder buttons and triggers also have reactions.
 
 - A detected keypress or mouse click returns her to desktop controls. She allows about 1.2 seconds for a disconnected controller to reconnect.
 - Enable **固定握柄** to keep the controller pose even without a controller. Keyboard bubbles can still appear.
@@ -120,7 +122,7 @@ On the desktop, try **Outlook 来信提醒 → 预览举信** for a preview with
 
 1. Register an app in [Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade). For both personal and school accounts, select accounts in any organizational directory and personal Microsoft accounts. If your organization restricts registration or consent, contact its administrator.
 2. Under **Authentication → Add a platform → Mobile and desktop applications**, set the redirect URI to `http://localhost`. Under **API permissions**, add the Microsoft Graph delegated permission `Mail.ReadBasic`. See [Microsoft’s desktop app registration guide](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration).
-3. Copy the **Application (client) ID** from **Overview**. In Shinku Pet, open **Outlook 来信提醒 → 管理邮箱… → 添加邮箱**. Enter a nickname under **邮箱昵称** and paste the ID into **应用程序（客户端）ID**. Leave **目录（租户）ID** blank for a multitenant app. For a single-tenant app, enter the directory ID.
+3. Copy the **Application (client) ID** from **Overview**. In Shinku Pet, open **Outlook 来信提醒 → 管理邮箱…**. The **添加邮箱** form opens automatically for your first account. For another mailbox, click **添加邮箱**. The **配置步骤** link on this form opens the setup steps. Enter a nickname under **邮箱昵称** and paste the ID into **应用程序（客户端）ID**. Leave **目录（租户）ID** blank for a multitenant app. For a single-tenant app, enter the directory ID.
 4. Choose **登录并添加** and sign in on Microsoft's page in your browser. Never enter a password or client secret in Shinku Pet. Repeat for each mailbox. You can reuse the same multitenant app ID.
 
 ### When the envelope appears

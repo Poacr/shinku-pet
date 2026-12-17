@@ -1,7 +1,7 @@
 <h1 align="center">Shinku Pet · 真红桌宠</h1>
 
 <p align="center">
-  <a href="README.md">简体中文</a>　·　<strong>English</strong>　·　<a href="docs/guide.en.md">User guide</a>　·　<a href="https://github.com/Poacr/shinku-pet/releases">Releases</a>　·　<a href="https://github.com/Poacr/shinku-pet/issues">Report an issue</a>
+  <a href="https://github.com/Poacr">By Poacr</a>　·　<a href="README.md">简体中文</a>　·　<strong>English</strong>　·　<a href="docs/guide.en.md">User guide</a>　·　<a href="https://github.com/Poacr/shinku-pet/releases">Releases</a>　·　<a href="https://github.com/Poacr/shinku-pet/issues">Report an issue</a>
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@ Shinku Pet runs on **Windows 10 and 11** with **.NET Framework 4.8**. The app us
 
 1. Extract the ZIP and run `ShinkuPet.exe`. The standalone EXE also includes all four outfits.
 2. Choose **只看敲键动作** on first launch and type a few letters to see Shinku tap along. Choose **显示键位气泡** if you want key names and repeat counts like `A × 3`.
-3. Drag Shinku to a corner of your screen. Hold the left mouse button on her without moving, wait for her eyes to close, then let go. She’ll hold up a heart.
+3. Drag Shinku to a corner of your screen. Hold the left mouse button on her without moving, wait for her eyes to close, then let go. She’ll hold up a heart. If **固定握柄** is on, she’ll wink instead.
 4. Right-click Shinku or her tray icon to change outfits, resize her or let clicks pass through. Left-click the tray icon to hide or show her.
 
 > [!CAUTION]
@@ -43,7 +43,7 @@ Switch to a game with a profile and Shinku puts on her cat-ear headset and pulls
 
 - **Try it on the desktop** — Pick a preset under **游戏模式 → 手动固定游戏**. Choose **自动识别前台游戏** to resume automatic switching.
 - **Pick your keys** — Choose 1–12 keys per game under **配置游戏与按键**. For labels only in games, select **只看敲键动作** on the desktop, then enable **游戏模式 → 显示游戏键位**.
-- **Grab a controller** — Press A on an XInput controller for a little jump or X for a wink. Try **手柄互动 → 试看手柄动作** for a preview without a controller.
+- **Grab a controller** — The game desk takes priority over controller poses. To see those poses, select **游戏模式 → 关闭游戏模式** to turn off game mode. Press A on an XInput controller for a little jump or X for a wink. Try **手柄互动 → 试看手柄动作** for a preview without a controller.
 
 [Game profiles and troubleshooting](docs/guide.en.md#game-mode) · [Controller guide](docs/guide.en.md#controllers) · [Headset preview](docs/game-preview.png)
 
@@ -77,6 +77,6 @@ The script compiles the app, runs the tests and writes the EXE, sample theme and
 
 ## Credits and copyright
 
-Shinku Pet is an independent, unofficial fan project. [草薙真红’s desktop pet video](https://www.bilibili.com/video/BV1YwywzRE5j/) inspired the interactions. The outfits were redrawn using character stickers as references. The demo GIFs use the app’s renderer with simulated input. [Art notes in Chinese](docs/art-prompts.md)
+Shinku Pet is an unofficial fan project by [Poacr](https://github.com/Poacr). [草薙真红’s desktop pet video](https://www.bilibili.com/video/BV1YwywzRE5j/) inspired the interactions. The outfits were redrawn using character stickers as references. The demo GIFs use the app’s renderer with simulated input. [Art notes in Chinese](docs/art-prompts.md)
 
 © 2026 [Poacr](https://github.com/Poacr). The character and third-party materials belong to their respective rights holders. Personal, noncommercial use is welcome. Please share the [project link](https://github.com/Poacr/shinku-pet). **No reposting, redistribution or commercial use without permission.** [Full copyright notice](COPYRIGHT.md)

@@ -7,6 +7,8 @@ using System.Windows.Forms;
 
 [assembly:AssemblyTitle("真红桌宠")]
 [assembly:AssemblyProduct("Shinku Pet")]
+[assembly:AssemblyCompany("Poacr")]
+[assembly:AssemblyCopyright("© 2026 Poacr. All rights reserved.")]
 [assembly:AssemblyVersion("1.5.7.0")]
 [assembly:AssemblyFileVersion("1.5.7.0")]
 

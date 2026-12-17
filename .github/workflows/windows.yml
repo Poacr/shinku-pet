@@ -43,6 +43,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
           RELEASE_NOTES: |
+            **项目作者 · Created by [Poacr](https://github.com/Poacr)**
+
             **[中文介绍](https://github.com/Poacr/shinku-pet#readme) · [English](https://github.com/Poacr/shinku-pet/blob/main/README.en.md)**
 
             推荐下载 `ShinkuPet-Windows.zip`，解压后运行 `ShinkuPet.exe`。完整包内含「阅读时光」示例主题和使用说明。也可以单独下载 EXE。首次启动可选择是否显示按键名称，输入密码时请暂停输入互动。
