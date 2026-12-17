@@ -1,7 +1,7 @@
 <h1 align="center">真红桌宠 · Shinku Pet</h1>
 
 <p align="center">
-  <a href="https://github.com/Poacr">作者 Poacr</a>　·　<strong>简体中文</strong>　·　<a href="README.en.md">English</a>　·　<a href="docs/guide.zh-CN.md">使用指南</a>　·　<a href="https://github.com/Poacr/shinku-pet/issues">问题反馈</a>
+  <a href="https://github.com/Poacr">作者 Poacr</a>　·　<strong>简体中文</strong>　·　<a href="README.en.md">English</a>　·　<a href="docs/guide.zh-CN.md">使用指南</a>　·　<a href="https://github.com/Poacr/shinku-pet/releases">历史版本</a>　·　<a href="https://github.com/Poacr/shinku-pet/issues">问题反馈</a>
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@
 | [移动鼠标](docs/gaze-demo.gif) | 打开 **桌面眼珠跟随鼠标**，她会抬眼看向指针，头和身体留在原位。 |
 | [滚动滚轮](docs/headband-mail.png) | 穿日常装时，她会戴上猫耳发箍，举起两只猫爪。 |
 | [停下来歇一会儿](docs/rest.gif) | 两个待机动作之间会休息 12～18 秒。日常装会思考、推眼镜、挥铅笔、抱臂或举心。四套装扮都会喝茶、看书，连续 60 秒没操作就趴下睡觉。 |
-| [换套衣服](docs/outfit-actions.png) | 右键打开 **换装与二创主题**。日常装、白裙、私服和圣诞装都支持游戏模式。 |
+| [换套衣服](docs/outfit-actions.png) | 日常装、白裙、红格贝雷帽私服和圣诞装都能陪你打游戏。[圣诞帽的小绒球](docs/hat-motion.gif)还会随动作轻轻回摆。 |
 | [收到 Outlook 新邮件](docs/guide.zh-CN.md#outlook-来信提醒) | 连接微软托管的个人、学校或工作邮箱后，收件箱有新邮件时，她会换上日常装举起信封。可先用 **预览举信** 试看。 |
 
 <p align="center">
@@ -75,6 +75,8 @@
 
 脚本会编译并运行测试，在 `dist` 生成程序、示例主题和完整压缩包。[查看 Windows 构建记录](https://github.com/Poacr/shinku-pet/actions/workflows/windows.yml)
 
-## 版权声明
+## 创作来源与版权
+
+本项目是 [Poacr](https://github.com/Poacr) 独立制作的非官方同人桌宠。交互灵感来自视频作者草薙真红的[《二阶堂真红桌宠分享》](https://www.bilibili.com/video/BV1YwywzRE5j/)，服装参考表情图改绘。演示动图由程序渲染器配合模拟输入生成。[美术制作记录](docs/art-prompts.md)
 
 © 2026 [Poacr](https://github.com/Poacr)。角色及第三方素材的权利归各自权利人所有。欢迎个人非营利使用并分享[项目链接](https://github.com/Poacr/shinku-pet)。**未经授权，禁止转载、二次分发或用于营利。** [完整版权说明](COPYRIGHT.md)
