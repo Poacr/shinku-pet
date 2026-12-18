@@ -73,6 +73,8 @@ After **60 seconds without input**, Shinku falls asleep in any built-in outfit, 
 
 By default, Shinku checks which game is in the foreground. When it matches a profile, a small desk appears. The hand on the left of the screen taps the keyboard and the one on the right moves the mouse. Switching away clears the keys and mouse position and restores desktop controls. Game mode takes priority over **固定握柄**.
 
+When you drag Shinku to a screen edge, the whole desk stays in the work area. If she needs more room when a game starts, she moves inward temporarily. She returns to her previous desktop position when you leave the game unless you dragged her to a new spot.
+
 ### Set up a game
 
 1. Open **游戏模式 → 配置游戏与按键**. Edit a profile or choose **＋ 添加游戏**. Pick a running game from the list, use **浏览…** to browse, or type its EXE filename. If a launcher starts the game, check which EXE actually runs the game.

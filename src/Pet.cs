@@ -139,7 +139,6 @@ namespace ShinkuPet
             connected=input.ConnectedCount;
             if(menuActive) UpdateStatus();
             motion.Prune(t);
-            if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
             Draw();
             UpdateFrameRate(t);
         }
@@ -157,7 +156,7 @@ namespace ShinkuPet
         {
             if(Suppressed) return;
             long t=Now;
-            if(!smoke) KeepBoardOnScreen();
+            if(!smoke) KeepOnScreen();
             Point? pointer=null;
             if(!smoke && Interactive && prefs.MouseMotion && prefs.Outfit!=3 && !motion.Board.Active &&
                 !motion.Holding && motion.TouchStart<0 && demo<0)
@@ -256,12 +255,35 @@ namespace ShinkuPet
             Location=new Point(work.Right-Width-12,work.Bottom-Height-12);
         }
 
+        // Only the standing sprite has transparent space to spare at the sides.
+        // Use the same bounds for mouse events and painting, including the
+        // last mouse event before a release saves the window position.
+        private static Point FitToWorkArea(Point p,Rectangle work,Size frame,int margin)
+        {
+            return new Point(Math.Max(work.Left-margin,Math.Min(p.X,work.Right-frame.Width+margin)),
+                Math.Max(work.Top,Math.Min(p.Y,work.Bottom-frame.Height)));
+        }
+
         private Point Fit(Point p)
         {
             var work=Screen.FromRectangle(new Rectangle(p,Size)).WorkingArea;
-            int margin=prefs.Size/11;
-            return new Point(Math.Max(work.Left-margin,Math.Min(p.X,work.Right-Width+margin)),
-                Math.Max(work.Top,Math.Min(p.Y,work.Bottom-Height)));
+            return FitToWorkArea(p,work,Size,prefs.Size/11);
+        }
+
+        private void KeepOnScreen()
+        {
+            if(!motion.Board.Active)
+            {
+                Point restored=Fit(desktopPosition ?? Location);
+                desktopPosition=null;
+                if(restored!=Location) Location=restored;
+                return;
+            }
+            Point fitted=FitToWorkArea(Location,Screen.FromControl(this).WorkingArea,Size,0);
+            if(fitted==Location) return;
+            // Entering a game can temporarily pull the wider desk inwards.
+            if(!desktopPosition.HasValue && !motion.Dragging) desktopPosition=Location;
+            Location=fitted;
         }
 
         private void Rebuild()
@@ -301,15 +323,29 @@ namespace ShinkuPet
         {
             base.OnMouseMove(e);
             if(motion.TouchStart<0 || prefs.Locked || Through) return;
-            Point p=Control.MousePosition;
+            DragTo(Control.MousePosition);
+        }
+
+        private void DragTo(Point p)
+        {
             int dx=p.X-down.X,dy=p.Y-down.Y;
-            if(Math.Abs(dx)+Math.Abs(dy)>6) motion.Dragging=true;
-            if(motion.Dragging)
+            if(!motion.Dragging && Math.Abs(dx)+Math.Abs(dy)<=6) return;
+            motion.Dragging=true;
+            var requested=new Point(origin.X+dx,origin.Y+dy);
+            Point next;
+            if(motion.Board.Active)
             {
-                desktopPosition=null;
-                Location=Fit(new Point(origin.X+dx,origin.Y+dy));
-                motion.Drag.Sample(Location.X-origin.X,Now);
+                // Follow the monitor under the cursor even when the desk is
+                // pinned at a shared edge. Discard excess travel on each axis
+                // so reversing direction moves the desk immediately.
+                next=FitToWorkArea(requested,Screen.FromPoint(p).WorkingArea,Size,0);
+                down.Offset(requested.X-next.X,requested.Y-next.Y);
             }
+            else next=Fit(requested);
+            if(next==Location) return;
+            desktopPosition=null;
+            Location=next;
+            motion.Drag.Sample(Location.X-origin.X,Now);
         }
 
         protected override void OnMouseUp(MouseEventArgs e)

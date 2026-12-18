@@ -74,8 +74,79 @@ namespace ShinkuPet
             ApplyGame(null,true,Now);
         }
 
+        private void CheckDragBounds()
+        {
+            // Negative monitor coordinates and taskbars on different sides.
+            foreach(int size in Preferences.Sizes)
+            foreach(var work in new[]{new Rectangle(-1860,-200,1860,1080),new Rectangle(0,45,2560,1483)})
+            {
+                var frame=new Size(size+size/4,size+size/4);
+                var edge=new Point(work.Right-frame.Width,work.Bottom-frame.Height);
+                if(FitToWorkArea(new Point(work.Left-100,work.Top-100),work,frame,0)!=work.Location ||
+                   FitToWorkArea(new Point(work.Right,work.Bottom),work,frame,0)!=edge ||
+                   FitToWorkArea(edge,work,frame,0)!=edge)
+                    throw new Exception("Game bounds for size "+size);
+            }
+
+            // Exercise the actual window without moving the system pointer.
+            // Run before Show, restoring the off-screen smoke-test location.
+            Point original=Location;
+            var area=Screen.PrimaryScreen.WorkingArea;
+            var centre=new Point(area.Left+(area.Width-Width)/2,area.Top+(area.Height-Height)/2);
+            for(int x=-1;x<=1;x++)
+            for(int y=-1;y<=1;y++)
+            {
+                if(x==0 && y==0) continue;
+                motion.SwitchGame(profiles[0],Now);
+                origin=Location=centre;
+                down=new Point(Left+Width/2,Top+Height/2);
+                motion.TouchStart=Now;
+                var cursor=new Point(x<0?area.Left:x>0?area.Right-1:down.X,
+                    y<0?area.Top:y>0?area.Bottom-1:down.Y);
+                var edge=new Point(x<0?area.Left:x>0?area.Right-Width:centre.X,
+                    y<0?area.Top:y>0?area.Bottom-Height:centre.Y);
+                DragTo(cursor);
+                if(Location!=edge) throw new Exception("Game drag crossed the edge before paint");
+                KeepOnScreen();
+                DragTo(cursor);
+                if(Location!=edge) throw new Exception("Repeated edge input jittered");
+                DragTo(new Point(cursor.X-x,cursor.Y-y));
+                if(Location!=new Point(edge.X-x,edge.Y-y)) throw new Exception("Stuck at game edge on reversal");
+                DragTo(cursor);
+                FinishTouch(Now,true); // Release arrives before the next paint.
+                if(Location!=edge || desktopPosition.HasValue) throw new Exception("Saved game position");
+                KeepOnScreen();
+                motion.SwitchGame(null,Now);
+                KeepOnScreen();
+                if(Location!=edge) throw new Exception("Game exit undid an intentional move");
+            }
+
+            // A desk which shifted automatically should move back on exit,
+            // even if the user dragged outwards without moving the window.
+            var desktop=Fit(new Point(area.Right-Width+prefs.Size/11,centre.Y));
+            if(desktop.X!=area.Right-Width+prefs.Size/11) throw new Exception("Desktop margin");
+            Location=desktop;
+            motion.SwitchGame(profiles[0],Now);
+            KeepOnScreen();
+            if(Right!=area.Right || desktopPosition!=desktop) throw new Exception("Temporary game inset");
+            origin=Location;
+            down=new Point(Left+Width/2,Top+Height/2);
+            motion.TouchStart=Now;
+            DragTo(new Point(area.Right-1,down.Y));
+            FinishTouch(Now,true);
+            motion.SwitchGame(null,Now);
+            KeepOnScreen();
+            if(Location!=desktop || desktopPosition.HasValue) throw new Exception("Lost desktop margin after game");
+            Location=original;
+        }
+
         internal void CheckWindow()
         {
+            // Show and tray recall can both restart the timer while the menu
+            // pumps messages. Only the separate --smoke-test run should close
+            // its window at 320 ms. This test drives the window explicitly.
+            timer.Tick-=Tick;
+            CheckDragBounds();
             int mask=0x80000 | 0x08000000 | 0x80;
             if((ReadStyle(Handle,-20)&mask)!=mask) throw new Exception("Missing layered or no-activate style");
             PassThrough(true);

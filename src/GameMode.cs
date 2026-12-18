@@ -13,24 +13,6 @@ namespace ShinkuPet
         private bool Interactive { get { return Visible && !Suppressed && !closing && !dialog && !prefs.Paused && !menuActive; } }
         private bool Through { get { return prefs.Through; } }
 
-        // Desktop mode allows the transparent edge outside the work area.
-        // The game mouse and keycaps occupy that margin, so shift temporarily.
-        private void KeepBoardOnScreen()
-        {
-            if(!motion.Board.Active)
-            {
-                if(desktopPosition.HasValue) Location=Fit(desktopPosition.Value);
-                desktopPosition=null;
-                return;
-            }
-            var work=Screen.FromControl(this).WorkingArea;
-            var p=new Point(Math.Max(work.Left,Math.Min(Left,work.Right-Width)),
-                Math.Max(work.Top,Math.Min(Top,work.Bottom-Height)));
-            if(p==Location) return;
-            if(!desktopPosition.HasValue && !motion.Dragging) desktopPosition=Location;
-            Location=p;
-        }
-
         private void SyncGame(long t)
         {
             if (smoke || menuActive) return;
