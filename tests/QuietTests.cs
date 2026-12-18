@@ -51,7 +51,7 @@ namespace ShinkuPet
                         if(m.Pose(t,outfit)!="feather") continue;
                         Check(i>=20000 && i+Feather.Duration<=60000 && t-prior>=720000 && t>=360000,"rare slot");
                         Check(m.Pose(t+Feather.Duration-1,outfit)=="feather" &&
-                              m.Pose(t+Feather.Duration,outfit)==(i+Feather.Duration==60000?"sleep":"idle"),"complete landing");
+                              m.Pose(t+Feather.Duration,outfit)==(i+Feather.Duration==60000?"sleep":"idle"),"complete feather pass");
                         visits++;
                         prior=t;
                         i+=Feather.Duration;
@@ -68,6 +68,52 @@ namespace ShinkuPet
             for(int x=area.Left;x<area.Right;x++)
                 if(a.GetPixel(x,y)!=b.GetPixel(x,y)) return false;
             return true;
+        }
+
+        private static void WatchFeather(Art art,int id)
+        {
+            string label=" (outfit "+id+")";
+            var start=Feather.Center(0,id);
+            var cheek=Feather.Center(.6f,id);
+            var end=Feather.Center(.83f,id);
+            Check(start.Y<0 && cheek.X>50 && cheek.Y>180 && cheek.Y<225 &&
+                end.X<cheek.X && end.Y>275,"upper left, cheek, then past hair"+label);
+            Check(Feather.Look(0,id).IsEmpty && Feather.Look(1,id).IsEmpty,"neutral gaze at both ends"+label);
+            float y=start.Y;
+            for(int ms=0;ms<Feather.Duration;ms+=40)
+            {
+                var p=Feather.Center(ms/(float)Feather.Duration,id);
+                Check(p.X>0 && p.X<90 && p.Y>=y && p.Y-y<5,"continuous descent"+label);
+                y=p.Y;
+            }
+
+            // Compare against the standing pose at the same breathing phase.
+            // The plume may cross the left sleeve but never the clasped hands.
+            var still=new Motion(317);
+            var motion=new Motion(317);
+            using(var idle=new Renderer(art,still,256))
+            using(var watch=new Renderer(art,motion,256))
+            {
+                motion.Play("feather",0,Feather.Duration);
+                for(int i=0;i<30;i++)
+                {
+                    int ms=Feather.Duration*i/30;
+                    Check(watch.Draw(id,ms),"feather should advance"+label);
+                    Check(watch.Frame.GetPixel(0,0).A==0,"transparent corner"+label);
+                    still.Clear(ms);
+                    idle.Draw(id,ms);
+                    Check(Same(idle.Frame,watch.Frame,new Rectangle(133,250,80,67)),"hands stay at rest"+label);
+                    var u=ms/(float)Feather.Duration;
+                    bool plume=!Same(idle.Frame,watch.Frame,new Rectangle(0,0,100,320));
+                    if(u==0 || u>.95f) Check(!plume,"no residual feather"+label);
+                    if(u>.1f && u<.85f) Check(plume,"visible feather"+label);
+                    if(i==6 || i==24) GazeTests.CheckFeather(idle.Frame,watch.Frame,id,i==6);
+                }
+                Check(watch.Draw(id,Feather.Duration),"return to standing"+label);
+                still.Clear(Feather.Duration);
+                idle.Draw(id,Feather.Duration);
+                Check(Same(idle.Frame,watch.Frame,new Rectangle(Point.Empty,idle.Frame.Size)),"clean return to idle"+label);
+            }
         }
 
         private static void Render(Art art)
@@ -90,6 +136,7 @@ namespace ShinkuPet
             Check(QuietMotion.Lift(1100,"sleep")<QuietMotion.Lift(1100,"idle")*.3,"sleeping breath");
             foreach(int id in new[]{0,1,2,Art.Christmas})
             {
+                WatchFeather(art,id);
                 var m=new Motion(317);
                 using(var r=new Renderer(art,m,256))
                 {
@@ -104,13 +151,10 @@ namespace ShinkuPet
                         Check(Same(shut,r.Frame,new Rectangle(0,242,320,78)),"still book and hands");
                     }
                     m.Play("feather",t,Feather.Duration);
-                    for(int j=0;j<Feather.Duration;j+=180)
-                    {
-                        Check(r.Draw(id,t+j),"feather should advance");
-                        Check(r.Frame.GetPixel(0,0).A==0,"transparent corner");
-                    }
-                    m.Key("Q",t+5300,false);
-                    Check(m.Pose(t+5300,id)=="type" && r.Draw(id,t+5300),"input interrupts feather");
+                    int interrupt=t+Feather.Duration/2;
+                    r.Draw(id,interrupt-16);
+                    m.Key("Q",interrupt,false);
+                    Check(m.Pose(interrupt,id)=="type" && r.Draw(id,interrupt),"input interrupts feather");
                     using(var body=(Bitmap)art.Get(id,"sleep").Clone())
                     {
                         var original=art.Get(id,"sleep");

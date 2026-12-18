@@ -24,10 +24,10 @@
 - **Custom themes** &nbsp; [Import and export ZIP themes](docs/guide.en.md#import-or-make-a-theme) or make your own from a single standing pose on a transparent background. The Windows ZIP includes the Reading Time sample theme.
 
 <p align="center">
-  <img src="docs/quiet-moments.png" width="800" alt="Shinku catching a white feather, smelling a flower, adjusting her glasses and holding hot cocoa">
+  <img src="docs/quiet-moments.png" width="800" alt="Shinku watching a white feather fall, smelling a flower, adjusting her glasses and holding hot cocoa">
 </p>
 
-Shinku’s eyes follow the lines of her book. She leans in to smell a flower in her white dress, adjusts her glasses in her plaid beret and warms her hands around a mug of cocoa in her Christmas outfit. Occasionally, a white feather drifts down and lands on her fingertip.
+Shinku’s eyes follow the lines of her book. She leans in to smell a flower in her white dress, adjusts her glasses in her plaid beret and warms her hands around a mug of cocoa in her Christmas outfit. Every so often, she [watches a white feather drift past her cheek](docs/white-feather.gif).
 
 Shinku can [step out of the way](docs/guide.en.md#fullscreen-video-and-presentations) during full-screen videos and presentations. She breathes more slowly and updates less often while asleep. Rendering stops when you hide her or lock the screen.
 

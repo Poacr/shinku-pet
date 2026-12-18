@@ -65,7 +65,7 @@ Each outfit has its own set of regular actions. Shinku shuffles them each round 
 | Think | 3.2 seconds | Daily |
 | Fold arms | 2.65 seconds | Daily |
 
-On rare occasions, a white feather drifts down. Shinku watches it fall and holds out a finger for it to land on.
+In any of the four built-in outfits, Shinku occasionally watches a white feather drift down from the upper left. Her hands stay clasped as her eyes follow the feather past her cheek and the ends of her hair. She then looks ahead again. The gesture lasts about 5.4 seconds.
 
 After **60 seconds without input**, Shinku falls asleep in any built-in outfit, including during game mode or while holding a controller. If the next action would run past that point, she waits quietly. Her breathing slows as she sleeps. The app redraws less often and checks the controller less frequently to save power. Move the mouse a little, click or press a monitored key to wake her. She returns to the previous mode.
 

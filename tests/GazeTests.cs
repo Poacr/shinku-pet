@@ -74,6 +74,20 @@ namespace ShinkuPet
             return new PointF((float)(xSum/total),(float)(ySum/total));
         }
 
+        internal static void CheckFeather(Bitmap idle,Bitmap watching,int outfit,bool above)
+        {
+            int[] reference=Pixels(idle), frame=Pixels(watching);
+            // Include the lower eye position under the Christmas hat.
+            var eyes=new[]{Rectangle.FromLTRB(131,196,202,292),Rectangle.FromLTRB(213,188,282,286)};
+            foreach(var eye in eyes)
+            {
+                var a=Iris(reference,idle.Width,eye);
+                var b=Iris(frame,watching.Width,eye);
+                if(b.X>=a.X || (above ? b.Y>=a.Y : b.Y<=a.Y))
+                    throw new Exception("Feather gaze should point "+(above?"up":"down")+" and left for outfit "+outfit);
+            }
+        }
+
         private static void Settling(Art art)
         {
             var m=new Motion();

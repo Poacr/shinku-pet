@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly:AssemblyProduct("Shinku Pet")]
 [assembly:AssemblyCompany("Poacr")]
 [assembly:AssemblyCopyright("© 2026 Poacr. All rights reserved.")]
-[assembly:AssemblyVersion("1.7.0.0")]
-[assembly:AssemblyFileVersion("1.7.0.0")]
+[assembly:AssemblyVersion("1.7.1.0")]
+[assembly:AssemblyFileVersion("1.7.1.0")]
 
 namespace ShinkuPet
 {

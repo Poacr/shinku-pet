@@ -18,6 +18,7 @@ namespace ShinkuPet
         public readonly Bitmap Labels;
         public readonly GameDisplay Panel;
         private readonly Gaze gaze=new Gaze();
+        private readonly Feather plume=new Feather();
         public bool EyesMoving { get { return gaze.Moving; } }
         private readonly int unit;
         private string cached;
@@ -221,16 +222,14 @@ namespace ShinkuPet
             // reverse a gesture to get out of it.
             float u=active ? p : progress;
             bool feather=pose=="feather";
-            string drawing=feather ? (u<Feather.Reach ? "idle" : "left") : pose;
+            string drawing=feather ? "idle" : pose;
             PointF? attention=null;
             float lid=0;
             if(pose=="read" && outfit!=3)
                 attention=QuietMotion.Read(u,out lid);
             else if(feather)
             {
-                var tip=Feather.Tip(u,outfit);
-                float watch=QuietMotion.Ease(u*8)*QuietMotion.Ease((1-u)*10);
-                attention=new PointF((tip.X-176)*.03f*watch,(tip.Y-157)*.019f*watch);
+                attention=Feather.Look(u,outfit);
             }
             FloatingHearts=pose=="love";
             float end=progress>=0 && outfit==0 ? GestureDetails.End(pose) :
@@ -260,7 +259,7 @@ namespace ShinkuPet
             int flex=outfit==3 ? 0 : QuietMotion.Flex(t,pose,p,drag,active && pose!="read" && pose!="tea" && !feather);
             bool same=cached==drawing && cachedOutfit==outfit && lastStep==step && lastBend==bend && lastFlex==flex;
             float baseline=Frame.Height-lift-.026f*s;
-            int baselineQ=!active && !motion.Dragging && outfit!=3
+            int baselineQ=(!active || feather) && !motion.Dragging && outfit!=3
                 ? (int)Math.Round(baseline*Phases) : (int)Math.Round(baseline)*Phases;
             int phaseY=baselineQ%Phases;
             Cache(drawing,outfit,step==steps ? end : progress,step,phaseY,bend,flex);
@@ -298,7 +297,7 @@ namespace ShinkuPet
                     float scale=sprite.Width/(float)canvas;
                     g.ScaleTransform(scale,scale);
                     g.TranslateTransform((canvas-320)/2,canvas-320);
-                    if(feather) Feather.Paint(g,u,outfit);
+                    if(feather) plume.Paint(g,u,outfit,scale);
                     else if(pose=="cocoa") QuietMotion.Steam(g,u);
                     else QuietMotion.ReadLids(g,outfit,lid);
                 }
@@ -353,6 +352,7 @@ namespace ShinkuPet
         {
             Panel.Dispose();
             gaze.Dispose();
+            plume.Dispose();
             foreach(var image in offsets) if(image!=null) image.Dispose();
             if(work!=null) work.Dispose();
             Frame.Dispose();
