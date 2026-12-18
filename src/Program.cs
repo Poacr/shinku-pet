@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly:AssemblyProduct("Shinku Pet")]
 [assembly:AssemblyCompany("Poacr")]
 [assembly:AssemblyCopyright("© 2026 Poacr. All rights reserved.")]
-[assembly:AssemblyVersion("1.5.7.0")]
-[assembly:AssemblyFileVersion("1.5.7.0")]
+[assembly:AssemblyVersion("1.6.0.0")]
+[assembly:AssemblyFileVersion("1.6.0.0")]
 
 namespace ShinkuPet
 {
@@ -27,14 +27,15 @@ namespace ShinkuPet
                 {
                     using(var art=new Art())
                     using(var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
-                    using(var pet=new Pet(art,icon,new Preferences { First=false, Paused=true },null,true))
+                    using(var pet=new Pet(art,icon,new Preferences { First=false, Paused=true },true))
                         Application.Run(pet);
                     return;
                 }
                 bool first;
-                using (var recall=new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Poacr.ShinkuPet.Recall",out first))
+                // Retain the original instance name for compatibility with earlier installations.
+                using (var instance=new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Poacr.ShinkuPet.Recall",out first))
                 {
-                    if (!first) { recall.Set(); return; }
+                    if (!first) return;
                     using (var art=new Art())
                     using (var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
                     {
@@ -54,7 +55,7 @@ namespace ShinkuPet
                             catch(Exception ex) { MessageBox.Show("自定义主题无法读取，已保留原文件。\n"+ex.Message,"真红桌宠"); }
                         }
                         if(settings.Outfit==3 && !art.HasCustom) settings.Outfit=0;
-                        using(var pet=new Pet(art,icon,settings,recall,false))
+                        using(var pet=new Pet(art,icon,settings,false,args.Length==1 && args[0]=="--start-hidden"))
                         {
                             if(args.Length==1 && args[0]=="--outlook")
                                 pet.Shown+=delegate { pet.BeginInvoke(new Action(pet.ManageMail)); };

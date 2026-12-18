@@ -1,71 +1,98 @@
 using System;
-using System.ComponentModel;
-using System.Drawing;
+using System.IO;
 using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Shinku;
+using Forms = System.Windows.Forms;
 
 namespace ShinkuPet
 {
     internal static class CursorTests
     {
-        private static void Check(bool value, string message)
+        static void Check(bool value, string message)
         {
             if (!value) throw new Exception("Cursor: " + message);
         }
 
-        public static void Run()
+        static void OpenAndClose(Forms.Form owner, CursorInstallation target)
         {
-            using (Bitmap source = new Bitmap(160, 140))
-            {
-                using (Graphics g = Graphics.FromImage(source))
-                    g.FillEllipse(Brushes.Crimson, 0, 0, 159, 139);
-                using (Bitmap small = Arrow.Paint(source, 64))
-                using (Bitmap big = Arrow.Paint(source, 96))
-                {
-                    Check(small.Width == 64 && small.Height == 64 && big.Size == new Size(96,96), "sizes");
-                    Check(big.GetPixel(2,2).A > 100 && big.GetPixel(94,2).A == 0, "tip and transparency");
-                    Check(small.GetPixel(33,35).R > 180 && small.GetPixel(33,35).G < 60, "artwork");
+            var studio = new Studio(target);
+            var window = studio.Window;
+            var preview = studio.Get<Border>("TestZone");
+            var icon = studio.Get<Slider>("IconSize");
+            var face = studio.Get<Slider>("FaceSize");
+            Check(icon.Maximum == 25 && face.Maximum == 25, "size controls");
+            Check(icon.Value == target.SavedLevel && face.Value == target.SavedFaceLevel, "saved sizes");
+            Check(preview.Cursor != null && studio.Get<Image>("Portrait").Source != null, "trial and artwork");
 
-                    // Only private HCURSORs are touched. This fake desktop never calls SetSystemCursor.
-                    IntPtr current = Arrow.Create(source);
-                    bool reject = false;
-                    int writes = 0;
-                    try
-                    {
-                        using (CursorSession session = new CursorSession(() => current, delegate(IntPtr next)
-                        {
-                            if (reject) { Arrow.DestroyCursor(next); throw new Win32Exception(5); }
-                            Arrow.DestroyCursor(current);
-                            current = next;
-                            writes++;
-                        }))
-                        {
-                            byte[] initial = Arrow.Pixels(current);
-                            session.Restore();
-                            Check(writes == 0, "inactive restore must not write");
-                            session.Enable(small);
-                            byte[] first = Arrow.Pixels(current);
-                            Check(!first.SequenceEqual(initial) && session.Size == 64, "enable");
-                            using (var cursor = new System.Windows.Forms.Cursor(current))
-                                Check(cursor.HotSpot == new Point(2, 2), "native hotspot");
-                            int center = (35 * 96 + 34) * 4;
-                            Check(first[center+2] > 180 && first[center+1] < 60, "native artwork");
-                            session.Enable(big);
-                            Check(!first.SequenceEqual(Arrow.Pixels(current)) && session.Size == 96, "resize");
-                            reject = true;
-                            try { session.Restore(); throw new Exception("Expected restore failure"); }
-                            catch (Win32Exception) { Check(session.Size == 96, "keep backup after failure"); }
-                            reject = false;
-                            session.Restore();
-                            Check(initial.SequenceEqual(Arrow.Pixels(current)) && session.Size == 0, "restore original");
-                            session.Enable(small);
-                            Arrow.DestroyCursor(current);
-                            current = Arrow.Create(big);
-                            session.Restore();
-                            Check(writes == 4 && session.Size == 0, "leave externally changed cursor alone");
-                        }
-                    }
-                    finally { Arrow.DestroyCursor(current); }
+            window.ShowInTaskbar = false;
+            window.ShowActivated = false;
+            window.Opacity = 0;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = Forms.SystemInformation.VirtualScreen.Left - window.Width - 1024;
+            bool owned = false;
+            window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(delegate
+            {
+                owned = window.IsLoaded && new WindowInteropHelper(window).Owner == owner.Handle;
+                window.Close();
+            }));
+            CursorTool.ShowDialog(owner, studio);
+            Check(owned && owner.Enabled && !window.Dispatcher.HasShutdownStarted, "WinForms owner and reusable STA");
+            Check(preview.Cursor == null, "trial cursor released");
+        }
+
+        internal static void Run()
+        {
+            var assembly = typeof(Studio).Assembly;
+            var resources = assembly.GetManifestResourceNames();
+            Check(resources.Contains(assembly.GetName().Name + ".g.resources"), "missing compiled WPF resources");
+            Check(!resources.Any(name => name.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) ||
+                                         name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)), "loose source resource");
+            // Only use a disposable HKCU test key and local callbacks. Never
+            // install a cursor in the user's session during the build.
+            string id = "ShinkuPet-Cursors-" + Guid.NewGuid().ToString("N");
+            string folder = Path.Combine(Path.GetTempPath(), id);
+            string original = Path.Combine(folder, "original.v1");
+            string path = @"Software\" + id;
+            int refreshes = 0;
+            var standalone = new CursorInstallation(folder, path, delegate { refreshes++; });
+            var embedded = new CursorInstallation(folder, path, delegate { refreshes++; });
+            try
+            {
+                using (var key = Registry.CurrentUser.CreateSubKey(path))
+                    key.SetValue("Arrow", "prior.cur");
+                using (var owner = new Forms.Form())
+                {
+                    OpenAndClose(owner, embedded);
+                    Check(!Directory.Exists(folder) && refreshes == 0, "preview made changes");
+
+                    var pack = new Theme(11, 17, true).PackForBase(32);
+                    Check(pack.Length == 17, "all system roles");
+                    standalone.Apply(11, 17, true, pack);
+                    byte[] backup = File.ReadAllBytes(original);
+                    Check(embedded.SavedLevel == 11 && embedded.SavedFaceLevel == 17, "shared sizes");
+                    using (var key = Registry.CurrentUser.OpenSubKey(path))
+                        foreach (string role in Theme.Keys)
+                            Check(File.Exists((string)key.GetValue(role)), "missing animation for " + role);
+                    OpenAndClose(owner, embedded);
+                    Check(refreshes == 1, "reopen changed installation");
+                    embedded.Apply(8, 8, false, new Theme(8, 8, false).PackForBase(32));
+                    Check(backup.SequenceEqual(File.ReadAllBytes(original)), "first backup overwritten");
+                    Check(!standalone.SavedStickers && standalone.SavedLevel == 8, "shared preferences");
+                    embedded.Restore();
+                    using (var key = Registry.CurrentUser.OpenSubKey(path))
+                        Check(key.ValueCount == 1 && (string)key.GetValue("Arrow") == "prior.cur", "restore");
+                    Check(refreshes == 3 && !standalone.HasBackup, "shared restore state");
                 }
+            }
+            finally
+            {
+                Registry.CurrentUser.DeleteSubKey(path, false);
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
             }
         }
     }

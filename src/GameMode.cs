@@ -11,7 +11,7 @@ namespace ShinkuPet
         private GameProfile manual;
         private readonly ForegroundGame foreground = new ForegroundGame();
         private bool Interactive { get { return Visible && !closing && !dialog && !prefs.Paused && !menuActive; } }
-        private bool Through { get { return prefs.Through || (manual==null && motion.Board.Active && prefs.GameThrough); } }
+        private bool Through { get { return prefs.Through; } }
 
         // Desktop mode allows the transparent edge outside the work area.
         // The game mouse and keycaps occupy that margin, so shift temporarily.
@@ -119,32 +119,29 @@ namespace ShinkuPet
 
         private void GameMenu(ToolStripItemCollection root)
         {
-            var items=Item(root,"游戏模式",null).DropDownItems;
+            var items=Item(root,"游戏模式","gamepad-2",null,detail:manual!=null?"手动":prefs.AutoGame?"自动":"关闭").DropDownItems;
             string status=manual!=null ? "手动 · "+manual.Name : !prefs.AutoGame ? "游戏模式已关闭" :
                 motion.Board.Active ? "正在玩 · "+motion.Board.Profile.Name : "等待已配置的游戏进入前台";
-            Item(items,status.Replace("&","&&"),null).Enabled=false;
-            Item(items,"配置游戏与按键…",EditGames).ForeColor=Color.FromArgb(170,51,85);
+            Item(items,status.Replace("&","&&"),"gamepad-2",null).Enabled=false;
+            Item(items,"配置游戏与按键","keyboard",EditGames,accent:true);
             items.Add(new ToolStripSeparator());
-            Item(items,"自动识别前台游戏",delegate { manual=null; prefs.AutoGame=true; ResetInput(); },manual==null && prefs.AutoGame);
-            var choose=Item(items,"手动固定游戏",null,manual!=null);
+            Item(items,"自动识别前台游戏","monitor",delegate { manual=null; prefs.AutoGame=true; ResetInput(); },manual==null && prefs.AutoGame);
+            var choose=Item(items,"手动固定游戏","gamepad-2",null,manual!=null);
             choose.Enabled=profiles.Count>0;
             foreach(var p in profiles)
             {
                 var profile=p;
-                Item(choose.DropDownItems,profile.Name.Replace("&","&&"),delegate {
+                Item(choose.DropDownItems,profile.Name.Replace("&","&&"),"gamepad-2",delegate {
                     manual=profile;
-                    if(!Visible) ToggleVisible();
                     ResetInput();
                 },manual==profile);
             }
-            Item(items,"关闭游戏模式",delegate { manual=null; prefs.AutoGame=false; ResetInput(); },manual==null && !prefs.AutoGame);
+            Item(items,"关闭游戏模式","power",delegate { manual=null; prefs.AutoGame=false; ResetInput(); },manual==null && !prefs.AutoGame);
             items.Add(new ToolStripSeparator());
-            Item(items,"佩戴猫耳耳机",delegate { prefs.Headset=!prefs.Headset; Wake(); },prefs.Headset);
-            Item(items,"鼠标跟随",delegate { prefs.GameMouseMotion=!prefs.GameMouseMotion; ResetInput(); },prefs.GameMouseMotion);
-            Item(items,"自动识别时穿透桌宠",delegate{prefs.GameThrough=!prefs.GameThrough;PassThrough(Through);},prefs.GameThrough);
-            var show=Item(items,"显示游戏键位",delegate { prefs.GameKeys=!prefs.GameKeys; ResetInput(); },prefs.ShowGameKeys);
+            Item(items,"猫耳耳机","headphones",delegate { prefs.Headset=!prefs.Headset; Wake(); },prefs.Headset,true);
+            Item(items,"鼠标跟随","mouse",delegate { prefs.GameMouseMotion=!prefs.GameMouseMotion; ResetInput(); },prefs.GameMouseMotion,true);
+            var show=Item(items,"显示游戏键位","type",delegate { prefs.GameKeys=!prefs.GameKeys; ResetInput(); },prefs.ShowGameKeys,true);
             show.Enabled=prefs.Keyboard;
-            if(!prefs.Keyboard) Item(items,"需先开启键盘互动",null).Enabled=false;
         }
 
         private void EditGames()

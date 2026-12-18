@@ -31,7 +31,9 @@ namespace ShinkuPet
             HeadsetTests.Run();
             MouseTravelTests.Run();
             GazeTests.Run();
+#if SHINKU_CURSOR
             CursorTests.Run();
+#endif
             ThemeTests.Run();
             MotionTests.Run();
             InboxDeltaTests.Run();
@@ -51,7 +53,7 @@ namespace ShinkuPet
             using(var art=new Art())
             {
                 using(var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
-                using(var pet=new Pet(art,icon,new Preferences { First=false, Paused=true },null,true))
+                using(var pet=new Pet(art,icon,new Preferences { First=false, Paused=true },true))
                     pet.CheckWindow();
                 ThemeFile.Export("dist/ReadingTime.zip",art.Example());
                 art.SetCustom(ThemeFile.Load("dist/ReadingTime.zip"));
@@ -86,7 +88,10 @@ namespace ShinkuPet
                     }
                 }
             }
-            Console.WriteLine("Input, game profiles, mouse, controller, cursor, themes, gaze, Christmas, Outlook (offline), settings and rendering tests passed.");
+#if SHINKU_CURSOR
+            Console.WriteLine("Embedded pointer studio, 17 roles and shared backup tests passed.");
+#endif
+            Console.WriteLine("Pet menu, input, games, controller, themes, gaze, Christmas, Outlook (offline), settings and rendering tests passed.");
         }
     }
 }

@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.Threading;
 using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
 
@@ -14,8 +13,8 @@ namespace ShinkuPet
         private readonly Art art;
         private readonly Icon badge;
         private readonly Preferences prefs;
-        private readonly EventWaitHandle recall;
         private readonly bool smoke;
+        private readonly bool startHidden;
         private readonly Motion motion=new Motion();
         private readonly OutlookWatch mail;
         private bool mailPending;
@@ -34,9 +33,10 @@ namespace ShinkuPet
         private static readonly string[] DemoInputs={"A","X","B","方向键↑","左摇杆←","右摇杆→","RB","LT","Y"};
         private long Now { get {return clock.ElapsedMilliseconds;} }
 
-        public Pet(Art art,Icon icon,Preferences prefs,EventWaitHandle recall,bool smoke) : base(prefs.Through)
+        public Pet(Art art,Icon icon,Preferences prefs,bool smoke,bool startHidden=false) : base(prefs.Through)
         {
-            this.art=art; this.badge=icon; this.prefs=prefs; this.recall=recall; this.smoke=smoke;
+            this.art=art; this.badge=icon; this.prefs=prefs; this.smoke=smoke;
+            this.startHidden=startHidden;
             if(!smoke) mail=new OutlookWatch(Path.Combine(Preferences.Folder,"Outlook"));
             profiles=smoke ? GameProfile.Defaults() : GameProfile.Load(Preferences.Games);
             Text="真红桌宠";
@@ -52,7 +52,8 @@ namespace ShinkuPet
             BuildMenu();
             tray.Icon=icon;
             tray.ContextMenuStrip=menu;
-            tray.MouseClick+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left && !dialog) ToggleVisible();};
+            tray.MouseDown+=PrepareTrayMenu;
+            tray.MouseClick+=TrayClick;
             input.KeyChanged+=OnKeyChanged;
             input.MouseChanged+=OnMouseChanged;
             input.MouseMoved+=OnMouseMoved;
@@ -75,6 +76,7 @@ namespace ShinkuPet
             if(!smoke)
             {
                 tray.Visible=true;
+                if(startHidden) { ToggleVisible(); timer.Start(); return; }
                 UpdateInput();
                 if(prefs.First) Save();
                 motion.Play(motion.Holding ? "wink" : prefs.Outfit==0 ? "wave":"peek",Now,980);
@@ -108,13 +110,6 @@ namespace ShinkuPet
             {
                 if(Now>=320){ Close(); return; }
                 if(Now>=120){ PassThrough(false); motion.Pad("A",Now); }
-            }
-            if(!dialog && recall!=null && recall.WaitOne(0))
-            {
-                motion.NoteInput(Now);
-                if(!Visible) ToggleVisible();
-                else { Home(); Save(); }
-                motion.Play(motion.Holding ? "wink":"peek",Now,740);
             }
             long t=Now;
             if(mail!=null && mail.Tick(t,Visible && !prefs.Paused)) mailPending=true;
@@ -196,8 +191,7 @@ namespace ShinkuPet
             PassThrough(Through);
             input.KeyboardEnabled=prefs.Keyboard;
             input.SetEnabled(enable,prefs.Pad);
-            tray.Text=!Visible ? "真红桌宠 · 左键唤回" : prefs.Paused ? "真红桌宠 · 互动已暂停" :
-                prefs.Through ? "真红桌宠 · 右键关闭穿透" : "真红桌宠 · 左键隐藏，右键设置";
+            tray.Text="真红桌宠";
             if(enable && !input.Available)
                 tray.ShowBalloonTip(3800,"暂时无法接收键鼠输入","请尝试暂停后重新开启互动。",ToolTipIcon.Warning);
         }
@@ -287,9 +281,9 @@ namespace ShinkuPet
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if(e.Button==MouseButtons.Right && !dialog && !Through)
+            if(e.Button==MouseButtons.Right && Visible && !dialog && !closing && !Through)
             {
-                menu.Show(Control.MousePosition);
+                ShowPetMenu();
                 return;
             }
             if(e.Button==MouseButtons.Left) FinishTouch(Now,true);
@@ -343,6 +337,7 @@ namespace ShinkuPet
                 timer.Dispose();
                 tray.Dispose();
                 menu.Dispose();
+                sunset.Dispose();
                 bubbles.Dispose();
                 if(render!=null) render.Dispose();
             }

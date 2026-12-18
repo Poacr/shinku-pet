@@ -1,7 +1,6 @@
 using System;
-using System.ComponentModel;
+using System.Linq;
 using System.Drawing;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -83,15 +82,10 @@ namespace ShinkuPet
             if((ReadStyle(Handle,-20)&0x20)==0) throw new Exception("Pass-through on");
             PassThrough(false);
             if((ReadStyle(Handle,-20)&0x20)!=0) throw new Exception("Pass-through off");
-            var opening=typeof(ContextMenuStrip).GetMethod("OnOpening", BindingFlags.Instance | BindingFlags.NonPublic);
-            for(int j=0;j<4;j++)
-            {
-                opening.Invoke(menu,new object[]{new CancelEventArgs()});
-                if(menu.Items.Count<10 || padStatus==null) throw new Exception("Missing menu entries");
-                menuActive=false;
-            }
             Show();
+            timer.Stop();
             if(!Visible) throw new Exception("Window did not open");
+            CheckMenus();
             motion.Key("H",Now,true);
             Draw();
             if(!bubbles.Visible || (ReadStyle(bubbles.Handle,-20)&0x20)==0)
@@ -104,6 +98,77 @@ namespace ShinkuPet
             CheckGameWindow();
             Hide();
             timer.Stop();
+        }
+
+        private static ToolStripMenuItem Entry(ToolStripItemCollection list,string text)
+        {
+            return list.OfType<ToolStripMenuItem>().Single(item=>item.Text==text);
+        }
+
+        private static int CountEntries(ToolStripItemCollection list,string text)
+        {
+            return list.OfType<ToolStripMenuItem>().Sum(i=>(i.Text==text ? 1 : 0)+
+                (i.HasDropDownItems ? CountEntries(i.DropDownItems,text) : 0));
+        }
+
+        private void CheckMenus()
+        {
+            var left=new MouseEventArgs(MouseButtons.Left,1,0,0,0);
+            var right=new MouseEventArgs(MouseButtons.Right,1,0,0,0);
+            prefs.Paused=false;
+            PassThrough(false);
+            OnMouseDown(left);
+            OnMouseUp(left);
+            if(menuActive || menu.Visible || motion.ActionName!="peek") throw new Exception("Left click must only interact");
+            menu.Opacity=0;
+            OnMouseUp(right);
+            if(!menuActive || !menu.Visible) throw new Exception("Right click did not open menu");
+            var wanted=new[]{"换装与主题","游戏模式","暂停互动","鼠标穿透","隐藏真红","设置"};
+            if(!menu.Items.OfType<ToolStripMenuItem>().Select(i=>i.Text).SequenceEqual(wanted) || padStatus==null)
+                throw new Exception("Compact pet menu");
+            var settings=Entry(menu.Items,"设置").DropDownItems;
+            if(settings.Count!=4 || CountEntries(menu.Items,"鼠标穿透")!=1 ||
+                CountEntries(menu.Items,"移回主屏右下角")!=1) throw new Exception("Menu grouping");
+#if SHINKU_CURSOR
+            Entry(Entry(settings,"桌面").DropDownItems,"真红光标");
+#endif
+            using(var snapshot=new Bitmap(menu.Width,menu.Height))
+            {
+                menu.DrawToBitmap(snapshot,menu.ClientRectangle);
+                snapshot.Save("build/sunset-menu.png",System.Drawing.Imaging.ImageFormat.Png);
+            }
+            menu.Close();
+            Entry(menu.Items,"鼠标穿透").PerformClick();
+            Application.DoEvents();
+            if(!Through) throw new Exception("Pass-through switch");
+            OnMouseUp(right);
+            if(menuActive || menu.Visible) throw new Exception("Pass-through accepted pet right click");
+            TrayClick(tray,left);
+            if(!menu.Visible || CountEntries(menu.Items,"移回主屏右下角")!=0 ||
+                CountEntries(menu.Items,"鼠标穿透")!=1 || !Entry(menu.Items,"鼠标穿透").Checked)
+                throw new Exception("Pass-through tray menu");
+            menu.Close();
+            Entry(menu.Items,"隐藏真红").PerformClick();
+            Application.DoEvents();
+            if(Visible) throw new Exception("Hide via menu");
+            OnMouseUp(right);
+            if(menu.Visible) throw new Exception("Hidden pet opened menu");
+            PrepareTrayMenu(tray,right);
+            if(!menu.Items.OfType<ToolStripMenuItem>().Select(i=>i.Text).SequenceEqual(new[]{"唤回真红","退出桌宠"}))
+                throw new Exception("Hidden tray actions");
+            TrayClick(tray,left);
+            if(!Visible || !Through || menu.Visible) throw new Exception("Tray-only wake lost pass-through");
+            PrepareTrayMenu(tray,right);
+            Entry(menu.Items,"鼠标穿透").PerformClick();
+            Application.DoEvents();
+            if(Through) throw new Exception("Tray could not turn off pass-through");
+            for(int i=0;i<3;i++)
+            {
+                PrepareTrayMenu(tray,right);
+                Entry(menu.Items,"移回主屏右下角");
+                Entry(menu.Items,"退出桌宠");
+            }
+            prefs.Paused=true;
         }
     }
 }

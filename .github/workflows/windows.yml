@@ -3,66 +3,16 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  build:
+  public-source:
     runs-on: windows-latest
-    outputs:
-      tag: ${{ steps.version.outputs.tag }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Compile, test and package
+      # The release is built on the maintainer's machine with the private
+      # cursor studio. Never publish a partial build or expose that repository
+      # to the public CI runner, including on pull requests.
+      - name: Test the public desktop pet
         shell: powershell
-        run: .\build.ps1 -Package
-      - name: Read release version
-        id: version
-        shell: pwsh
-        run: |
-          $v = (Get-Item dist/ShinkuPet.exe).VersionInfo
-          "tag=v$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart)" >> $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ShinkuPet
-          path: |
-            dist/ShinkuPet.exe
-            dist/ShinkuPet-Windows.zip
-          if-no-files-found: error
-  release:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: ShinkuPet
-          path: dist
-      - name: Publish a new version only
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build.outputs.tag }}
-          RELEASE_NOTES: |
-            **项目作者 · Created by [Poacr](https://github.com/Poacr)**
-
-            **[中文介绍](https://github.com/Poacr/shinku-pet#readme) · [English](https://github.com/Poacr/shinku-pet/blob/main/README.en.md)**
-
-            推荐下载 `ShinkuPet-Windows.zip`，解压后运行 `ShinkuPet.exe`。完整包内含「阅读时光」示例主题和使用说明。也可以单独下载 EXE。首次启动可选择是否显示按键名称，输入密码时请暂停输入互动。
-
-            For Windows 10 and 11 with .NET Framework 4.8. Extract `ShinkuPet-Windows.zip` and run `ShinkuPet.exe`. The ZIP includes the Reading Time theme and a quick start guide. The standalone EXE also works on its own. Key bubbles can reveal passwords. Pause input before typing sensitive information.
-
-            **未经授权，禁止转载、二次分发或用于营利。**
-
-            **No reposting, redistribution or commercial use without permission.**
-
-            [版权与使用说明 · Copyright and terms](https://github.com/Poacr/shinku-pet/blob/main/COPYRIGHT.md)
-        run: |
-          set -eu
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG already exists. Keeping its original files."
-          else
-            gh release create "$TAG" dist/ShinkuPet-Windows.zip dist/ShinkuPet.exe \
-              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "真红桌宠 $TAG" \
-              --notes "$RELEASE_NOTES"
-            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '{url, assets: [.assets[].name]}'
-          fi
+        run: .\build.ps1 -Test -WithoutCursor

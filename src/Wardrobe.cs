@@ -8,9 +8,9 @@ namespace ShinkuPet
 {
     internal sealed class Wardrobe : Form
     {
-        private static readonly string[] Names = { "日常装", "白裙", "私服", "自定义", "圣诞装" };
+        internal static readonly string[] Names = { "日常装", "白裙", "私服", "自定义", "圣诞装" };
         // Persisted custom themes keep ID 3 even as more outfits are added.
-        private static readonly int[] Order = { 0, 1, 2, 4, 3 };
+        internal static readonly int[] Order = { 0, 1, 2, 4, 3 };
         private static readonly Color Ink = Color.FromArgb(66, 42, 56);
         private static readonly Color Rose = Color.FromArgb(170, 63, 89);
         private static readonly Color Cream = Color.FromArgb(255, 249, 245);

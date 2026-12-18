@@ -232,15 +232,16 @@ namespace ShinkuPet
             {
                 File.WriteAllLines(path,new[]{"Keyboard=1","Labels=1","X=100","Y=-100","Size=256","Locked=1"});
                 var prefs=Preferences.Load(path);
-                Check(prefs.AutoGame && prefs.MouseMotion && prefs.GameThrough && prefs.Labels && prefs.ShowGameKeys && prefs.Locked,"upgrade");
+                Check(prefs.AutoGame && prefs.MouseMotion && !prefs.Through && prefs.Labels && prefs.ShowGameKeys && prefs.Locked,"upgrade");
                 File.WriteAllLines(path,new[]{"Keyboard=1","Labels=0","X=100","Y=-100","Size=256","Locked=1"});
                 prefs=Preferences.Load(path);
                 Check(!prefs.Labels && !prefs.ShowGameKeys,"old hidden labels stay hidden on upgrade");
                 prefs.GameKeys=true;
-                prefs.AutoGame=prefs.MouseMotion=prefs.GameThrough=false;
+                prefs.AutoGame=prefs.MouseMotion=false;
+                prefs.Through=true;
                 prefs.Save(path);
                 prefs=Preferences.Load(path);
-                Check(!prefs.AutoGame && !prefs.MouseMotion && !prefs.GameThrough && prefs.Size==256 && prefs.Y==-100,"save flags");
+                Check(!prefs.AutoGame && !prefs.MouseMotion && prefs.Through && prefs.Size==256 && prefs.Y==-100,"save flags");
                 Check(!prefs.Labels && prefs.ShowGameKeys,"show keys only in games");
                 prefs.Keyboard=false;
                 Check(!prefs.ShowGameKeys,"keyboard off overrides game display");
@@ -265,7 +266,10 @@ namespace ShinkuPet
             prefs.GameMouseMotion=true;
             var profile=profiles[0];
             ApplyGame(profile,true,Now);
-            if ((ReadStyle(Handle,-20)&0x20)==0) throw new Exception("Game auto pass-through");
+            if (Through || (ReadStyle(Handle,-20)&0x20)!=0) throw new Exception("Game ignored global pass-through setting");
+            prefs.Through=true;
+            PassThrough(Through);
+            if ((ReadStyle(Handle,-20)&0x20)==0) throw new Exception("Game pass-through");
             input.Dispatch(1,IntPtr.Zero,new RawBody{ VirtualKey=80 });
             input.Dispatch(1,IntPtr.Zero,new RawBody{ VirtualKey=87 });
             input.Dispatch(0,IntPtr.Zero,new RawBody{ X=20,Y=-2,MouseFlags=0x145 });
@@ -283,6 +287,9 @@ namespace ShinkuPet
             if(motion.Board.PadX!=0 || motion.Board.PadY!=0 || !motion.Board.Lit("right"))
                 throw new Exception("Game movement disabled independently of desktop and buttons");
             ApplyGame(null,true,Now);
+            if (!Through || (ReadStyle(Handle,-20)&0x20)==0) throw new Exception("Lost pass-through leaving the game");
+            prefs.Through=false;
+            PassThrough(Through);
             OnKeyChanged("W",true);
             Draw();
             if((ReadStyle(Handle,-20)&0x20)!=0 || bubbles.Visible || motion.Bubbles.Count!=0 || motion.ActionName!="type")

@@ -1,0 +1,28 @@
+<Project DefaultTargets="CompileCursor" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <UsingTask TaskName="Microsoft.Build.Tasks.Windows.MarkupCompilePass1"
+             AssemblyFile="$(MSBuildBinPath)\WPF\PresentationBuildTasks.dll" />
+  <UsingTask TaskName="Microsoft.Build.Tasks.Windows.ResourcesGenerator"
+             AssemblyFile="$(MSBuildBinPath)\WPF\PresentationBuildTasks.dll" />
+  <ItemGroup>
+    <References Include="$(MSBuildBinPath)\mscorlib.dll;$(MSBuildBinPath)\System.dll;$(MSBuildBinPath)\System.Xaml.dll" />
+    <References Include="$(MSBuildBinPath)\WPF\WindowsBase.dll;$(MSBuildBinPath)\WPF\PresentationCore.dll;$(MSBuildBinPath)\WPF\PresentationFramework.dll" />
+    <Page Include="$(SourceMarkup)">
+      <Link>CursorStudio.xaml</Link>
+    </Page>
+  </ItemGroup>
+  <Target Name="CompileCursor">
+    <!-- A source archive or rollback can carry an older timestamp. Recompile
+         this single page even when MSBuild's timestamp check would skip it. -->
+    <Delete Files="$(OutputDir)\ShinkuPet_MarkupCompile.cache" />
+    <MarkupCompilePass1 Language="C#" LanguageSourceExtension=".cs" PageMarkup="@(Page)"
+                        References="@(References)" OutputType="winexe" AssemblyName="ShinkuPet"
+                        XamlDebuggingInformation="false" OutputPath="$(OutputDir)\">
+      <Output TaskParameter="GeneratedBamlFiles" ItemName="Markup" />
+      <Output TaskParameter="RequirePass2ForMainAssembly" PropertyName="NeedsCode" />
+    </MarkupCompilePass1>
+    <Error Condition="'$(NeedsCode)' == 'true' Or '@(Markup)' == ''"
+           Text="The cursor markup must compile to a standalone BAML resource." />
+    <ResourcesGenerator ResourceFiles="@(Markup)" OutputPath="$(OutputDir)\"
+                        OutputResourcesFile="$(OutputDir)\Cursor.g.resources" />
+  </Target>
+</Project>

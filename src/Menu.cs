@@ -1,121 +1,205 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace ShinkuPet
 {
     internal sealed partial class Pet
     {
-        private sealed class Palette : ProfessionalColorTable
+        private readonly SunsetRenderer sunset = new SunsetRenderer();
+        private ToolStripMenuItem padStatus;
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr handle);
+
+        // The layered pet itself never activates. A manually opened popup
+        // needs foreground ownership so a click in another app dismisses it.
+        private void ShowPopup(bool fromTray)
         {
-            private static readonly Color Cream=Color.FromArgb(255,250,248);
-            private static readonly Color Pink=Color.FromArgb(252,226,232);
-            private static readonly Color Line=Color.FromArgb(234,198,207);
-            public override Color ToolStripDropDownBackground { get{return Cream;} }
-            public override Color ImageMarginGradientBegin { get{return Cream;} }
-            public override Color ImageMarginGradientMiddle { get{return Cream;} }
-            public override Color ImageMarginGradientEnd { get{return Cream;} }
-            public override Color MenuItemSelected { get{return Pink;} }
-            public override Color MenuItemBorder { get{return Pink;} }
-            public override Color CheckBackground { get{return Pink;} }
-            public override Color CheckSelectedBackground { get{return Pink;} }
-            public override Color MenuBorder { get{return Line;} }
-            public override Color SeparatorDark { get{return Line;} }
-            public override Color SeparatorLight { get{return Cream;} }
+            PopulateMenu(fromTray);
+            menu.Show(Control.MousePosition,fromTray ? ToolStripDropDownDirection.AboveLeft : ToolStripDropDownDirection.BelowRight);
+            if(!smoke && menu.Visible) SetForegroundWindow(menu.Handle);
+        }
+        // NotifyIcon owns right-click routing and foreground activation. The
+        // menu must already have its final dimensions when Windows positions it.
+        private void PrepareTrayMenu(object sender, MouseEventArgs e)
+        {
+            if(e.Button==MouseButtons.Right && !dialog && !closing && !menuActive) PopulateMenu(true);
         }
 
-        private ToolStripMenuItem padStatus;
-        private ToolStripMenuItem Item(ToolStripItemCollection list,string name,Action click,bool marked=false)
+        private void TrayClick(object sender, MouseEventArgs e)
         {
-            var item=new ToolStripMenuItem(name);
-            item.Checked=marked;
-            item.Padding=new Padding(3,4,6,4);
-            item.ForeColor=Color.FromArgb(68,43,59);
+            if(e.Button!=MouseButtons.Left || dialog || closing || menuActive) return;
+            if(!Visible) ToggleVisible();
+            else ShowPopup(true);
+        }
+
+        private void ShowPetMenu()
+        {
+            if(menuActive || !Visible || Through || dialog || closing) return;
+            ShowPopup(false);
+        }
+
+        private ToolStripMenuItem Item(ToolStripItemCollection list,string name,string symbol,Action click,
+            bool marked=false,bool toggle=false,string detail=null,bool accent=false)
+        {
+            var item=new ToolStripMenuItem(name) { Checked=marked };
+            sunset.Style(item,symbol,detail,toggle,accent);
             if(click!=null)
+            {
+                // Ignore stale commands after a tray hide/show or a different dialog.
+                bool visibleAtOpen=Visible;
                 item.Click+=delegate
                 {
                     if(closing || dialog) return;
                     BeginInvoke(new Action(delegate
                     {
-                        if(closing || dialog) return;
+                        if(closing || dialog || visibleAtOpen!=Visible) return;
                         motion.NoteInput(Now);
                         try {click(); if(!closing) Save();}
                         catch(Exception ex){MessageBox.Show(ex.Message,"真红桌宠",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
                     }));
                 };
+            }
             list.Add(item);
             return item;
         }
 
         private void BuildMenu()
         {
-            menu.Font=new Font("Microsoft YaHei UI",10f);
-            menu.Renderer=new ToolStripProfessionalRenderer(new Palette()){RoundedEdges=false};
-            menu.ShowImageMargin=false;
-            menu.ShowCheckMargin=true;
             menu.Opening+=delegate(object sender,System.ComponentModel.CancelEventArgs e)
             {
                 if(dialog || closing){e.Cancel=true;return;}
+                // Accessibility tools can open a tray menu without MouseDown.
+                if(!prepared || menuForHidden==Visible) PopulateMenu(true);
+                prepared=false;
                 motion.NoteInput(Now);
-                menuActive=true;
                 input.ResetTracking();
                 motion.Board.Set(motion.Board.Profile);
-                var list=menu.Items;
-                while(list.Count>0) list[0].Dispose();
-                var dress=Item(list,"换装与二创主题…",Dress);
-                dress.ForeColor=Color.FromArgb(170,51,85);
-                GameMenu(list);
-                var mailMenu=Item(list,"Outlook 来信提醒",null).DropDownItems;
-                Item(mailMenu,"管理邮箱…",ManageMail);
-                Item(mailMenu,"预览举信",delegate {
-                    if(!Visible) ToggleVisible();
-                    if(!motion.Board.Active) ShowLetter();
-                }).Enabled=!motion.Board.Active;
-                Item(list,"桌面眼珠跟随鼠标",delegate { prefs.MouseMotion=!prefs.MouseMotion; Wake(); },prefs.MouseMotion);
-                var pad=Item(list,"手柄互动",null).DropDownItems;
-                padStatus=Item(pad,"连接状态",null);
-                padStatus.Enabled=false;
-                UpdateStatus();
-                pad.Add(new ToolStripSeparator());
-                Item(pad,"自动检测并切换",delegate{prefs.Pad=!prefs.Pad;ResetInput();},prefs.Pad);
-                Item(pad,"固定握柄",delegate{prefs.Fixed=!prefs.Fixed;Rebuild();},prefs.Fixed);
-                Item(pad,demo<0?"试看手柄动作":"停止演示",delegate
-                {
-                    if(demo>=0){StopDemo();return;}
-                    if(!Visible) ToggleVisible();
-                    motion.Clear(Now);PassThrough(Through);demo=0;demoNext=Now;Wake();
-                });
-                var keys=Item(list,"键盘互动",null).DropDownItems;
-                Item(keys,"显示键位气泡",delegate{SetKeyboard(true,true);},prefs.Keyboard && prefs.Labels);
-                Item(keys,"只看敲键动作",delegate{SetKeyboard(true,false);},prefs.Keyboard && !prefs.Labels);
-                Item(keys,"关闭键盘互动",delegate{SetKeyboard(false,false);},!prefs.Keyboard);
-                Item(keys,"气泡会显示输入密码时的键名",null).Enabled=false;
-                var sizes=Item(list,"桌宠大小",null).DropDownItems;
-                foreach(int value in Preferences.Sizes)
-                {
-                    int size=value;
-                    Item(sizes,size+" px"+(size==200?"  ·  默认":""),delegate{prefs.Size=size;Rebuild();},prefs.Size==size);
-                }
-                list.Add(new ToolStripSeparator());
-                Item(list,"锁定位置",delegate{prefs.Locked=!prefs.Locked;},prefs.Locked);
-                Item(list,"鼠标与触摸穿透",delegate
-                {
-                    prefs.Through=!prefs.Through;
-                    PassThrough(Through);
-                    if(prefs.Through) tray.ShowBalloonTip(2400,"已开启穿透","右键托盘里的真红可以关闭穿透。",ToolTipIcon.Info);
-                    UpdateInput();
-                },prefs.Through);
-                Item(list,"开机自启动",delegate{Preferences.Startup=!Preferences.Startup;},Preferences.Startup);
-                Item(list,"真红光标…",delegate{ShowPanel(delegate{using(var form=new CursorTool(art.Get(prefs.Outfit,"idle"),badge))form.ShowDialog();});});
-                list.Add(new ToolStripSeparator());
-                Item(list,prefs.Paused?"恢复输入互动":"暂停输入互动",delegate{prefs.Paused=!prefs.Paused;ResetInput();});
-                Item(list,"移回主屏右下角",delegate{Home();if(!Visible)ToggleVisible();});
-                Item(list,Visible?"隐藏真红":"唤回真红",ToggleVisible);
-                Item(list,"退出桌宠",Close);
+                menuActive=true;
                 e.Cancel=false;
             };
             menu.Closed+=delegate{menuActive=false;};
+        }
+
+        private void StyleTree(ToolStripDropDown parent)
+        {
+            foreach(ToolStripItem row in parent.Items)
+            {
+                var item=row as ToolStripMenuItem;
+                if(item!=null && item.HasDropDownItems) StyleTree(item.DropDown);
+            }
+            sunset.Style(parent);
+        }
+
+        private bool prepared, menuForHidden;
+        private void PopulateMenu(bool fromTray)
+        {
+            menuForHidden=!Visible;
+            var list=menu.Items;
+            padStatus=null;
+            menu.SuspendLayout();
+            try
+            {
+                while(list.Count>0) list[0].Dispose();
+                if(!Visible)
+                {
+                    if(!fromTray) return;
+                    Item(list,"唤回真红","sunrise",ToggleVisible,accent:true);
+                    list.Add(new ToolStripSeparator());
+                    Item(list,"退出桌宠","power",Close);
+                }
+                else
+                {
+                    OutfitMenu(list);
+                    GameMenu(list);
+                    list.Add(new ToolStripSeparator());
+                    Item(list,prefs.Paused?"恢复互动":"暂停互动",prefs.Paused?"play":"pause",
+                        delegate {prefs.Paused=!prefs.Paused;ResetInput();},accent:prefs.Paused);
+                    Item(list,"鼠标穿透","mouse-pointer-2",delegate
+                    {
+                        prefs.Through=!prefs.Through;
+                        PassThrough(Through);
+                        UpdateInput();
+                    },Through,true);
+                    Item(list,"隐藏真红","eye-off",ToggleVisible);
+                    if(fromTray) AddHome(list);
+                    list.Add(new ToolStripSeparator());
+                    SettingsMenu(list);
+                    if(fromTray) Item(list,"退出桌宠","power",Close);
+                }
+                StyleTree(menu);
+                prepared=true;
+            }
+            finally {menu.ResumeLayout(true);}
+        }
+
+        private void AddHome(ToolStripItemCollection list)
+        {
+            if(Visible && !Through)
+                Item(list,"移回主屏右下角","move-down-right",delegate {if(Visible && !Through) Home();});
+        }
+
+        private void OutfitMenu(ToolStripItemCollection list)
+        {
+            var looks=Item(list,"换装与主题","shirt",null,detail:Wardrobe.Names[prefs.Outfit],accent:true).DropDownItems;
+            foreach(int id in Wardrobe.Order)
+            {
+                if(id==3 && !art.HasCustom) continue;
+                int selected=id;
+                Item(looks,Wardrobe.Names[id],"smile",delegate
+                {
+                    prefs.Outfit=selected;
+                    Rebuild();
+                    motion.Play(motion.Holding?"wink":"peek",Now,620);
+                },selected==prefs.Outfit);
+            }
+            looks.Add(new ToolStripSeparator());
+            Item(looks,"衣橱与二创主题…","folder",Dress);
+        }
+
+        private void SettingsMenu(ToolStripItemCollection root)
+        {
+            var settings=Item(root,"设置","settings-2",null).DropDownItems;
+            var desktop=Item(settings,"桌面","monitor",null).DropDownItems;
+            var sizes=Item(desktop,"桌宠大小","scaling",null,detail:prefs.Size+" px").DropDownItems;
+            foreach(int value in Preferences.Sizes)
+            {
+                int size=value;
+                Item(sizes,size+" px"+(size==200?"  ·  默认":""),"scaling",delegate{prefs.Size=size;Rebuild();},prefs.Size==size);
+            }
+            Item(desktop,"锁定位置","lock-keyhole",delegate{prefs.Locked=!prefs.Locked;},prefs.Locked,true);
+            Item(desktop,"开机自启动","power",delegate{Preferences.Startup=!Preferences.Startup;},Preferences.Startup,true);
+            AddHome(desktop);
+#if SHINKU_CURSOR
+            desktop.Add(new ToolStripSeparator());
+            Item(desktop,"真红光标","mouse-pointer",delegate{ShowPanel(delegate{CursorTool.Show(this);});},accent:true);
+#endif
+            var keys=Item(settings,"键鼠","keyboard",null).DropDownItems;
+            Item(keys,"眼珠跟随鼠标","eye",delegate { prefs.MouseMotion=!prefs.MouseMotion; Wake(); },prefs.MouseMotion,true);
+            keys.Add(new ToolStripSeparator());
+            Item(keys,"显示键位气泡","keyboard",delegate{SetKeyboard(true,true);},prefs.Keyboard && prefs.Labels);
+            Item(keys,"只看敲键动作","keyboard",delegate{SetKeyboard(true,false);},prefs.Keyboard && !prefs.Labels);
+            Item(keys,"关闭键盘互动","power",delegate{SetKeyboard(false,false);},!prefs.Keyboard);
+            var pad=Item(settings,"手柄","gamepad-2",null).DropDownItems;
+            padStatus=Item(pad,"连接状态","gamepad-2",null);
+            padStatus.Enabled=false;
+            UpdateStatus();
+            pad.Add(new ToolStripSeparator());
+            Item(pad,"自动检测并切换","gamepad-2",delegate{prefs.Pad=!prefs.Pad;ResetInput();},prefs.Pad,true);
+            Item(pad,"固定握柄","hand",delegate{prefs.Fixed=!prefs.Fixed;Rebuild();},prefs.Fixed,true);
+            Item(pad,demo<0?"试看手柄动作":"停止演示","play",delegate
+            {
+                if(demo>=0){StopDemo();return;}
+                motion.Clear(Now);PassThrough(Through);demo=0;demoNext=Now;Wake();
+            });
+            var mailMenu=Item(settings,"来信","mail",null).DropDownItems;
+            Item(mailMenu,"管理邮箱…","mail",ManageMail);
+            Item(mailMenu,"预览举信","mail-open",delegate {
+                if(!motion.Board.Active) ShowLetter();
+            }).Enabled=!motion.Board.Active;
         }
 
         private void UpdateStatus()
@@ -183,7 +267,6 @@ namespace ShinkuPet
                     prefs.Fixed=form.FixedPad;
                 }
                 Rebuild();
-                if(!Visible) ToggleVisible();
                 motion.Play(motion.Holding ? "wink":"peek",Now,620);
             });
         }
