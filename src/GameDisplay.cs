@@ -113,11 +113,12 @@ namespace ShinkuPet
         internal readonly Dictionary<string,RectangleF> Caps=new Dictionary<string,RectangleF>();
         private int revision=-1, generation=-1, costume=-1;
         private readonly CatHeadset accessory=new CatHeadset();
-        private bool show,wearing;
+        private bool show,wearing,handMoving,faceMoving;
+        private int lastFace;
         private float lastLift,lastTap;
-        public bool Moving {get;private set;}
+        public bool Moving { get { return handMoving || faceMoving; } }
 
-        public void Reset() { generation=-1; Moving=false; }
+        public void Reset() { generation=-1; handMoving=faceMoving=false; }
 
         private void Row(string[] keys,int start,int end,float top,float height)
         {
@@ -157,7 +158,7 @@ namespace ShinkuPet
             // The keyboard hand takes the most recent press and falls back to
             // the last held key. Chords stay illuminated independently.
             string key=board.Recent(0);
-            Moving=Left.Reach(key,key==null ? Home:Target(key),t,board.Strike(key));
+            handMoving=Left.Reach(key,key==null ? Home:Target(key),t,board.Strike(key));
             // Keep the mouse and the gripping fingers on one moving anchor.
             MouseCenter=new PointF(260+board.PadX*25,267+board.PadY*11);
         }
@@ -257,12 +258,16 @@ namespace ShinkuPet
         public bool Draw(Bitmap frame,Art art,int outfit,GameInput input,long t,bool labels,bool headset,float tap)
         {
             bool layout=generation!=input.Generation || show!=labels || costume!=outfit;
-            float lift=(float)Math.Round(1.35*Math.Sin(t*.0028));
-            if(!layout && wearing==headset && !Moving && input.Revision==revision && lift==lastLift && tap==lastTap) return false;
+            // A quieter, subpixel breath during play. The desk stays grounded.
+            float lift=(float)Math.Round(2.8*Math.Sin(t*.0019))*.25f;
+            int face=input.Face.Frame(t);
+            faceMoving=input.Face.Animating;
+            if(!layout && wearing==headset && !handMoving && input.Revision==revision &&
+               lift==lastLift && tap==lastTap && lastFace==face) return false;
             wearing=headset;
             if(layout) Layout(input);
             revision=input.Revision; generation=input.Generation; show=labels; costume=outfit;
-            lastLift=lift; lastTap=tap;
+            lastLift=lift; lastTap=tap; lastFace=face;
             MoveHands(input,t);
             float x=28, y=3+lift;
             using(var g=Graphics.FromImage(frame))
@@ -287,6 +292,7 @@ namespace ShinkuPet
                     accessory.Draw(g,art.TypingBody(outfit),outfit==2,x,y,
                         Left.KeyName!=null,MouseActive(input));
                 else g.DrawImage(art.TypingBody(outfit),x,y,251,251);
+                if(face!=0) GameFace.Draw(g,outfit,headset,x,y,face);
                 Desk(g);
                 Keyboard(g,input);
                 Mouse(g,input);

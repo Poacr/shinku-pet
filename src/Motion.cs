@@ -24,6 +24,7 @@ namespace ShinkuPet
         public long Until;
         public long TouchStart = -1;
         public bool Dragging;
+        public readonly DragMotion Drag = new DragMotion();
         private int lane;
         private long lastKey = -2000;
         private string source;
@@ -31,6 +32,7 @@ namespace ShinkuPet
 
         public void Clear(long t)
         {
+            Drag.Reset(t);
             lastMove = -1;
             StartGap(t);
             Board.Set(null);
@@ -139,13 +141,16 @@ namespace ShinkuPet
 
         public void EndDrag(long t)
         {
+            Drag.Release(t);
             Activity=Until=t;
             ActionName=Direction="";
             StartGap(t);
         }
 
         internal const int SleepAfter = 60000;
-        private const int BlinkCycle = 13200;
+        private readonly Random timing;
+        private long featherAfter;
+        private readonly List<long> blinks = new List<long>(16);
         private long lastInput;
         private long pointerDx, pointerDy, lastMove = -1;
 
@@ -206,12 +211,15 @@ namespace ShinkuPet
             new Gesture("pencil", 4800), new Gesture("pout", 2650),
             new Gesture("love", 3500)
         };
-        // Other built-in outfits have their own cup and book. Keep their
-        // order independent of the daily outfit so changing clothes never
-        // selects a pose without artwork.
-        private readonly Gesture[] shared = { new Gesture("tea",9000), new Gesture("read",15000) };
+        // Each wardrobe keeps its place in a separate shuffle.
+        private static Gesture[] Set(string special,int duration)
+        {
+            return new[]{new Gesture("tea",9000),new Gesture("read",15000),new Gesture(special,duration)};
+        }
+        private readonly Gesture[][] sets;
+        private readonly int[] indices=new int[5];
+        private int activeOutfit;
         private Gesture[] gestures;
-        private int dailyIndex, sharedIndex;
         private readonly Random random;
         private int next;
         private Gesture current;
@@ -222,8 +230,12 @@ namespace ShinkuPet
         internal Motion(int seed)
         {
             random = new Random(seed);
+            timing = new Random(seed ^ 0x5ab17);
+            featherAfter = timing.Next(360,601)*1000L;
+            sets = new[]{daily,Set("flower",6100),Set("adjust",3400),null,Set("cocoa",9600)};
             gestures = daily;
             Shuffle(null);
+            StartGap(0);
         }
 
         private void Shuffle(string previous)
@@ -245,6 +257,7 @@ namespace ShinkuPet
         private void StartGap(long t)
         {
             gapStart = t;
+            blinks.Clear();
             startsAt = -1;
             current = default(Gesture);
             deferred = false;
@@ -252,14 +265,14 @@ namespace ShinkuPet
 
         private string RestPose(long t, int outfit, out float progress)
         {
-            var choices=outfit==0 ? daily : shared;
+            var choices=sets[outfit];
             if(gestures!=choices)
             {
-                if(gestures==daily) dailyIndex=next; else sharedIndex=next;
-                bool firstShared=choices==shared && sharedIndex==0;
+                indices[activeOutfit]=next;
+                activeOutfit=outfit;
                 gestures=choices;
-                next=gestures==daily ? dailyIndex : sharedIndex;
-                if(firstShared) Shuffle(null);
+                next=indices[outfit];
+                if(next==0) Shuffle(null);
                 StartGap(Until);
             }
             for (;;)
@@ -269,14 +282,20 @@ namespace ShinkuPet
                 if (current.Name == null)
                 {
                     if (next == gestures.Length) Shuffle(gestures[next - 1].Name);
-                    // Let even a long reading pose finish intact. Reserve it
-                    // for the next wake if it cannot fit before the deadline.
-                    if (startsAt + gestures[next].Duration > lastInput + SleepAfter)
+                    // A rare visitor can take a complete quiet slot, never the
+                    // last seconds before sleep or a turn in the outfit shuffle.
+                    if (startsAt>=featherAfter && startsAt-lastInput>=20000 &&
+                        startsAt+Feather.Duration<=lastInput+SleepAfter && timing.Next(5)==0)
+                    {
+                        current=new Gesture("feather",Feather.Duration);
+                        featherAfter=startsAt+timing.Next(720,1201)*1000L;
+                    }
+                    else if (startsAt + gestures[next].Duration > lastInput + SleepAfter)
                     {
                         deferred = true;
                         break;
                     }
-                    current = gestures[next++];
+                    else current = gestures[next++];
                 }
                 if (t < startsAt + current.Duration)
                 {
@@ -289,17 +308,23 @@ namespace ShinkuPet
             return Standing(t - gapStart, gap, out progress);
         }
 
-        private static string Standing(long still, long gap, out float progress)
+        private string Standing(long still, long gap, out float progress)
         {
             long start = 0, end = gap;
-            long cycle = still - still % BlinkCycle;
-            // Keep a neutral beat beside each gesture. A suppressed blink
-            // must not split one continuous standing interval in two.
-            for (int i = -1; i <= 2; ++i)
+            // Sample once per interval, independent of the render rate.
+            // Repainting the same instant must not roll another blink.
+            while(blinks.Count==0 || blinks[blinks.Count-1]<=still)
             {
-                bool first = (i & 1) == 0;
-                long when = cycle + (first ? 4100 : 9140) + (i < 0 ? -BlinkCycle : i == 2 ? BlinkCycle : 0);
-                int length = first ? 200 : 180;
+                long prior=blinks.Count==0 ? 0 : blinks[blinks.Count-1];
+                if(still-prior>60000) prior=still-3000;
+                if(blinks.Count>32) blinks.RemoveRange(0,16);
+                long at=prior+timing.Next(3000,7001);
+                blinks.Add(at);
+                if(timing.Next(9)==0) blinks.Add(at+timing.Next(300,416));
+            }
+            foreach(long when in blinks)
+            {
+                const int length=160;
                 if (when < 0) continue;
                 if (when + length + 500 > gap) break;
                 if (still < when) { end = when; break; }

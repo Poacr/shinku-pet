@@ -24,8 +24,12 @@
 - **Custom themes** &nbsp; [Import and export ZIP themes](docs/guide.en.md#import-or-make-a-theme) or make your own from a single standing pose on a transparent background. The Windows ZIP includes the Reading Time sample theme.
 
 <p align="center">
-  <img src="docs/headband-mail.png" width="640" alt="Shinku raising her paws, wearing a cat-ear headband and holding up an envelope">
+  <img src="docs/quiet-moments.png" width="800" alt="Shinku catching a white feather, smelling a flower, adjusting her glasses and holding hot cocoa">
 </p>
+
+Shinku’s eyes follow the lines of her book. She leans in to smell a flower in her white dress, adjusts her glasses in her plaid beret and warms her hands around a mug of cocoa in her Christmas outfit. Occasionally, a white feather drifts down and lands on her fingertip.
+
+Shinku can [step out of the way](docs/guide.en.md#fullscreen-video-and-presentations) during full-screen videos and presentations. She breathes more slowly and updates less often while asleep. Rendering stops when you hide her or lock the screen.
 
 ## Games and controllers
 
@@ -35,7 +39,7 @@ Switch to a [game with a profile](docs/guide.en.md#game-mode) and Shinku puts on
   <img src="docs/keyboard-demo.gif" width="680" alt="Shinku tapping keys with one hand and moving the mouse with the other in simulated Monster Hunter World and Celeste sessions">
 </p>
 
-Desktop key bubbles and in-game key labels have separate switches. When the desk is put away, Shinku can pick up an [XInput controller](docs/guide.en.md#controllers) and jump, wink or look surprised as you press the buttons.
+Shinku’s expression sharpens during a burst of taps or clicks and softens as you slow down. Desktop key bubbles and in-game key labels have separate switches. When the desk is put away, Shinku can pick up an [XInput controller](docs/guide.en.md#controllers) and jump, wink or look surprised as you press the buttons.
 
 ## Shinku Cursor
 

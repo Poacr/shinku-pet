@@ -13,6 +13,8 @@ namespace ShinkuPet
         private uint owner;
         private string process;
         private long retry;
+        internal IntPtr Window { get { return window; } }
+        internal string ProcessName { get { return process; } }
 
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
@@ -57,6 +59,7 @@ namespace ShinkuPet
     // a text stream. Only selected keys and mouse buttons get an indicator.
     internal sealed class GameInput
     {
+        internal readonly GameFace Face = new GameFace();
         public GameProfile Profile { get; private set; }
         public bool Active { get { return Profile != null; } }
         private readonly HashSet<string> held = new HashSet<string>();
@@ -88,6 +91,7 @@ namespace ShinkuPet
         public void Set(GameProfile profile)
         {
             Profile = profile;
+            Face.Reset();
             held.Clear();
             pulses.Clear();
             fingers.Clear();
@@ -107,6 +111,7 @@ namespace ShinkuPet
             if (down)
             {
                 if (!wheel && !held.Add(key)) return false;
+                Face.Press(now);
                 if(!mouse) { fingers.Remove(key); fingers.Add(key); strikes[key]=Revision+1; }
                 // The pulse ensures that a click between two frames is visible.
                 pulses[key] = now + (wheel ? 180 : 112);

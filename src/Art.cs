@@ -41,9 +41,13 @@ namespace ShinkuPet
             {
                 var uniform=sheets[id]["blink"];
                 sheets[id]["love"]=HeartGift.Create(extras["love"],uniform,id);
+                sheets[id]["mail"]=OutfitMoves.Letter(extras["mail"],uniform,id);
                 foreach(string pose in new[]{"tea","read","sleep"})
                     sheets[id][pose]=Rest(extras[pose],uniform,id,pose);
             }
+            sheets[1]["flower"]=OutfitMoves.Flower(extras["tea"],sheets[1]["blink"]);
+            sheets[2]["adjust"]=OutfitMoves.Adjust(sheets[2]["idle"],sheets[2]["left"]);
+            sheets[Christmas]["cocoa"]=OutfitMoves.Cocoa(sheets[Christmas]["tea"]);
             // Keep unadorned poses for the moving cap and the game headset.
             // Composed stills are cached on demand, including theme exports.
             winter=sheets[Christmas];

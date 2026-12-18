@@ -122,11 +122,12 @@ namespace ShinkuPet
         {
             var state=g.Save();
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            if(pose=="read" || pose=="love" || pose=="tea" || pose=="sleep")
+            if(pose=="read" || pose=="love" || pose=="tea" || pose=="sleep" || pose=="mail")
             {
                 if(pose=="love") {g.TranslateTransform(173,150); g.RotateTransform(-17);}
                 if(pose=="sleep") {g.TranslateTransform(167,206); g.RotateTransform(-19);}
                 if(pose=="tea") {g.TranslateTransform(169,186); g.RotateTransform(-6);}
+                if(pose=="mail") {g.TranslateTransform(170,176); g.RotateTransform(-15);}
                 if(pose=="read") {g.TranslateTransform(168,181); g.RotateTransform(-3);}
                 Lens(g,-67,-4,-10,-4,12,true);
                 Lens(g,10,-4,67,-4,12,true);

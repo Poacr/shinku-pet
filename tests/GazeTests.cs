@@ -21,7 +21,7 @@ namespace ShinkuPet
         private static void CheckPose(Art art,int outfit,int size,long time,bool follows)
         {
             string context="outfit "+outfit+", "+size+"px at "+time+"ms";
-            using(var original=new Renderer(art,new Motion(),size))
+            using(var original=new Renderer(art,new Motion(123),size))
             {
                 original.Draw(outfit,time);
                 int[] neutral=Pixels(original.Frame);
@@ -33,7 +33,7 @@ namespace ShinkuPet
                     new Point(w/2,-1200),new Point(w/2,1200)};
                 var centers=new PointF[2,4];
                 for(int d=0;d<(follows?4:1);d++)
-                using(var r=new Renderer(art,new Motion(),size))
+                using(var r=new Renderer(art,new Motion(123),size))
                 {
                     r.Draw(outfit,time-256,pointer:targets[d]);
                     r.Draw(outfit,time,pointer:targets[d]);
@@ -104,7 +104,10 @@ namespace ShinkuPet
                 for(int outfit=0;outfit<3;outfit++)
                 {
                     foreach(int size in Preferences.Sizes) CheckPose(art,outfit,size,400,true);
-                    CheckPose(art,outfit,256,4150,false);
+                    var timer=new Motion(123);
+                    long blink=3000;
+                    while(blink<7002 && timer.Pose(blink,outfit)!="blink") blink++;
+                    CheckPose(art,outfit,256,blink+50,false);
                     CheckPose(art,outfit,256,91000,false);
                 }
                 art.SetCustom(new Dictionary<string,Bitmap>{{"idle",(Bitmap)art.Get(0,"idle").Clone()}});

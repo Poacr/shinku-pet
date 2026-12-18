@@ -38,7 +38,7 @@ namespace ShinkuPet
 
         private void ShowPetMenu()
         {
-            if(menuActive || !Visible || Through || dialog || closing) return;
+            if(menuActive || !Visible || Suppressed || Through || dialog || closing) return;
             ShowPopup(false);
         }
 
@@ -138,8 +138,8 @@ namespace ShinkuPet
 
         private void AddHome(ToolStripItemCollection list)
         {
-            if(Visible && !Through)
-                Item(list,"移回主屏右下角","move-down-right",delegate {if(Visible && !Through) Home();});
+            if(Visible && !Suppressed && !Through)
+                Item(list,"移回主屏右下角","move-down-right",delegate {if(Visible && !Suppressed && !Through) Home();});
         }
 
         private void OutfitMenu(ToolStripItemCollection list)
@@ -171,6 +171,12 @@ namespace ShinkuPet
                 Item(sizes,size+" px"+(size==200?"  ·  默认":""),"scaling",delegate{prefs.Size=size;Rebuild();},prefs.Size==size);
             }
             Item(desktop,"锁定位置","lock-keyhole",delegate{prefs.Locked=!prefs.Locked;},prefs.Locked,true);
+            Item(desktop,"全屏视频与演示时避让","monitor",delegate
+            {
+                prefs.Cinema=!prefs.Cinema;
+                nextCinemaCheck=0;
+                SyncCinema(Now);
+            },prefs.Cinema,true);
             Item(desktop,"开机自启动","power",delegate{Preferences.Startup=!Preferences.Startup;},Preferences.Startup,true);
             AddHome(desktop);
 #if SHINKU_CURSOR
@@ -229,6 +235,7 @@ namespace ShinkuPet
         private void ShowPanel(Action action)
         {
             dialog=true;
+            if(cinema && !sessionLocked) SetSuppression(false,false);
             ResetInput();
             try { action(); }
             finally

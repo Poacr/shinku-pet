@@ -18,7 +18,7 @@ namespace ShinkuPet
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private readonly PadTracker[] pads = new PadTracker[4];
         private bool enabled, keyboardEnabled = true, keyboard, mouse, disposed;
-        private bool xinputAvailable = true;
+        private bool xinputAvailable = true, sleeping;
         private int modifiers;
         private bool absolute;
         private IntPtr absoluteDevice;
@@ -32,6 +32,17 @@ namespace ShinkuPet
 
         public bool Available { get { return enabled && mouse && (!keyboardEnabled || keyboard); } }
         public int ConnectedCount { get; private set; }
+        public bool Sleeping
+        {
+            get { return sleeping; }
+            set
+            {
+                if(value==sleeping) return;
+                sleeping=value;
+                if(timer.Enabled) timer.Interval=PollInterval;
+            }
+        }
+        private int PollInterval { get { return ConnectedCount>0 ? (sleeping?32:16) : (sleeping?1000:250); } }
         public bool KeyboardEnabled
         {
             get { return keyboardEnabled; }
@@ -106,7 +117,7 @@ namespace ShinkuPet
                 if (pad.Connected) count++;
             }
             ConnectedCount = count;
-            timer.Interval = count > 0 ? 16 : 250;
+            timer.Interval = PollInterval;
             Action<string> emit = PadPressed;
             if (emit == null) return;
             for (int i = 0; pressed != 0 && timer.Enabled; i++, pressed >>= 1)

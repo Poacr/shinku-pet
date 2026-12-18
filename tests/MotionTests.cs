@@ -33,7 +33,8 @@ namespace ShinkuPet
 
         private static readonly Dictionary<string,int> Durations = new Dictionary<string,int> {
             { "think", 3200 }, { "tea", 9000 }, { "study", 3800 }, { "read", 15000 },
-            { "pencil", 4800 }, { "pout", 2650 }, { "love", 3500 }
+            { "pencil", 4800 }, { "pout", 2650 }, { "love", 3500 },
+            { "flower", 6100 }, { "adjust", 3400 }, { "cocoa", 9600 }
         };
 
         private static int NextGesture(Motion m, int from, int outfit)
@@ -42,7 +43,9 @@ namespace ShinkuPet
             {
                 string pose = m.Pose(t, outfit);
                 if (pose == "idle" || pose == "blink") continue;
-                Check(outfit == 0 || pose == "tea" || pose == "read", "unexpected gesture " + outfit + "/" + pose);
+                bool unique=outfit==1 ? pose=="flower" : outfit==2 ? pose=="adjust" :
+                    outfit==Art.Christmas ? pose=="cocoa" : pose!="flower" && pose!="adjust" && pose!="cocoa";
+                Check(unique || pose == "tea" || pose == "read", "unexpected gesture " + outfit + "/" + pose);
                 Check(Durations.ContainsKey(pose) && t >= from + 12000, "standing interval before " + pose);
                 Check(Progress(m, t, outfit, pose) == 0, "stable draw at gesture start");
                 return t;
@@ -56,7 +59,7 @@ namespace ShinkuPet
             foreach (bool interrupt in new[] { false, true })
             {
                 var m = new Motion(72);
-                int count = outfit == 0 ? Durations.Count : 2;
+                int count = outfit == 0 ? 7 : 3;
                 int from = 0;
                 string previous = null;
                 var gaps = new HashSet<int>();
@@ -94,8 +97,19 @@ namespace ShinkuPet
         private static void Interactions()
         {
             var m = new Motion();
-            Check(m.Pose(0, 0) == "idle" && m.Pose(4150, 0) == "blink" &&
-                m.RestProgress(4200, "blink") == .5f, "idle blink");
+            var times=new HashSet<int>();
+            bool paired=false;
+            for(int seed=0;seed<80;seed++)
+            {
+                var blinking=new Motion(seed);
+                int at=0;
+                while(at<=7000 && blinking.Pose(at,0)!="blink") at++;
+                Check(at>=3000 && at<=7000 && blinking.RestProgress(at+80,"blink")==.5f,
+                    "first blink timing");
+                times.Add(at);
+                for(int i=300;i<420;i+=10) paired|=blinking.Pose(at+i,0)=="blink";
+            }
+            Check(times.Count>30 && paired,"irregular and paired blinks");
             var drag = new Motion(51);
             int start=NextGesture(drag,0,2);
             drag.EndDrag(start+100);
@@ -314,7 +328,7 @@ namespace ShinkuPet
                 Check(RestFrame(art, outfit, 0, "sleep", t, true) == sleeping, "sleep is still");
             string idle = RestFrame(art, outfit, 0, "idle", 0, true);
             var seen = new HashSet<string>();
-            int count = outfit == 0 ? Durations.Count : 2;
+            int count = outfit == 0 ? 7 : 3;
             // Find each starting pose using the normal shuffle, without a
             // privileged pose selector or relying on a specific random order.
             for (int seed = 0; seed < 200 && seen.Count < count; ++seed)
@@ -326,7 +340,7 @@ namespace ShinkuPet
                 int duration = Durations[pose], end = start + duration;
                 Check(RestFrame(art, outfit, seed, "idle", end, true) == idle, "direct return from " + pose);
 
-                if (pose != "love")
+                if (pose != "love" && pose!="read" && pose!="cocoa")
                 {
                     int hold = pose == "tea" || pose == "read" ? start : start + duration*7/10;
                     string first = RestFrame(art, outfit, seed, pose, hold, true);
@@ -336,7 +350,13 @@ namespace ShinkuPet
                 }
                 using (var renderer = new Renderer(art, motion, 192))
                 {
-                    if (pose != "tea" && pose != "read")
+                    if (pose=="read" || pose=="cocoa")
+                    {
+                        var samples=new HashSet<string>();
+                        for(int n=0;n<9;n++) samples.Add(RestFrame(art,outfit,seed,pose,start+n*duration/9,false));
+                        Check(samples.Count>=5,"missing gaze or steam in "+pose);
+                    }
+                    else if (GestureDetails.End(pose)>0 || pose=="adjust")
                     {
                         var frames = new HashSet<string>();
                         for (int t = start; t < start + 1600 && frames.Count < 4; t += 80)

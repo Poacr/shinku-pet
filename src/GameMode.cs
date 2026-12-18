@@ -10,7 +10,7 @@ namespace ShinkuPet
         private List<GameProfile> profiles;
         private GameProfile manual;
         private readonly ForegroundGame foreground = new ForegroundGame();
-        private bool Interactive { get { return Visible && !closing && !dialog && !prefs.Paused && !menuActive; } }
+        private bool Interactive { get { return Visible && !Suppressed && !closing && !dialog && !prefs.Paused && !menuActive; } }
         private bool Through { get { return prefs.Through; } }
 
         // Desktop mode allows the transparent edge outside the work area.
@@ -58,6 +58,7 @@ namespace ShinkuPet
         {
             if(!Interactive || !prefs.Keyboard) return;
             long t=Now;
+            if(motion.Sleeping(t)) Wake();
             if(downNow) StopDemo();
             SyncGame(t);
             if(motion.Board.Active)
@@ -76,6 +77,7 @@ namespace ShinkuPet
         {
             if(!Interactive) return;
             long t=Now;
+            if(motion.Sleeping(t)) Wake();
             if(downNow) StopDemo();
             SyncGame(t);
             if(motion.Board.Active)

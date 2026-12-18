@@ -11,7 +11,7 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 | To do this | Try this |
 | --- | --- |
 | Open the menu | Right-click Shinku for **换装与主题** (outfits and themes), **游戏模式** (game mode), **暂停互动** (pause), **鼠标穿透** (click-through), **隐藏真红** (hide) and **设置** (settings). A left-click on Shinku never opens the menu. |
-| Move or resize Shinku | Drag her with the left mouse button. Under **设置 → 桌面**, **锁定位置** locks her position and **桌宠大小** offers five sizes from 112 to 320 px, with 200 px as the default. |
+| Move or resize Shinku | Drag her with the left mouse button. On the desktop, she leans gently as you drag her left or right and settles upright when you stop or let go. Under **设置 → 桌面**, **锁定位置** locks her position and **桌宠大小** offers five sizes from 112 to 320 px, with 200 px as the default. |
 | Give her a pat | Hold the left button on Shinku without dragging. She closes her eyes, then peeks. Release after at least 0.23 seconds to see her hold up a heart. This works on the desktop with **固定握柄** off. If it is on, she winks instead. |
 | See mouse reactions | Left-click elsewhere for a poke or right-click to see her raise a hand. In the Daily outfit, scrolling adds a cat-ear headband and a paw pose. A middle-click gives just the paws. |
 | Use the tray | When Shinku is visible, left-click or right-click her tray icon to open the tray menu. This menu also includes **退出桌宠** (exit). |
@@ -20,7 +20,15 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 | Return to the main screen | Choose **移回主屏右下角** under **设置 → 桌面** or in the tray menu. This command appears only when Shinku is visible and click-through is off. |
 | Launch at sign-in | Turn on **设置 → 桌面 → 开机自启动** once the EXE is where you plan to keep it. |
 
-With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, Shinku follows the pointer with her eyes. Breathing and blinking continue independently. All four built-in outfits support [eye tracking](gaze-demo.gif). It pauses while her eyes are closed, while she holds a controller and when you use a custom theme.
+With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, Shinku follows the pointer with just her eyes. Leave the pointer still for a few seconds and she gradually looks straight ahead again. All four built-in outfits support [eye tracking](gaze-demo.gif). When she reads, her gaze follows the page. Tracking pauses while her eyes are closed, while she holds a controller and when you use a custom theme.
+
+### Fullscreen video and presentations
+
+**设置 → 桌面 → 全屏视频与演示时避让** is on by default. Shinku steps out of view when a supported player or presentation fills her screen in the foreground. She returns when you exit fullscreen or switch to a regular window. Fullscreen windows on other monitors leave her in place.
+
+- Supported apps include VLC, PotPlayer, mpv, PowerPoint and WPS Presentation. Configured games and manually pinned game profiles take priority.
+- In browsers such as Edge, Chrome and Firefox, Windows must also report an active media session playing in that browser. Pressing F11 alone won’t trigger this feature. Some sites and videos may go undetected.
+- To keep Shinku visible, turn off the option from the tray menu. If you manually choose **隐藏真红**, she stays hidden after you exit fullscreen. Use the tray icon to bring her back.
 
 ### Choose what appears as you type
 
@@ -36,25 +44,30 @@ At first launch, **显示键位气泡** also turns on game key labels. Closing t
 
 > **Before typing a password or sharing your screen**, select **暂停互动** to pause input, or hide Shinku. Bubbles can reveal keys pressed in other windows. Even blank game keycaps can show which keys you press. Choose **恢复互动** to resume.
 
-Shinku Pet processes keyboard and mouse events locally through Windows Raw Input. It keeps no keystroke log and uploads no input data. Hiding Shinku or pausing interaction stops keyboard, mouse and controller monitoring.
+Shinku Pet processes keyboard and mouse events locally through Windows Raw Input. It keeps no keystroke log and uploads no input data. Keyboard, mouse, controller and mail checks pause when you hide Shinku, pause interaction or lock Windows, and while she steps aside for fullscreen playback or a presentation.
 
 ## Idle and sleep
 
-On the desktop, Shinku waits **12–18 seconds** between idle actions. Each action ends in her standing pose. A click or a detected keystroke can interrupt it.
+On the desktop, Shinku waits **12–18 seconds** between idle actions. She breathes gently, blinks at irregular intervals and occasionally blinks twice. Each action ends in her standing pose. A click or a detected keystroke can interrupt it.
 
-In **Daily**, Shinku shuffles seven actions. Each appears once per round, and the next round starts with a different action. In **White Dress**, **Casual** and **Christmas**, she chooses tea or reading at random, then alternates between the two. She holds the cup with both hands and reads the same page throughout.
+Each outfit has its own set of regular actions. Shinku shuffles them each round and starts the next round with a different action. In all four outfits, she holds her teacup with both hands. As she reads, her eyes scan the page line by line with an occasional blink. She stays on the same page throughout.
 
 | Idle action | Duration | Outfits |
 | --- | --- | --- |
 | Read | 15 seconds | All four |
+| Hold a steaming cup of cocoa | 9.6 seconds | Christmas |
 | Drink tea | 9 seconds | All four |
+| Look down at a flower | 6.1 seconds | White Dress |
 | Wave a pencil | 4.8 seconds | Daily |
 | Adjust glasses | 3.8 seconds | Daily |
 | Hold up a heart | 3.5 seconds | Daily |
+| Adjust glasses | 3.4 seconds | Casual |
 | Think | 3.2 seconds | Daily |
 | Fold arms | 2.65 seconds | Daily |
 
-After **60 seconds without input**, Shinku falls asleep in any built-in outfit, including during game mode or while holding a controller. If the next action would run past that point, she waits quietly. Move the mouse a little, click or press a monitored key to wake her. She returns to the previous mode.
+On rare occasions, a white feather drifts down. Shinku watches it fall and holds out a finger for it to land on.
+
+After **60 seconds without input**, Shinku falls asleep in any built-in outfit, including during game mode or while holding a controller. If the next action would run past that point, she waits quietly. Her breathing slows as she sleeps. The app redraws less often and checks the controller less frequently to save power. Move the mouse a little, click or press a monitored key to wake her. She returns to the previous mode.
 
 ## Game mode
 
@@ -74,6 +87,7 @@ The ten presets cover Monster Hunter: World, Monster Hunter Rise, CS2, Celeste, 
 - **Mouse.** The hand and mouse move together and stop where you leave them. Relative movement works even when the game locks the pointer to the center. **游戏模式 → 鼠标跟随** controls this movement independently of clicks and desktop eye tracking.
 - **Buttons.** Left, right and middle clicks, scrolling and both side buttons have their own reactions. In games, Windows `XButton2` lights the lower **1** and `XButton1` lights the upper **2**. The thumb follows. On the desktop the Windows numbering stays unchanged. If your mouse driver remaps a button to a key, Shinku receives that key.
 - **Headset.** Toggle **游戏模式 → 猫耳耳机** to show the cat-ear headset in games. The left paw lights up for keyboard taps and the right for clicks or scrolling. The microphone is decorative. The app captures no audio.
+- **Expression.** Shinku blinks naturally while playing. A flurry of keystrokes or clicks brings a subtle look of concentration to her eyes. Her expression relaxes as you slow down.
 
 **Troubleshooting.** If a game fails to trigger the desk, check the foreground EXE or pin the profile manually. If clicks pass through Shinku, check **鼠标穿透** in the tray menu. Switching games leaves this setting unchanged. If exclusive fullscreen hides Shinku, try a borderless window.
 
@@ -81,7 +95,7 @@ The ten presets cover Monster Hunter: World, Monster Hunter Rise, CS2, Celeste, 
 
 ## Controllers
 
-While the game desk is visible, controller input only resets the sleep timer. To see controller poses in a game, choose **游戏模式 → 关闭游戏模式** to turn off game mode.
+In game mode, controller input can wake Shinku and reset the sleep timer. To see controller poses in a game, choose **游戏模式 → 关闭游戏模式** to turn off game mode.
 
 Open **设置 → 手柄** to see the XInput controller count. **自动检测并切换** lets controller input switch Shinku into the controller pose. Press A or Y for a hop, X for a wink or B for a surprised look. The D-pad, both sticks, shoulder buttons and triggers also have reactions.
 
@@ -132,7 +146,7 @@ On the desktop, try **设置 → 来信 → 预览举信** for a preview without
 
 Shinku Pet checks each Inbox for new messages about every 30 seconds through [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/message-delta?view=graph-rest-1.0). The first check after connection, restart or a sync reset skips existing messages. Calendar pop-ups, system notifications and read-status changes do not trigger alerts.
 
-Pending messages share one envelope gesture in the Daily outfit for about 3.5 seconds. Shinku then returns to your outfit. A click or keystroke can interrupt her. Alerts wait while she sleeps, plays a game or holds a controller. Hiding Shinku or pausing interaction suspends polling.
+Messages that arrive together share one envelope gesture lasting about 3.5 seconds. Each built-in outfit has its own envelope pose. With a custom theme, Shinku briefly switches to Daily for the gesture and then returns to your theme. A click or keystroke can interrupt her. Alerts wait while she sleeps, plays a game or holds a controller. Mail checks pause when you hide Shinku, pause interaction or lock Windows, and while she steps aside for fullscreen playback or a presentation.
 
 ### Data and permissions
 

@@ -31,11 +31,15 @@ namespace ShinkuPet
             HeadsetTests.Run();
             MouseTravelTests.Run();
             GazeTests.Run();
+            CinemaTests.Run();
+            GameFaceTests.Run();
 #if SHINKU_CURSOR
             CursorTests.Run();
 #endif
             ThemeTests.Run();
             MotionTests.Run();
+            QuietTests.Run();
+            OutfitMoveTests.Run();
             InboxDeltaTests.Run();
             OutlookTests.Run();
             ChristmasTests.Run();

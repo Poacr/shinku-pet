@@ -140,7 +140,8 @@ namespace ShinkuPet
                 case "wink": return new Fit(159,49,-1.5f);
                 case "focus": return new Fit(160,52,.5f);
                 case "surprise": return new Fit(160,48,0);
-                case "tea": return new Fit(146,58,-9);
+                case "tea": case "cocoa": return new Fit(146,58,-9);
+                case "mail": return new Fit(140,56,-11);
                 case "read": return new Fit(164,55,-3);
                 case "sleep": return new Fit(130,80,-16);
                 case "love": return new Fit(155,49,-8);

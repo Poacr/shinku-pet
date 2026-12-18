@@ -186,6 +186,11 @@ namespace ShinkuPet
                 117,288,119,268,132,268, 137,267,139,267,143,268))
             using(var ink=new TextureBrush(original,WrapMode.Clamp))
                 g.FillPath(ink,hands);
+            Wrists(g,bare);
+        }
+
+        internal static void Wrists(Graphics g,bool bare)
+        {
             if(!bare)
             {
                 for(int side=-1;side<=1;side+=2)
@@ -214,15 +219,20 @@ namespace ShinkuPet
             }
         }
 
-        internal static void Draw(Graphics g,Bitmap original,Bitmap uniform,int outfit)
+        internal static void DrawBody(Graphics g,Bitmap uniform,int outfit)
         {
-            var state=g.Save();
-            g.SmoothingMode=SmoothingMode.AntiAlias;
             Hair(g);
             if(outfit==1) Dress(g);
             if(outfit==2) Casual(g);
             Uniform(g,uniform,outfit);
             if(outfit==4) Winter(g);
+        }
+
+        internal static void Draw(Graphics g,Bitmap original,Bitmap uniform,int outfit)
+        {
+            var state=g.Save();
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            DrawBody(g,uniform,outfit);
             Hands(g,original,outfit==1);
             g.Restore(state);
         }

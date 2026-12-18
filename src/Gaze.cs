@@ -106,12 +106,16 @@ namespace ShinkuPet
         private float gazeX,gazeY;
         private int dx,dy;
         private long lastTime=-1;
+        private Point? restingAt;
+        private long stillSince;
+        private bool reading;
         public bool Moving {get; private set;}
 
         public void Pose(Bitmap art,int outfit,string pose)
         {
             FreeEyes();
             casual=outfit==2;
+            reading=pose=="read";
             if(outfit==3) return;
             canvas=art.Width;
             if(pose=="read")
@@ -165,19 +169,28 @@ namespace ShinkuPet
             lastTime=-1; gazeX=gazeY=dx=dy=0; Moving=false;
         }
 
-        public bool Aim(Point? pointer,int originX,int originY,int size,long t)
+        public bool Aim(Point? pointer,int originX,int originY,int size,long t,PointF? attention=null)
         {
             bool wasActive=lastTime>=0;
             int oldX=dx,oldY=dy;
-            if(!pointer.HasValue || left==null) Reset();
+            // Measure stillness in window coordinates. Breathing must never
+            // count as cursor travel, and a blink must not restart the wait.
+            if(pointer!=restingAt)
+            {
+                restingAt=pointer;
+                stillSince=t;
+            }
+            if((!pointer.HasValue && !attention.HasValue) || left==null) Reset();
             else
             {
-                double vx=(pointer.Value.X-originX)*(double)canvas/size-centerX;
-                double vy=(pointer.Value.Y-originY)*(double)canvas/size-centerY;
+                Point pt=pointer.GetValueOrDefault();
+                double vx=(pt.X-originX)*(double)canvas/size-centerX;
+                double vy=(pt.Y-originY)*(double)canvas/size-centerY;
                 // Continuous near the face, bounded even on a second monitor.
                 double length=Math.Sqrt(vx*vx+vy*vy+180*180);
-                float targetX=(float)(vx*(casual?4.45:6.8)/length);
-                float targetY=(float)(vy*(casual?2.95:4.5)/length);
+                float follow=1-QuietMotion.Ease((t-stillSince-4300)/730f);
+                float targetX=attention.HasValue ? attention.Value.X : follow*(float)(vx*(casual?4.45:6.8)/length);
+                float targetY=attention.HasValue ? attention.Value.Y : follow*(float)(vy*(casual?2.95:4.5)/length);
                 float blend=lastTime<0 || t-lastTime>150 ? 1 :
                     (float)(1-Math.Exp(-Math.Max(1,t-lastTime)/36.0));
                 lastTime=t;
@@ -195,6 +208,19 @@ namespace ShinkuPet
             if(left==null || lastTime<0) return;
             var save=g.Save();
             g.ScaleTransform(size/(float)canvas,size/(float)canvas);
+            if(reading)
+            {
+                // The top edges of the open book sit in front of the irises.
+                int pad=canvas-320;
+                using(var area=new GraphicsPath())
+                {
+                    area.AddLine(70+pad/2,120+pad,70+pad/2,198+pad);
+                    area.AddBezier(70+pad/2,198+pad,110+pad/2,195+pad,143+pad/2,199+pad,166+pad/2,214+pad);
+                    area.AddBezier(166+pad/2,214+pad,189+pad/2,197+pad,217+pad/2,195+pad,255+pad/2,196+pad);
+                    area.AddLine(255+pad/2,196+pad,255+pad/2,120+pad);
+                    g.SetClip(area,CombineMode.Intersect);
+                }
+            }
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             left.Paint(g,dx/8f,dy/8f);
             if(right!=null) right.Paint(g,dx/8f,dy/8f);

@@ -59,7 +59,7 @@ namespace ShinkuPet
             input.MouseMoved+=OnMouseMoved;
             input.PadPressed+=delegate(string key)
             {
-                if(Interactive && motion.Board.Active) motion.NoteInput(Now);
+                if(Interactive && motion.Board.Active) { motion.NoteInput(Now); Wake(); }
                 if(Interactive && !motion.Board.Active)
                 {
                     StopDemo();
@@ -76,9 +76,11 @@ namespace ShinkuPet
             if(!smoke)
             {
                 tray.Visible=true;
-                if(startHidden) { ToggleVisible(); timer.Start(); return; }
+                if(startHidden) { ToggleVisible(); return; }
                 UpdateInput();
                 if(prefs.First) Save();
+                SyncCinema(Now);
+                if(Suppressed) return;
                 motion.Play(motion.Holding ? "wink" : prefs.Outfit==0 ? "wave":"peek",Now,980);
             }
             else {motion.Key("A",Now,true); PassThrough(true);}
@@ -87,7 +89,12 @@ namespace ShinkuPet
             timer.Start();
         }
 
-        private void Wake() { if(Visible && timer.Interval>16) timer.Interval=16; }
+        private void Wake()
+        {
+            if(!Visible || Suppressed || closing) return;
+            input.Sleeping=false;
+            if(timer.Interval>16) timer.Interval=16;
+        }
 
         private void ShowLetter()
         {
@@ -99,7 +106,7 @@ namespace ShinkuPet
         internal void ManageMail()
         {
             ShowPanel(delegate {
-                using(var form=new OutlookSetup(art.Get(0,"mail"),badge,mail)) form.ShowDialog();
+                using(var form=new OutlookSetup(art.Get(prefs.Outfit==3 ? 0 : prefs.Outfit,"mail"),badge,mail)) form.ShowDialog();
             });
             if(mail.Accounts.Count==0) mailPending=false;
         }
@@ -112,9 +119,11 @@ namespace ShinkuPet
                 if(Now>=120){ PassThrough(false); motion.Pad("A",Now); }
             }
             long t=Now;
-            if(mail!=null && mail.Tick(t,Visible && !prefs.Paused)) mailPending=true;
-            if(!Visible) return;
+            if(!Visible || sessionLocked || closing) return;
             SyncGame(t);
+            SyncCinema(t);
+            if(Suppressed) return;
+            if(mail!=null && mail.Tick(t,!prefs.Paused)) mailPending=true;
             if(mailPending && Interactive && !motion.Sleeping(t) && !motion.Board.Active && !motion.Holding &&
                 motion.TouchStart<0 && demo<0 && t>=motion.Until) ShowLetter();
             // A timer tick can observe the release before the mouse-up message.
@@ -132,20 +141,28 @@ namespace ShinkuPet
             motion.Prune(t);
             if(!smoke && !motion.Dragging && Fit(Location)!=Location) Location=Fit(Location);
             Draw();
-            int rate=(motion.Board.Animating || render.Panel.Moving || render.EyesMoving || t<motion.Until || motion.TouchStart>=0) ? 16 :
+            UpdateFrameRate(t);
+        }
+
+        private void UpdateFrameRate(long t)
+        {
+            input.Sleeping=motion.Sleeping(t);
+            int rate=input.Sleeping ? 125 :
+                (motion.Board.Animating || render.Panel.Moving || render.EyesMoving || t<motion.Until || motion.TouchStart>=0) ? 16 :
                 motion.Bubbles.Count!=0 || render.AnimatingPose ? 24 : render.FloatingHearts ? 32 : 52;
             if(timer.Interval!=rate) timer.Interval=rate;
         }
 
-        private void Draw()
+        private void Draw(bool force=false)
         {
+            if(Suppressed) return;
             long t=Now;
             if(!smoke) KeepBoardOnScreen();
             Point? pointer=null;
             if(!smoke && Interactive && prefs.MouseMotion && prefs.Outfit!=3 && !motion.Board.Active &&
                 !motion.Holding && motion.TouchStart<0 && demo<0)
                 pointer=PointToClient(Control.MousePosition);
-            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys,prefs.Headset,pointer)) Present(render.Frame);
+            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys,prefs.Headset,pointer) || force) Present(render.Frame);
             if(motion.Board.Active || motion.Bubbles.Count==0 || !Visible)
             {
                 if(bubbles.Visible) bubbles.Hide();
@@ -186,7 +203,7 @@ namespace ShinkuPet
         private void UpdateInput()
         {
             if(smoke) return;
-            bool enable=Visible && !prefs.Paused && !dialog && !closing;
+            bool enable=Visible && !Suppressed && !prefs.Paused && !dialog && !closing;
             SyncGame(Now);
             PassThrough(Through);
             input.KeyboardEnabled=prefs.Keyboard;
@@ -202,14 +219,25 @@ namespace ShinkuPet
             StopDemo();
             motion.Clear(Now);
             bubbles.Hide();
-            if(Visible) { Hide(); timer.Interval=400; }
+            if(Visible)
+            {
+                Hide();
+                cinema=false;
+                timer.Stop();
+            }
             else
             {
-                Location=Fit(Location);
+                if(!smoke) Location=Fit(Location);
                 Show();
-                motion.Play(motion.Holding ? "wink":"peek",Now,520);
-                Wake();
-                Draw();
+                nextCinemaCheck=0;
+                SyncCinema(Now);
+                if(!Suppressed)
+                {
+                    motion.Play(motion.Holding ? "wink":"peek",Now,520);
+                    Wake();
+                    Draw(true);
+                    timer.Start();
+                }
             }
             UpdateInput();
         }
@@ -256,12 +284,13 @@ namespace ShinkuPet
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if(e.Button!=MouseButtons.Left || menuActive || dialog || Through) return;
+            if(e.Button!=MouseButtons.Left || Suppressed || menuActive || dialog || Through) return;
             StopDemo();
             down=Control.MousePosition;
             origin=Location;
             motion.NoteInput(Now);
             motion.TouchStart=Now;
+            motion.Drag.Reset(motion.TouchStart);
             motion.Dragging=false;
             motion.Until=Now;
             Capture=true;
@@ -275,7 +304,12 @@ namespace ShinkuPet
             Point p=Control.MousePosition;
             int dx=p.X-down.X,dy=p.Y-down.Y;
             if(Math.Abs(dx)+Math.Abs(dy)>6) motion.Dragging=true;
-            if(motion.Dragging) { desktopPosition=null; Location=Fit(new Point(origin.X+dx,origin.Y+dy)); }
+            if(motion.Dragging)
+            {
+                desktopPosition=null;
+                Location=Fit(new Point(origin.X+dx,origin.Y+dy));
+                motion.Drag.Sample(Location.X-origin.X,Now);
+            }
         }
 
         protected override void OnMouseUp(MouseEventArgs e)

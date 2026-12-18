@@ -13,7 +13,7 @@ namespace ShinkuPet
         private static readonly Color Plum=Color.FromArgb(76,51,83);
         private static readonly Color Violet=Color.FromArgb(131,105,149);
         private static readonly Color Rose=Color.FromArgb(240,177,195);
-        private const int Padding=22;
+        internal const int Padding=22;
         private Bitmap housing,source;
 
         public void Draw(Graphics g,Bitmap body,bool beret,float x,float y,bool left,bool right)
