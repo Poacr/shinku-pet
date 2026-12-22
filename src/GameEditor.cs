@@ -24,13 +24,20 @@ namespace ShinkuPet
         private readonly Label count, status;
         private readonly bool labels;
         private readonly float scale;
+        private readonly RadioButton[] directions = new RadioButton[3];
+        private readonly CheckBox swap = new CheckBox();
+        internal Facing.Mode GameFacing { get; private set; }
+        internal bool ReverseDevices { get; private set; }
         private bool loading;
         private GameProfile active;
 
-        public GameEditor(List<GameProfile> profiles, Bitmap typing, Icon icon, bool labels)
+        public GameEditor(List<GameProfile> profiles, Bitmap typing, Icon icon, bool labels,
+            Facing.Mode gameFacing=Facing.Mode.Auto, bool reverseDevices=true)
         {
             output = profiles;
             this.labels = labels;
+            GameFacing = gameFacing;
+            ReverseDevices = reverseDevices;
             foreach (var p in profiles) drafts.Add(new GameProfile(p.Name,p.ProcessName,p.Keys));
             SuspendLayout();
             Text = "配置游戏与按键 · 真红桌宠";
@@ -43,11 +50,12 @@ namespace ShinkuPet
             ForeColor = Ink;
             DoubleBuffered = true;
             Rectangle work = Screen.FromPoint(Cursor.Position).WorkingArea;
+            const int widthPx=744, heightPx=592;
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
-                scale = Math.Min(g.DpiX/96f,Math.Min((work.Width-36)/744f,(work.Height-72)/538f));
+                scale = Math.Min(g.DpiX/96f,Math.Min((work.Width-36)/widthPx,(work.Height-72)/heightPx));
             scale = Math.Max(.86f,scale);
             Font = Face(14,false);
-            ClientSize = new Size(Px(744),Px(538));
+            ClientSize = new Size(Px(widthPx),Px(heightPx));
             Say("配置游戏与按键",20,12,460,34,22,Ink,true);
             Say("自动模式按前台程序切换。每款游戏最多显示 12 个键，鼠标单独反馈。",21,46,652,28,13,Muted,false);
             Place(new PictureBox { Image=typing, SizeMode=PictureBoxSizeMode.Zoom },646,5,76,76);
@@ -111,11 +119,35 @@ namespace ShinkuPet
                     shortcuts.Add(b);
                 }
             Place(new Panel {BackColor=Pink},22,477,700,1);
-            status = Say("",20,483,468,48,13,Muted,false);
-            var cancel = ButtonAt("取消",514,490,80,35,false,delegate { DialogResult=DialogResult.Cancel; });
+            Say("所有游戏",20,488,209,34,15,Ink,true);
+            Say("朝向",255,488,50,34,14,Ink,true);
+            string[] modes={"自动","朝左","朝右"};
+            for(int i=0;i<directions.Length;i++)
+            {
+                var option=new RadioButton {
+                    Text=modes[i], AccessibleName="游戏朝向 "+modes[i],
+                    Appearance=Appearance.Button, FlatStyle=FlatStyle.Flat, Cursor=Cursors.Hand,
+                    TextAlign=ContentAlignment.MiddleCenter, Font=Face(13,true),
+                    BackColor=Pink, ForeColor=Rose
+                };
+                option.FlatAppearance.BorderSize=0;
+                option.FlatAppearance.CheckedBackColor=Rose;
+                option.CheckedChanged+=delegate { option.ForeColor=option.Checked?Color.White:Rose; };
+                Place(option,306+i*78,489,76,32);
+                directions[i]=option;
+                option.Checked=i==(int)GameFacing;
+            }
+            swap.Text="键鼠对调";
+            swap.Font=Face(14,true);
+            swap.Cursor=Cursors.Hand;
+            swap.Checked=ReverseDevices;
+            Place(swap,602,488,120,34);
+            Place(new Panel {BackColor=Pink},22,531,700,1);
+            status = Say("",20,537,468,48,13,Muted,false);
+            var cancel = ButtonAt("取消",514,544,80,35,false,delegate { DialogResult=DialogResult.Cancel; });
             cancel.DialogResult = DialogResult.Cancel;
             CancelButton = cancel;
-            ButtonAt("保存配置",603,490,119,35,true,Apply);
+            ButtonAt("保存配置",603,544,119,35,true,Apply);
             Refill(0);
             ResumeLayout(false);
         }
@@ -326,6 +358,9 @@ namespace ShinkuPet
             }
             output.Clear();
             output.AddRange(list);
+            for(int i=0;i<directions.Length;i++)
+                if(directions[i].Checked) GameFacing=(Facing.Mode)i;
+            ReverseDevices=swap.Checked;
             DialogResult=DialogResult.OK;
         }
 

@@ -5,14 +5,35 @@ namespace ShinkuPet
 {
     internal sealed partial class GameDisplay
     {
-        private static void Desk(Graphics g)
+        private void Desk(Graphics g)
         {
             // A single table edge joins the keyboard to the stitched mouse mat.
-            Box(g,new RectangleF(2,226,316,92),14,Ivory,Ivory);
-            Box(g,new RectangleF(4,229,312,87),12,Color.FromArgb(190,109,113),Ink);
-            Box(g,new RectangleF(4,227,312,84),12,Color.FromArgb(255,217,186),Ink);
-            Box(g,new RectangleF(204,229,108,79),10,Color.FromArgb(79,57,89),Ink);
-            using(var stitching=Renderer.Pill(207,232,102,73,8))
+            using(var top=new GraphicsPath())
+            {
+                top.AddBezier(14,237,15,229,18,226,29,226);
+                top.AddLine(29,226,291,226);
+                top.AddBezier(291,226,302,226,305,229,306,237);
+                top.AddLine(306,237,315,292);
+                top.AddBezier(315,292,317,306,311,311,301,311);
+                top.AddLine(301,311,19,311);
+                top.AddBezier(19,311,8,311,3,306,5,292);
+                top.CloseFigure();
+                var paper=g.Save();
+                g.TranslateTransform(22,0);
+                g.ScaleTransform(.86f,.985f);
+                g.TranslateTransform(0,3.4f);
+                using(var stroke=new Pen(Ivory,5){LineJoin=LineJoin.Round})
+                {
+                    var s=g.Save();g.TranslateTransform(0,5);g.DrawPath(stroke,top);
+                    Surface(g,top,Color.FromArgb(224,161,163),Color.FromArgb(177,93,119),1.85f);
+                    g.Restore(s);
+                    g.DrawPath(stroke,top);Surface(g,top,Color.FromArgb(255,232,207),Color.FromArgb(250,192,176),1.85f);
+                }
+                g.Restore(paper);
+            }
+            var mat=g.Save();g.TranslateTransform(PadOffset,0);
+            Box(g,new RectangleF(191,230,83,72),10,Color.FromArgb(79,57,89),Ink);
+            using(var stitching=Renderer.Pill(194,233,77,66,8))
             using(var pen=new Pen(Color.FromArgb(186,139,167),1.1f))
             {
                 pen.DashPattern=new[]{3f,3f};
@@ -20,10 +41,11 @@ namespace ShinkuPet
             }
             using(var thread=new SolidBrush(Color.FromArgb(151,115,151)))
             {
-                Star(g,thread,299,242,5);
-                Star(g,thread,291,248,2.5f);
-                Star(g,thread,217,295,4);
+                Star(g,thread,265,239,5);
+                Star(g,thread,260,245,2.5f);
+                Star(g,thread,201,291,4);
             }
+            g.Restore(mat);
         }
 
         private static void Star(Graphics g,Brush color,float x,float y,float r)
@@ -43,7 +65,7 @@ namespace ShinkuPet
         private void Mouse(Graphics g,GameInput b)
         {
             var save=g.Save();
-            g.TranslateTransform(MouseCenter.X,MouseCenter.Y);
+            g.TranslateTransform(MouseCenter.X+PadOffset,MouseCenter.Y);g.ScaleTransform(.97f,.91f);
             using(var shade=new SolidBrush(Color.FromArgb(104,34,15,46)))
                 g.FillEllipse(shade,-22,-21,46,51);
             // The front faces the viewer so the button faces are visible
@@ -75,38 +97,10 @@ namespace ShinkuPet
             using(var line=new Pen(Ink,1.2f))
                 g.DrawLine(line,-2+tilt,14+wheel,2+tilt,14+wheel);
             // Two individual thumb buttons stay attached to the moving mouse.
-            Key(g,new RectangleF(-27,-12,12,14),"2",b.Lit("x2"));
-            Key(g,new RectangleF(-27,4,12,14),"1",b.Lit("x1"));
+            Key(g,new RectangleF(-31,-12,12,14),"2",b.Lit("x2"));
+            Key(g,new RectangleF(-31,4,12,14),"1",b.Lit("x1"));
             g.Restore(save);
         }
 
-        private void Grip(Graphics g,GameInput b)
-        {
-            var save=g.Save();
-            g.TranslateTransform(MouseCenter.X,MouseCenter.Y-5);
-            float l=b.Lit("left")?6:0;
-            float r=b.Lit("right")?6:0;
-            float thumb=b.Lit("x1")?6:b.Lit("x2")?-2:0;
-            using(var hand=new GraphicsPath())
-            {
-                hand.AddBezier(-15,-7,-14,-27,12,-26,16,-11);
-                hand.AddBezier(16,-11,23,1,18,8,14,4);
-                hand.AddBezier(14,4,14,12+r,4,12+r,4,5+r);
-                hand.AddBezier(4,5+r,2,6,0,6,0,3);
-                hand.AddBezier(0,3,-1,5,-3,6,-4,6+l);
-                hand.AddBezier(-4,6+l,-6,13+l,-14,10+l,-13,2);
-                hand.AddBezier(-13,2,-16,5+thumb,-21,thumb,-15,-7);
-                hand.CloseFigure();
-                Surface(g,hand,Color.FromArgb(255,249,233),Color.FromArgb(255,207,190),1.9f);
-            }
-            using(var crease=new Pen(Color.FromArgb(137,67,71),1.25f))
-            {
-                crease.StartCap=crease.EndCap=LineCap.Round;
-                g.DrawLine(crease,-13,2,-12,-4);
-                g.DrawLine(crease,0,3,0,-5);
-                g.DrawLine(crease,14,4,13,-3);
-            }
-            g.Restore(save);
-        }
     }
 }

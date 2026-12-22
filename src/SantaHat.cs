@@ -10,6 +10,7 @@ namespace ShinkuPet
     internal static class SantaHat
     {
         private const int Padding=56;
+        internal static int CanvasWidth(int bodyWidth) { return bodyWidth*(320+Padding)/320; }
         private static readonly Color Ink=Color.FromArgb(68,19,34);
         private static readonly Color Cream=Color.FromArgb(255,252,244);
         private static readonly Color Pink=Color.FromArgb(229,180,191);
@@ -208,8 +209,10 @@ namespace ShinkuPet
             using(var g=Graphics.FromImage(target))
             {
                 g.Clear(Color.Transparent);
+                float ratio=target.Width/(float)(320+Padding);
+                g.ScaleTransform(ratio,ratio);
                 g.TranslateTransform(Padding/2,Padding);
-                g.DrawImage(body,new Rectangle(0,0,320,320),0,0,320,320,GraphicsUnit.Pixel);
+                g.DrawImage(body,new Rectangle(0,0,320,320),0,0,body.Width,body.Height,GraphicsUnit.Pixel);
                 Paint(g,Placement(pose),flex);
             }
         }

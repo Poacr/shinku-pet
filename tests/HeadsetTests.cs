@@ -53,7 +53,7 @@ namespace ShinkuPet
                 foreach(int size in Preferences.Sizes)
                 using(var r=new Renderer(art,motion,size))
                 {
-                    for(int outfit=0;outfit<3;outfit++)
+                    foreach(int outfit in new[]{0,1,2,Art.Christmas})
                     {
                         string context=outfit+" at "+size;
                         bool labels=outfit!=1;
@@ -81,20 +81,26 @@ namespace ShinkuPet
                             motion.SwitchGame(game,0);
                             motion.GameEvent(button,true,true,1);
                             r.Draw(0,5,false,true);
-                            Check(!Differs(idle,r.Frame,35,55,0,35),"keyboard cup quiet on mouse click");
+                            Check(!Differs(idle,r.Frame,35,55,0,35),"no far side flicker on mouse click");
                             Check(Differs(idle,r.Frame,35,55,50,100),"mouse cup on "+button);
                         }
                         motion.SwitchGame(game,0);
                         motion.GameEvent("W",true,false,1);
                         r.Draw(0,5,false,true);
-                        Check(Differs(idle,r.Frame,35,55,0,35) && !Differs(idle,r.Frame,35,55,50,100),
-                            "key lights the reaching side");
+                        Check(Differs(idle,r.Frame,35,55,60,80) && !Differs(idle,r.Frame,35,55,0,35),
+                            "key lights the visible earcup");
+                        r.Draw(0,5,false,false);
+                        using(var bare=(Bitmap)r.Frame.Clone()){
+                            motion.SwitchGame(game,0);
+                            r.Draw(0,5,false,false);
+                            Check(!Differs(bare,r.Frame,35,55,50,100),"no light without headset");
+                        }
                     }
                     motion.SwitchGame(game,0);
                     motion.GameEvent("W",true,false,1);
                     motion.GameEvent("D",true,false,2);
                     r.Draw(0,5,false,true);
-                    r.Draw(0,80,false,true);
+                    r.Draw(0,85,false,true);
                     Check(r.Panel.Left.Position==r.Panel.Target("D") && motion.Board.Lit("W"),
                         "keyboard hand stays on most recent chord key with hidden labels");
                     motion.SwitchGame(null,100);

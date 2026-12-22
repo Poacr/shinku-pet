@@ -9,6 +9,7 @@ namespace ShinkuPet
     {
         private List<GameProfile> profiles;
         private GameProfile manual;
+        private readonly Facing facing=new Facing();
         private readonly ForegroundGame foreground = new ForegroundGame();
         private bool Interactive { get { return Visible && !Suppressed && !closing && !dialog && !prefs.Paused && !menuActive; } }
         private bool Through { get { return prefs.Through; } }
@@ -133,11 +134,15 @@ namespace ShinkuPet
             ShowPanel(delegate
             {
                 var draft=new List<GameProfile>(profiles);
-                using(var editor=new GameEditor(draft,art.Get(prefs.Outfit,"type"),badge,prefs.ShowGameKeys))
+                using(var editor=new GameEditor(draft,art.Get(prefs.Outfit,"type"),badge,prefs.ShowGameKeys,
+                    prefs.GameFacing,prefs.ReverseDevices))
                 {
                     if(editor.ShowDialog()!=DialogResult.OK) return;
                     GameProfile.Save(Preferences.Games,draft);
                     profiles=draft;
+                    prefs.GameFacing=editor.GameFacing;
+                    prefs.ReverseDevices=editor.ReverseDevices;
+                    Save();
                     if(manual!=null) manual=ForegroundGame.Find(profiles,manual.ProcessName);
                 }
             });

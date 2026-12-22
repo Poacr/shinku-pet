@@ -128,14 +128,19 @@ namespace ShinkuPet
             }
         }
 
-        private Bitmap Animate(Bitmap original,int outfit,string pose,float progress,int bend,int flex)
+        private Bitmap Animate(Bitmap original,int outfit,string pose,float progress,int bend,int flex,int step)
         {
-            if(work==null || work.Size!=original.Size)
+            bool winterTyping=outfit==Art.Christmas && pose=="type";
+            int dim=winterTyping ? SantaHat.CanvasWidth(original.Width) : original.Width;
+            int height=winterTyping ? dim : original.Height;
+            if(work==null || work.Width!=dim || work.Height!=height)
             {
                 if(work!=null) work.Dispose();
-                work=new Bitmap(original.Width,original.Height,PixelFormat.Format32bppPArgb);
+                work=new Bitmap(dim,height,PixelFormat.Format32bppPArgb);
             }
-            if(outfit==Art.Christmas)
+            if(winterTyping)
+                SantaHat.Dress(work,original,pose,bend/32f);
+            else if(outfit==Art.Christmas)
                 art.DrawWinter(work,pose,bend/32f);
             else if(pose=="adjust" && outfit==2)
                 OutfitMoves.RedrawAdjustment(work,art,progress);
@@ -146,6 +151,7 @@ namespace ShinkuPet
                 if(outfit==0 && GestureDetails.End(pose)>0)
                     GestureDetails.Draw(g,original,pose,progress);
             }
+            if(pose=="type" && outfit!=3) DesktopTyping.Draw(work,outfit,step);
             if(flex!=0) QuietMotion.Accessories(work,outfit,flex,pose=="sleep");
             return work;
         }
@@ -160,13 +166,14 @@ namespace ShinkuPet
                 sprite=offsets[phase];
                 return;
             }
-            Bitmap original = art.Get(outfit,pose);
+            bool hd=pose=="type" && outfit!=3 && step>=0;
+            Bitmap original = hd ? art.DesktopBody(outfit) : art.Get(outfit,pose);
             if(!same) gaze.Pose(art.EyeSource(outfit,pose),outfit,pose);
             if(step>=0 || bend!=0 || flex!=0)
-                original=validOffsets==0 ? Animate(original,outfit,pose,progress,bend,flex) : work;
+                original=validOffsets==0 ? Animate(original,outfit,pose,progress,bend,flex,(int)step) : work;
             // Beret headroom fits inside the window margin. Keep her face,
             // the cuff line and eye tracking at the standing pose's scale.
-            double scale = Size/(double)(outfit==2 ? 320 : Math.Max(original.Width,original.Height));
+            double scale = Size/(double)(outfit==2 && !hd ? 320 : Math.Max(original.Width,original.Height));
             int w = Math.Max(1,(int)Math.Round(original.Width*scale));
             int h = Math.Max(1,(int)Math.Round(original.Height*scale));
             sprite=offsets[phase];
@@ -237,12 +244,18 @@ namespace ShinkuPet
             AnimatingPose=(end>0 && progress<end) || lid>0 || feather;
             const int steps=240;
             long step=end==0 ? -1 : AnimatingPose ? (int)(progress*steps) : steps;
+            bool typing=pose=="type" && active && outfit!=3;
+            if(typing)
+            {
+                step=DesktopTyping.Frame(t-motion.LeftTap,false) | DesktopTyping.Frame(t-motion.RightTap,true);
+                lift=0;
+            }
             int bend=outfit==Art.Christmas && active ? (int)Math.Round(SantaHat.Flex(pose,p)*32) : 0;
             float arc = (float)Math.Sin(Math.PI*p);
             if (active)
             {
                 if (pose=="jump") lift += s*(key=="Y"?.085f:.155f)*4*p*(1-p);
-                if (pose=="type" || pose=="pad") lift += .021f*s*(1-(float)Math.Cos(p*Math.PI*4))*.5f;
+                if ((pose=="type" && !typing) || pose=="pad") lift += .021f*s*(1-(float)Math.Cos(p*Math.PI*4))*.5f;
                 if (pose=="wheel") tilt=5*(float)Math.Sin(p*2*Math.PI);
                 if (pose=="left") {shift-=s*.04f*arc;tilt=-4*arc;}
                 if (pose=="right") {shift+=s*.025f*arc;tilt=3*arc;}
@@ -256,7 +269,9 @@ namespace ShinkuPet
             float drag=motion.Drag.Angle(t);
             if (motion.Dragging || Math.Abs(drag)>.1f) tilt+=drag;
             if(!motion.Dragging && Math.Abs(drag)>.1f) AnimatingPose=true;
-            int flex=outfit==3 ? 0 : QuietMotion.Flex(t,pose,p,drag,active && pose!="read" && pose!="tea" && !feather);
+            // Accessory anchors use the original 320px sprite coordinates.
+            // A typing gesture during the drag release must keep its keys fixed.
+            int flex=outfit==3 || typing ? 0 : QuietMotion.Flex(t,pose,p,drag,active && pose!="read" && pose!="tea" && !feather);
             bool same=cached==drawing && cachedOutfit==outfit && lastStep==step && lastBend==bend && lastFlex==flex;
             float baseline=Frame.Height-lift-.026f*s;
             int baselineQ=(!active || feather) && !motion.Dragging && outfit!=3
@@ -328,7 +343,7 @@ namespace ShinkuPet
                 }
                 if (active && (pose=="wink"||pose=="peek"||pose=="jump"||pose=="left"||pose=="focus"))
                     Spark(g,center+(pose=="focus"?.45f:-.44f)*s,baseY+s*(.65f-.13f*p),s*(.032f+.04f*arc),Color.FromArgb(255,86,117));
-                if (active && (pose=="type"||pose=="wheel"||pose=="jump"||key=="RT"||key=="LT"))
+                if (active && !typing && (pose=="type"||pose=="wheel"||pose=="jump"||key=="RT"||key=="LT"))
                 {
                     for(int side=-1;side<=1;side+=2)
                     using(var edge=new Pen(Color.White,.035f*s))

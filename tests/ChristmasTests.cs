@@ -58,8 +58,8 @@ namespace ShinkuPet
 
         private static void HatMotion(Art art)
         {
-            // Mirror two points on the same typing bounce. The body has
-            // identical lift, but the velvet is settling in opposite directions.
+            // The keyboard is planted. Compare two opposite points on the
+            // crown's swing at the same instant, with neither fingertip down.
             var m=new Motion();
             using(var r=new Renderer(art,m,256))
             {
@@ -69,12 +69,12 @@ namespace ShinkuPet
                 {
                     m.Play("type",760,360);
                     r.Draw(Art.Christmas,1000);
-                    Check(!Same(first,r.Frame,new Rectangle(75,53,170,36)),"cached hat suppressed motion");
-                    Check(!Same(first,r.Frame,new Rectangle(220,116,46,35)),"stuck pom");
-                    // The puff reaches x=219 on the right. Test the fixed
-                    // brim below the crown and both eyes below the puff.
-                    Check(Same(first,r.Frame,new Rectangle(95,112,119,34)) &&
-                        Same(first,r.Frame,new Rectangle(95,160,143,65)),"hat shifted face or fur");
+                    Check(!Same(first,r.Frame,new Rectangle(75,60,170,36)),"cached hat suppressed motion");
+                    Check(!Same(first,r.Frame,new Rectangle(220,123,46,35)),"stuck pom");
+                    // Without the former whole-body typing bounce the brim
+                    // sits 7 px lower. The moving pom ends at y=161.
+                    Check(Same(first,r.Frame,new Rectangle(95,119,119,34)) &&
+                        Same(first,r.Frame,new Rectangle(0,162,320,158)),"hat shifted face, fur or keyboard");
                 }
             }
             Bitmap idle=art.Get(Art.Christmas,"idle");

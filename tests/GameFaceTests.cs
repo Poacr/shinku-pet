@@ -39,12 +39,7 @@ namespace ShinkuPet
             }
             board.Set(Game);
             Burst(board);
-            int entering=board.Face.Frame(835);
-            Check(entering>0 && entering<6 && board.Face.Animating,"ease into focus");
-            Check(board.Face.Frame(1000)==6 && !board.Face.Animating,"hold focus");
-            int leaving=board.Face.Frame(1770);
-            Check(leaving>0 && leaving<6 && board.Face.Animating,"ease out of focus");
-            Check(board.Face.Frame(2070)==0 && !board.Face.Animating,"settle back");
+            Check(board.FocusAmount(1000)==0,"a short combo must keep the resting smile");
             board.Set(Game);
             Burst(board);
             board.Set(Game);
@@ -57,7 +52,7 @@ namespace ShinkuPet
             {
                 int frame=board.Face.Frame(t);
                 if(t<3450) Check(frame==0,"do not blink on entry");
-                if(frame==64) return t;
+                if(frame==8) return t;
             }
             throw new Exception("No automatic game blink");
         }
@@ -66,8 +61,14 @@ namespace ShinkuPet
         {
             var board=new GameInput();
             board.Set(Game);
-            if(!blink) Burst(board);
-            long t=blink ? Closed(board):1000;
+            if(!blink) {
+                for(int i=0;i<40;i++){
+                    board.Change("W",true,false,i*200);
+                    board.Change("W",false,false,i*200+40);
+                }
+                board.Advance(8500);
+            }
+            long t=blink ? Closed(board):8500;
             var reference=new GameInput();
             reference.Set(Game);
             using(var a=new GameDisplay())
@@ -79,22 +80,27 @@ namespace ShinkuPet
                 b.Draw(shown,art,outfit,board,t,true,headset,0);
                 Check(!b.Draw(shown,art,outfit,board,t,true,headset,0),"held face uses frame cache");
                 int left=0,right=0;
-                float scale=headset ? 251f/342 : 251f/320;
-                float top=3+(float)Math.Round(2.8*Math.Sin(t*.0019))*.25f+(headset?22*scale:0);
                 for(int y=0;y<320;y++)
                 for(int x=0;x<320;x++)
                 {
-                    if(rest.GetPixel(x,y)==shown.GetPixel(x,y)) continue;
-                    Check(x>=84 && x<231 && y>=88 && y<193,"only the eyes and brows change");
-                    if(x<156) left++; else right++;
-                    if(outfit==2)
-                    {
-                        // Measure in the original art to allow for different
-                        // headset insets and the subpixel breathing phase.
-                        float u=(x+.5f-28-(251-320*scale)/2)/scale, v=(y+.5f-top)/scale;
-                        Check(v<190.5f,"fixed red lower rims");
-                        if(v>176) Check((u>104 && u<150) || (u>180 && u<225),
-                            "fixed bridge and temples");
+                    if(rest.GetPixel(x,y)==shown.GetPixel(x,y))continue;
+                    Check(x>=83 && x<204 && y>=79 && y<185,"only the face changes");
+                    if(y>=119 && y<164){
+                        if(x<127)left++;else right++;
+                    }
+                }
+                if(outfit==2){
+                    // The bottom half of both red rims stays visible in the
+                    // side view, including when the eyelashes are closed.
+                    foreach(var img in new[]{rest,shown}){
+                        int far=0,near=0;
+                        for(int y=158;y<=169;y++) for(int x=102;x<171;x++){
+                            Color c=img.GetPixel(x,y);
+                            if(c.R>145 && c.R>c.G+75 && c.R>c.B+55){
+                                if(x<126)far++;else near++;
+                            }
+                        }
+                        Check(far>=5 && near>=8,"casual half rims");
                     }
                 }
                 Check(left>20 && right>20,"both eyes respond");

@@ -33,6 +33,7 @@ namespace ShinkuPet
         public void Clear(long t)
         {
             Drag.Reset(t);
+            LeftTap=RightTap=-1000;
             lastMove = -1;
             StartGap(t);
             Board.Set(null);
@@ -86,11 +87,16 @@ namespace ShinkuPet
             source = device;
         }
 
+        internal long LeftTap=-1000,RightTap=-1000;
         public void Key(string key, long t, bool show)
         {
             NoteInput(t);
             UsingPad = false;
             if (show) Say(key, "keyboard", t);
+            if ((key.Length==1 && "123456QWERTASDFGZXCVB".Contains(key)) ||
+                key=="Shift" || key=="Ctrl" || key=="Tab" || key=="Esc")
+                LeftTap=t;
+            else RightTap=t;
             Play(Fixed ? "pad" : "type", t, 350);
         }
 

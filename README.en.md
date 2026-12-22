@@ -18,7 +18,8 @@
 
 ## On the desktop
 
-- **Keyboard and mouse** &nbsp; Shinku taps along as you type and can [follow the pointer with her eyes](docs/gaze-demo.gif). Key bubbles are optional. Scroll the wheel while she’s in her everyday outfit and she’ll put on a cat-ear headband and raise her paws.
+- **Typing and display** &nbsp; All four outfits have high-resolution typing animations. As one hand lifts, the other can press a key, and the keycaps gently spring back. Choose from seven sizes between **112 and 480 px**. Key bubbles are optional.
+- **Mouse reactions** &nbsp; Shinku can [follow the pointer with her eyes](docs/gaze-demo.gif). Scroll the wheel while she’s in her everyday outfit and she’ll put on a cat-ear headband and raise her paws.
 - **Touch and movement** &nbsp; Left-click to tap or drag Shinku. Hold and release without moving to see her lift a heart. Right-click Shinku or use the tray icon to pause reactions, enable click-through or hide her. Only the tray icon brings her back.
 - **Outfits and idle animations** &nbsp; Shinku can [drink tea, read, nap and hold up a heart](docs/outfit-actions.png) in all four outfits. She picks an activity at random and falls asleep after a minute without input. In her everyday outfit, she may also [ponder, adjust her glasses, wave a pencil or fold her arms](docs/rest.gif).
 - **Custom themes** &nbsp; [Import and export ZIP themes](docs/guide.en.md#import-or-make-a-theme) or make your own from a single standing pose on a transparent background. The Windows ZIP includes the Reading Time sample theme.
@@ -33,13 +34,15 @@ Shinku can [step out of the way](docs/guide.en.md#fullscreen-video-and-presentat
 
 ## Games and controllers
 
-Switch to a [game with a profile](docs/guide.en.md#game-mode) and Shinku puts on her cat-ear headset and sits at a miniature desk. Choose **1–12 keys per game**. Hold several keys and they all light up as she reaches for the last one you pressed. Her other hand moves the mouse, with separate reactions for the left, right and middle buttons, scrolling and both side buttons.
+Switch to a [game with a profile](docs/guide.en.md#game-mode) and Shinku puts on her cat-ear headset and sits at a miniature desk. She faces right on the left half of the screen and left on the right half. The keyboard and mouse switch sides as she turns, and the key labels stay readable. You can also lock her direction or swap the keyboard and mouse.
 
 <p align="center">
-  <img src="docs/keyboard-demo.gif" width="680" alt="Shinku tapping keys with one hand and moving the mouse with the other in simulated Monster Hunter World and Celeste sessions">
+  <img src="docs/keyboard-demo.gif" width="680" alt="Simulated keyboard and mouse input with Shinku facing left and right in all four outfits">
 </p>
 
-Shinku’s expression sharpens during a burst of taps or clicks and softens as you slow down. Desktop key bubbles and in-game key labels have separate switches. When the desk is put away, Shinku can pick up an [XInput controller](docs/guide.en.md#controllers) and jump, wink or look surprised as you press the buttons.
+Choose **1–12 keys per game**. Held keys light up together. Shinku taps the last key you pressed, and the keycap springs back on release. Her other hand moves the mouse, with separate reactions for the left, right and middle buttons, scrolling and both side buttons. Key presses, clicks and scrolling light up the paw on her headset.
+
+Shinku usually smiles. After about eight seconds of sustained rapid input, she [looks focused](docs/game-focus.gif). She relaxes about 2.5 seconds after you stop. Desktop key bubbles and in-game key labels have separate switches. When the desk is put away, Shinku can pick up an [XInput controller](docs/guide.en.md#controllers) and jump, wink or look surprised as you press the buttons.
 
 ## Shinku Cursor
 

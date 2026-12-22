@@ -157,6 +157,14 @@ namespace ShinkuPet
             if(Suppressed) return;
             long t=Now;
             if(!smoke) KeepOnScreen();
+            if(motion.Board.Active)
+            {
+                var centre=new Point(Left+Width/2,Top+Height/2);
+                facing.Choice=prefs.GameFacing;
+                facing.Update(centre,Screen.FromPoint(centre).Bounds);
+                render.Panel.FaceRight=facing.Right;
+                render.Panel.ReverseDevices=prefs.ReverseDevices;
+            }
             Point? pointer=null;
             if(!smoke && Interactive && prefs.MouseMotion && prefs.Outfit!=3 && !motion.Board.Active &&
                 !motion.Holding && motion.TouchStart<0 && demo<0)

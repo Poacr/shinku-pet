@@ -58,9 +58,10 @@ namespace ShinkuPet
                 long time=0;
                 input.MouseChanged+=(name,down)=>m.GameEvent(name,down,true,time);
                 r.Draw(0,100);
-                int x=(int)r.Panel.MouseCenter.X,y=(int)r.Panel.MouseCenter.Y;
-                var upper=new Rectangle(x-27,y-11,6,12);
-                var lower=new Rectangle(x-27,y+5,6,12);
+                // Project the centres of the visible side buttons onto the
+                // same sloping surface as the hardware, away from the palm.
+                var upper=new Rectangle(202,255,5,6);
+                var lower=new Rectangle(195,267,5,6);
                 using(var rest=(Bitmap)r.Frame.Clone())
                 foreach(ushort flag in new ushort[]{0x100,0x40})
                 {
@@ -73,7 +74,7 @@ namespace ShinkuPet
                     Check(Changed(rest,r.Frame,lower)==first && Changed(rest,r.Frame,upper)!=first,"side 1 below side 2");
                     input.Dispatch(0,IntPtr.Zero,new RawBody { MouseFlags=(ushort)(flag<<1) });
                     r.Draw(0,100);
-                    Check(!Changed(rest,r.Frame,new Rectangle(x-28,y-14,22,36)),"side button release");
+                    Check(!Changed(rest,r.Frame,new Rectangle(194,252,14,23)),"side button release");
                 }
             }
         }
@@ -168,7 +169,7 @@ namespace ShinkuPet
                         Check(m.GameEvent(p.Keys[0],true,false,5),"configured key");
                         Check(renderer.Draw(3,20,true),"update on press");
                         Check(renderer.Panel.Moving,"start keypress");
-                        renderer.Draw(3,85);
+                        renderer.Draw(3,100);
                         var pos=renderer.Panel.Target(p.Keys[0]);
                         Check(pos.Y>240 && renderer.Panel.Left.Position==pos,"hit key below character");
                         var frame=renderer.Frame;
@@ -192,7 +193,7 @@ namespace ShinkuPet
                             m.GameEvent(key,true,false,time);
                             r.Draw(0,time);
                             m.GameEvent(key,false,false,time+1);
-                            r.Draw(0,time+61);
+                            r.Draw(0,time+80);
                             var point=r.Panel.Target(key);
                             Check(r.Panel.Caps[key].Contains(point) && point.Y>240,"key target");
                             Check(r.Panel.Left.Position==point && r.Panel.MouseCenter==mouse,"keyboard hand on "+key);
@@ -205,23 +206,23 @@ namespace ShinkuPet
                     }
                     m.SwitchGame(world,0);
                     m.GameEvent("Shift",true,false,5);m.GameEvent("W",true,false,6);
-                    r.Draw(0,10);r.Draw(0,80);
+                    r.Draw(0,10);r.Draw(0,90);
                     var centre=r.Panel.MouseCenter;
                     Check(r.Panel.Left.Position==r.Panel.Target("W") && m.Board.Lit("Shift"),"newest chord key");
-                    m.GameEvent("W",false,false,81);m.GameEvent("W",true,false,82);
-                    r.Draw(0,83);r.Draw(0,108);
+                    m.GameEvent("W",false,false,90);m.GameEvent("W",true,false,91);
+                    r.Draw(0,91);r.Draw(0,108);
                     Check(r.Panel.Moving && r.Panel.Left.Position.Y<r.Panel.Target("W").Y,"repeat bounce");
                     r.Draw(0,110,false);r.Draw(0,180,false);
                     Check(r.Panel.Left.Position==r.Panel.Target("W") && r.Panel.MouseCenter==centre,"hidden names preserve hand roles");
                     m.GameEvent("W",false,false,200);
                     m.Board.Move(400,-500);
-                    m.Prune(201);r.Draw(0,201,false);
-                    r.Draw(0,265,false);
+                    m.Prune(205);r.Draw(0,205,false);
+                    r.Draw(0,283,false);
                     Check(r.Panel.MouseCenter.X>centre.X && r.Panel.MouseCenter.Y<centre.Y &&
                         r.Panel.Left.Position==r.Panel.Target("Shift"),"mouse travels while key hand returns to held key");
-                    m.GameEvent("left",true,true,270);
+                    m.GameEvent("left",true,true,284);
                     m.Board.Move(-900,1200);
-                    m.Prune(280);r.Draw(0,280,false);
+                    m.Prune(298);r.Draw(0,298,false);
                     Check(r.Panel.MouseCenter.X<centre.X && r.Panel.MouseCenter.Y>centre.Y && m.Board.Lit("left") &&
                         r.Panel.Left.Position==r.Panel.Target("Shift"),"dragging across the mat while holding Shift");
                 }

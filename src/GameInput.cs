@@ -55,11 +55,106 @@ namespace ShinkuPet
         }
     }
 
+    // Count accepted down edges in completed seconds, never key names or
+    // pointer packets. A short combo cannot pay for several quiet seconds.
+    internal sealed class FocusMeter
+    {
+        private const int Seconds=8, Rate=4, PerSecondCap=6;
+        private const int Rise=440, Fall=640, Quiet=1850;
+        private readonly byte[] counts=new byte[Seconds];
+        private int slot;
+        private long start=-1, last=-1, wheel=-1000, clock, changed=-1;
+        private bool focused;
+        internal bool Animating { get; private set; }
+
+        internal void Reset()
+        {
+            Array.Clear(counts,0,Seconds);
+            slot=0;
+            start=last=changed=-1;
+            wheel=-1000;
+            clock=0;
+            focused=Animating=false;
+        }
+
+        private bool Sustained()
+        {
+            int total=0;
+            foreach(int n in counts)
+            {
+                if(n<2)return false;
+                total+=n;
+            }
+            return total>=Seconds*Rate;
+        }
+
+        private void Relax(long at)
+        {
+            focused=false;
+            changed=at;
+            // A fresh run must earn the expression again.
+            Array.Clear(counts,0,Seconds);
+            start=-1;
+        }
+
+        private void Step(long now)
+        {
+            // A timer can sample just before a nested button event. Clamp tiny
+            // differences, but discard history when the time base restarts.
+            if(now<clock-32 || (last>=0 && now-last>=3000)) Reset();
+            clock=Math.Max(clock,now);
+            if(start<0)return;
+            // Press() also advances the buckets, so after the idle guard this
+            // loop is bounded even when drawing has been suspended.
+            while(clock-start>=1000)
+            {
+                start+=1000;
+                int n=counts[slot], prior=counts[(slot+Seconds-1)%Seconds];
+                if(!focused && n>=3 && Sustained())
+                {
+                    focused=true;
+                    changed=start;
+                }
+                else if(focused && n<3 && prior<3)
+                {
+                    Relax(Math.Min(start,last+Quiet));
+                    return;
+                }
+                slot=(slot+1)%Seconds;
+                counts[slot]=0;
+            }
+            if(focused && clock-last>=Quiet) Relax(last+Quiet);
+        }
+
+        internal void Press(long now,bool scroll)
+        {
+            Step(now);
+            if(scroll && clock-wheel<165)return;
+            if(scroll)wheel=clock;
+            if(start<0)start=clock;
+            last=clock;
+            if(counts[slot]<PerSecondCap)counts[slot]++;
+        }
+
+        internal float Amount(long now)
+        {
+            Step(now);
+            if(changed<0)return 0;
+            int duration=focused?Rise:Fall;
+            Animating=clock-changed<duration;
+            float u=QuietMotion.Ease((clock-changed)/(float)duration);
+            return focused?u:1-u;
+        }
+    }
+
     // All state here is short-lived and belongs to the UI thread. Never build
     // a text stream. Only selected keys and mouse buttons get an indicator.
     internal sealed class GameInput
     {
         internal readonly GameFace Face = new GameFace();
+        private readonly FocusMeter focus=new FocusMeter();
+        internal float FocusAmount(long now) { return focus.Amount(now); }
+        internal bool FocusAnimating { get { return focus.Animating; } }
         public GameProfile Profile { get; private set; }
         public bool Active { get { return Profile != null; } }
         private readonly HashSet<string> held = new HashSet<string>();
@@ -92,6 +187,7 @@ namespace ShinkuPet
         {
             Profile = profile;
             Face.Reset();
+            focus.Reset();
             held.Clear();
             pulses.Clear();
             fingers.Clear();
@@ -111,7 +207,7 @@ namespace ShinkuPet
             if (down)
             {
                 if (!wheel && !held.Add(key)) return false;
-                Face.Press(now);
+                focus.Press(now,wheel);
                 if(!mouse) { fingers.Remove(key); fingers.Add(key); strikes[key]=Revision+1; }
                 // The pulse ensures that a click between two frames is visible.
                 pulses[key] = now + (wheel ? 180 : 112);
@@ -135,7 +231,7 @@ namespace ShinkuPet
             movedAt=-1;
         }
 
-        public bool Animating { get { return Following || pulses.Count>0; } }
+        public bool Animating { get { return Following || pulses.Count>0 || FocusAnimating; } }
 
         private float Follow(float position,float target,long now)
         {

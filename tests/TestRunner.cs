@@ -27,12 +27,16 @@ namespace ShinkuPet
             Application.SetCompatibleTextRenderingDefault(false);
             InputTests.Run();
             GameProfileTests.Run();
+            FacingTests.Run();
+            FocusTests.Run();
+            HdTests.Run();
             GameModeTests.Run();
             HeadsetTests.Run();
             MouseTravelTests.Run();
             GazeTests.Run();
             CinemaTests.Run();
             GameFaceTests.Run();
+            SideCheck.Run();
 #if SHINKU_CURSOR
             CursorTests.Run();
 #endif

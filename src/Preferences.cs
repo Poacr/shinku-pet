@@ -15,6 +15,8 @@ namespace ShinkuPet
         // Round-trip the legacy field for users who go back to 1.5. It never changes hit testing.
         private bool legacyGameThrough = true;
         public bool Headset = true, GameMouseMotion = true;
+        public Facing.Mode GameFacing = Facing.Mode.Auto;
+        public bool ReverseDevices = true;
         public bool ShowGameKeys { get { return Keyboard && GameKeys; } }
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string Name = "ShinkuPet";
@@ -22,7 +24,7 @@ namespace ShinkuPet
         public static readonly string Custom = Path.Combine(Folder, "custom.zip");
         public static readonly string Config = Path.Combine(Folder, "settings.ini");
         public static readonly string Games = Path.Combine(Folder, "games.tsv");
-        public static readonly int[] Sizes = {112,152,200,256,320};
+        public static readonly int[] Sizes = {112,152,200,256,320,400,480};
 
         public static Preferences Load(string path)
         {
@@ -61,6 +63,9 @@ namespace ShinkuPet
             p.MouseMotion=!kv.TryGetValue("MouseMotion",out n) || n==1;
             p.Headset=!kv.TryGetValue("Headset",out n) || n==1;
             p.GameMouseMotion=!kv.TryGetValue("GameMouseMotion",out n) || n==1;
+            if(kv.TryGetValue("GameFacing",out n) && Enum.IsDefined(typeof(Facing.Mode),n))
+                p.GameFacing=(Facing.Mode)n;
+            p.ReverseDevices=!kv.TryGetValue("ReverseDevices",out n) || n!=0;
             return p;
         }
 
@@ -76,6 +81,8 @@ namespace ShinkuPet
                 "GameKeys="+(GameKeys?1:0), "Headset="+(Headset?1:0), "GameMouseMotion="+(GameMouseMotion?1:0)
             };
             if(!Cinema) lines.Add("Cinema=0");
+            if(GameFacing!=Facing.Mode.Auto) lines.Add("GameFacing="+(int)GameFacing);
+            if(!ReverseDevices) lines.Add("ReverseDevices=0");
             File.WriteAllLines(tmp,lines);
             if(File.Exists(path)) File.Replace(tmp,path,null);
             else File.Move(tmp,path);

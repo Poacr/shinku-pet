@@ -15,6 +15,23 @@ namespace ShinkuPet
         private readonly Dictionary<string, Bitmap>[] sheets = new Dictionary<string, Bitmap>[5];
         private readonly Dictionary<string, Bitmap> extras;
         private readonly Dictionary<string, Bitmap> typing;
+        private readonly Bitmap[] desktopHD=new Bitmap[5];
+
+        // Keep theme exports and eye tracking in the original 320px space.
+        // Load a larger typing cel only when this outfit first receives input.
+        internal Bitmap DesktopBody(int id)
+        {
+            if(id==3) return Get(id,"type");
+            if(desktopHD[id]==null)
+            {
+                string name=id==0?"daily":id==1?"dress":id==2?"casual":"christmas";
+                using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("desktop-"+name+".png"))
+                using(var raw=new Bitmap(stream))
+                    desktopHD[id]=id==2 ? CasualFrames.Complete(raw,"type") : new Bitmap(raw);
+            }
+            return desktopHD[id];
+        }
+
         private readonly Dictionary<string,Bitmap> behindGlass=new Dictionary<string,Bitmap>();
         internal Bitmap EyeSource(int id,string pose)
         {
@@ -170,6 +187,7 @@ namespace ShinkuPet
             Free(behindGlass);
             Free(extras);
             Free(typing);
+            foreach(var bmp in desktopHD) if(bmp!=null)bmp.Dispose();
         }
     }
 }

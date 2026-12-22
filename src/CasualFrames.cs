@@ -62,25 +62,27 @@ namespace ShinkuPet
 
         private static void TintColumn(Bitmap image,int x,int y0,int y1)
         {
-            for(int y=y0;y<=y1;y++)
+            float ratio=image.Width/320f;
+            for(int vx=(int)(x*ratio);vx<(int)((x+1)*ratio);vx++)
+            for(int y=(int)(y0*ratio);y<(int)((y1+1)*ratio);y++)
             {
-                Color c=image.GetPixel(x,y);
+                Color c=image.GetPixel(vx,y);
                 if(c.R>=211 || c.G>=165 || c.B>=178) continue;
                 int alpha=Math.Min(255,Math.Min(223-c.R,187-c.G)*255/158);
-                image.SetPixel(x,y,Color.FromArgb(c.A,c.R+(Red.R-c.R)*alpha/255,
+                image.SetPixel(vx,y,Color.FromArgb(c.A,c.R+(Red.R-c.R)*alpha/255,
                     c.G+(Red.G-c.G)*alpha/255,c.B+(Red.B-c.B)*alpha/255));
             }
         }
 
         internal static Bitmap Complete(Bitmap source,string pose)
         {
-            var image=source.Clone(new Rectangle(0,0,320,320),PixelFormat.Format32bppArgb);
+            var image=source.Clone(new Rectangle(0,0,source.Width,source.Height),PixelFormat.Format32bppArgb);
             Fit f=Position(pose);
             Tint(image,f.Left,f.A,f.Inner,f.B,f.FloorL);
             Tint(image,f.Middle,f.C,f.Right,f.D,f.FloorR);
             for(int x=f.Inner-1;x<=f.Middle+1;x++)
                 TintColumn(image,x,f.Bridge-3,f.Bridge+6);
-            using(var g=Graphics.FromImage(image)) Glass(g,pose);
+            using(var g=Graphics.FromImage(image)) { g.ScaleTransform(source.Width/320f,source.Width/320f);Glass(g,pose); }
             return image;
         }
 

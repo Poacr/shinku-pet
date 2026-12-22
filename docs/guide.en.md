@@ -11,7 +11,7 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 | To do this | Try this |
 | --- | --- |
 | Open the menu | Right-click Shinku for **换装与主题** (outfits and themes), **游戏模式** (game mode), **暂停互动** (pause), **鼠标穿透** (click-through), **隐藏真红** (hide) and **设置** (settings). A left-click on Shinku never opens the menu. |
-| Move or resize Shinku | Drag her with the left mouse button. On the desktop, she leans gently as you drag her left or right and settles upright when you stop or let go. Under **设置 → 桌面**, **锁定位置** locks her position and **桌宠大小** offers five sizes from 112 to 320 px, with 200 px as the default. |
+| Move or resize Shinku | Drag her with the left mouse button. On the desktop, she leans gently as you drag her left or right and settles upright when you stop or let go. Under **设置 → 桌面**, **锁定位置** locks her position and **桌宠大小** lets you choose 112, 152, 200, 256, 320, 400 or 480 px. The default is 200 px. Updates keep your chosen size. |
 | Give her a pat | Hold the left button on Shinku without dragging. She closes her eyes, then peeks. Release after at least 0.23 seconds to see her hold up a heart. This works on the desktop with **固定握柄** off. If it is on, she winks instead. |
 | See mouse reactions | Left-click elsewhere for a poke or right-click to see her raise a hand. In the Daily outfit, scrolling adds a cat-ear headband and a paw pose. A middle-click gives just the paws. |
 | Use the tray | When Shinku is visible, left-click or right-click her tray icon to open the tray menu. This menu also includes **退出桌宠** (exit). |
@@ -32,7 +32,7 @@ With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, Shinku follows the po
 
 ### Choose what appears as you type
 
-Choose a setting on first launch or change it under **设置 → 键鼠** (keyboard and mouse).
+All four built-in outfits have high-resolution typing animations. Her hands move independently, so one hand can press a key while the other keycap springs back. Choose a setting on first launch or change it under **设置 → 键鼠** (keyboard and mouse).
 
 | Option | Effect |
 | --- | --- |
@@ -71,7 +71,15 @@ After **60 seconds without input**, Shinku falls asleep in any built-in outfit, 
 
 ## Game mode
 
-By default, Shinku checks which game is in the foreground. When it matches a profile, a small desk appears. The hand on the left of the screen taps the keyboard and the one on the right moves the mouse. Switching away clears the keys and mouse position and restores desktop controls. Game mode takes priority over **固定握柄**.
+By default, Shinku checks which game is in the foreground. When it matches a profile, she turns sideways at a small desk, tapping the keyboard with one hand and moving the mouse with the other. [See the side view in all four outfits](game-preview.png). Switching away clears the keys and mouse position and restores desktop controls. Game mode takes priority over **固定握柄**.
+
+### Set the direction and desk layout
+
+Open **游戏模式 → 配置游戏与按键** and find **所有游戏** (all games) at the bottom. Choose a layout and click **保存配置**. These settings apply to every game.
+
+- **自动** (automatic) makes Shinku face right on the left half of her monitor and left on the right half. She turns when the center of her window crosses the monitor’s midpoint. At the exact midpoint she keeps her current direction.
+- **朝左** (face left) or **朝右** (face right) keeps her facing the same way wherever you move her.
+- **键鼠对调** (swap keyboard and mouse) is on by default. When she faces right, the keyboard is on the left and the mouse is on the right. They switch sides when she faces left. Uncheck this option to reverse the layout. Key labels stay readable, and the virtual mouse moves in the same direction as yours.
 
 When you drag Shinku to a screen edge, the whole desk stays in the work area. If she needs more room when a game starts, she moves inward temporarily. She returns to her previous desktop position when you leave the game unless you dragged her to a new spot.
 
@@ -85,11 +93,13 @@ The ten presets cover Monster Hunter: World, Monster Hunter Rise, CS2, Celeste, 
 
 ### What the desk shows
 
-- **Keyboard.** Only the selected keys appear. Held keys light up together. Shinku taps the most recent key and returns to a key still held when you release it. For key names only in games, choose **设置 → 键鼠 → 只看敲键动作**, then enable **游戏模式 → 显示游戏键位**. Turning labels off leaves the keycaps blank. Keyboard interaction must be on for either display.
+- **Keyboard.** Only the selected keys appear. Held keys light up together. Shinku taps the most recent key with a rounded palm. When you release it, the keycap springs back and she returns to a key you’re still holding. For key names only in games, choose **设置 → 键鼠 → 只看敲键动作**, then enable **游戏模式 → 显示游戏键位**. Turning labels off leaves the keycaps blank. Keyboard interaction must be on for either display.
 - **Mouse.** The hand and mouse move together and stop where you leave them. Relative movement works even when the game locks the pointer to the center. **游戏模式 → 鼠标跟随** controls this movement independently of clicks and desktop eye tracking.
-- **Buttons.** Left, right and middle clicks, scrolling and both side buttons have their own reactions. In games, Windows `XButton2` lights the lower **1** and `XButton1` lights the upper **2**. The thumb follows. On the desktop the Windows numbering stays unchanged. If your mouse driver remaps a button to a key, Shinku receives that key.
-- **Headset.** Toggle **游戏模式 → 猫耳耳机** to show the cat-ear headset in games. The left paw lights up for keyboard taps and the right for clicks or scrolling. The microphone is decorative. The app captures no audio.
-- **Expression.** Shinku blinks naturally while playing. A flurry of keystrokes or clicks brings a subtle look of concentration to her eyes. Her expression relaxes as you slow down.
+- **Buttons.** Left, right and middle clicks, scrolling and both side buttons have their own reactions. In games, Windows `XButton2` lights the lower **1** and `XButton1` lights the upper **2**. On the desktop the Windows numbering stays unchanged. If your mouse driver remaps a button to a key, Shinku receives that key.
+- **Headset.** Toggle **游戏模式 → 猫耳耳机** to show the cat-ear headset in games. Key presses, clicks and scrolling all light up the paw on the visible earcup. The microphone is decorative. The app captures no audio.
+- **Expression.** Shinku usually smiles and blinks naturally. Sustained rapid input brings on a [focused expression](game-focus.gif). She relaxes about 2.5 seconds after you stop.
+
+To trigger the focused expression, keep up an average of at least four actions per second for **eight consecutive seconds**, with at least two in each second and at least three in the last. The app counts up to six actions per second. Selected key presses, mouse clicks and wheel movements count. Scrolling counts at most once every 165 milliseconds. Moving the mouse, holding a key or tapping quickly for a moment won’t trigger it.
 
 **Troubleshooting.** If a game fails to trigger the desk, check the foreground EXE or pin the profile manually. If clicks pass through Shinku, check **鼠标穿透** in the tray menu. Switching games leaves this setting unchanged. If exclusive fullscreen hides Shinku, try a borderless window.
 
@@ -111,10 +121,10 @@ Choose an outfit directly under **换装与主题** or open **衣橱与二创主
 
 | Outfit | Details |
 | --- | --- |
-| **日常装** · Daily | A white coat over a blue vest, a sailor collar with two red stripes, a heart cutout in the white panel and a red bow. |
+| **日常装** · Daily | A blue vest, a sailor collar with two red stripes, a heart cutout in the white panel and a red bow. Shinku wears a white coat on the desktop and plays in the sleeveless vest. |
 | **白裙** · White Dress | A white dress with a slim red belt. |
 | **私服** · Casual | A red plaid beret, a red tie and glasses with red lower rims and translucent white highlights along the top. |
-| **圣诞装** · Christmas | A red cape, white fur collar, gold bell and [moving Santa hat](hat-motion.gif). The brim follows her head and the tip and pom-pom sway. The hat shrinks to make room for the headset ears in games. |
+| **圣诞装** · Christmas | A red cape, white fur collar, gold bell and [moving Santa hat](hat-motion.gif). On the desktop, the brim follows her head and the tip and pom-pom sway. She can wear the hat and headset together in games. |
 
 ### Import or make a theme
 
