@@ -40,7 +40,7 @@ Switch to a [game with a profile](docs/guide.en.md#game-mode) and Shinku puts on
   <img src="docs/keyboard-demo.gif" width="680" alt="Simulated keyboard and mouse input with Shinku facing left and right in all four outfits">
 </p>
 
-Choose **1–12 keys per game**. Held keys light up together. Shinku taps the last key you pressed, and the keycap springs back on release. Her other hand moves the mouse, with separate reactions for the left, right and middle buttons, scrolling and both side buttons. Key presses, clicks and scrolling light up the paw on her headset.
+Choose **1–12 keys per game**. The blue and white keyboard sits beside a feather-patterned mouse mat. W, A, S and D have periwinkle keycaps. Held keys light up together even when you hide their labels. Shinku taps the last key you pressed, and the keycap springs back on release. Her other hand moves the mouse, with separate reactions for the left, right and middle buttons, scrolling and both side buttons. Key presses, clicks and scrolling light up the paw on her headset.
 
 Shinku usually smiles. After about eight seconds of sustained rapid input, she [looks focused](docs/game-focus.gif). She relaxes about 2.5 seconds after you stop. Desktop key bubbles and in-game key labels have separate switches. When the desk is put away, Shinku can pick up an [XInput controller](docs/guide.en.md#controllers) and jump, wink or look surprised as you press the buttons.
 

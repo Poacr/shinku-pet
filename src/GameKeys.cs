@@ -65,15 +65,18 @@ namespace ShinkuPet
             return path;
         }
 
-        private void Key(Graphics g,RectangleF r,string text,bool on)
+        private void ThumbKey(Graphics g,float y,string text,bool on)
         {
-            Box(g,new RectangleF(r.X,r.Y+2,r.Width,r.Height),6,Color.FromArgb(194,127,146),Color.Transparent);
-            if(on)r.Y+=1.6f;
-            Box(g,r,6,on?Hot:Ivory,on?Gold:Color.FromArgb(255,214,210));
-            var p=Glyph(text);var b=p.GetBounds();
+            // A dark recess separates each small button from the pearl shell.
+            Box(g,new RectangleF(-31,y,13,15),5.2f,Ink,Color.Transparent);
+            float top=y+(on?1.8f:.35f);
+            Box(g,new RectangleF(-30.4f,top,11.8f,12.7f),4.7f,on?Hot:Ivory,on?Gold:Ink);
+            var p=Glyph(text);
+            var b=p.GetBounds();
             var save=g.Save();
-            g.TranslateTransform(r.X+6,r.Y+7);
-            g.ScaleTransform(.37f,.37f);
+            g.TranslateTransform(-24.5f,top+6.5f);
+            using(var upright=new Matrix(1,0,Dir*.47f,1,0,0))g.MultiplyTransform(upright);
+            g.ScaleTransform(.37f,.395f);
             g.TranslateTransform(-b.X-b.Width/2,-b.Y-b.Height/2);
             using(var fill=new SolidBrush(on?Color.White:Ink)) g.FillPath(fill,p);
             g.Restore(save);
@@ -83,15 +86,21 @@ namespace ShinkuPet
         {
             float x=slot.X, y=slot.Y-1.5f, w=slot.Width, h=slot.Height-1.7f;
             float radius=Math.Min(5.5f,w*.24f);
+            bool movement=name=="W" || name=="A" || name=="S" || name=="D";
+            bool accent=name=="Space" || name=="Enter";
+            Color pearl=movement ? Color.FromArgb(180,197,255) : accent ?
+                Color.FromArgb(255,183,203) : Color.FromArgb(233,228,247);
+            Color rim=movement ? Color.FromArgb(140,152,223) : accent ?
+                Color.FromArgb(218,123,154) : Color.FromArgb(193,179,216);
             // The socket and the foot of the cap stay on the desk.
-            Box(g,new RectangleF(x-.45f,y+1.0f,w+.9f,h+3.6f),radius+.5f,Color.FromArgb(61,30,54),Color.Transparent);
-            Box(g,new RectangleF(x,y+3.75f,w,h),radius,lit ? Color.FromArgb(151,40,74):Color.FromArgb(186,120,139),Color.Transparent);
+            Box(g,new RectangleF(x-.45f,y+1.0f,w+.9f,h+3.6f),radius+.5f,Color.FromArgb(49,31,67),Color.Transparent);
+            Box(g,new RectangleF(x,y+3.75f,w,h),radius,lit ? Color.FromArgb(139,24,69):rim,Color.Transparent);
             float top=y+depth*Switch.Travel;
             using(var face=Renderer.Pill(x,top,w,h,radius))
             using(var fill=new LinearGradientBrush(new RectangleF(x,top-1,w,h+2),
-                  lit?Color.FromArgb(243,76,105):Color.FromArgb(255,254,245),
-                  lit?Color.FromArgb(196,29,77):Color.FromArgb(255,231,220),90f))
-            using(var pen=new Pen(lit ? Color.FromArgb(255,196,117):Color.FromArgb(255,216,206),1.25f))
+                  lit?Color.FromArgb(255,91,112):movement?Color.FromArgb(232,239,255):accent?Color.FromArgb(255,238,240):Ivory,
+                  lit?Color.FromArgb(184,21,79):pearl,90f))
+            using(var pen=new Pen(lit?Gold:pearl,1.12f))
             {
                 g.FillPath(fill,face);
                 g.DrawPath(pen,face);
@@ -105,26 +114,36 @@ namespace ShinkuPet
             GraphicsPath label=Glyph(text);
             var box=label.GetBounds();
             if(box.IsEmpty)return;
-            float target=text.Length==1?11.0f : text[0]>255?10.6f:9.8f;
+            float target=text.Length==1?11.6f : text[0]>255?11.2f:10.4f;
             target=Math.Min(13.1f,Math.Max(target,6.8f/viewScale));
             float sy=target/box.Height, sx=Math.Min(sy,(w-4.2f)/box.Width);
             if(text=="-" || text=="_" || text=="." || text=="," || text=="=" || text=="~" || text=="`" || text=="'")
                 sy=sx=Math.Min(sx,.53f);
             var saved=g.Save();
             g.TranslateTransform(x+w*.5f,top+h*.51f+.55f);
-            using(var upright=new Matrix(1,0,Dir*.27f,1,0,0))g.MultiplyTransform(upright);
+            using(var upright=new Matrix(1,0,Dir*.45f,1,0,0))g.MultiplyTransform(upright);
             g.ScaleTransform(sx,sy);
             g.TranslateTransform(-box.X-box.Width*.5f,-box.Y-box.Height*.5f);
-            using(var ink=new SolidBrush(lit ? Color.White:Color.FromArgb(77,38,62)))g.FillPath(ink,label);
+            using(var ink=new SolidBrush(lit?Color.White:Ink))g.FillPath(ink,label);
             g.Restore(saved);
         }
 
         private void Keyboard(Graphics g,GameInput input,float viewScale)
         {
-            Box(g,new RectangleF(39,243,149,60),9,Color.FromArgb(170,94,117),Ink);
-            Box(g,new RectangleF(39,239,149,60),9,Color.FromArgb(98,55,78),Ink);
+            // A lacquered blue case with a thin ribbon along the front edge.
+            Box(g,new RectangleF(38.5f,245,150,60),9,Color.FromArgb(76,58,21,54),Color.Transparent);
+            Box(g,new RectangleF(39,243,149,60),9,Color.FromArgb(178,44,94),Ink);
+            using(var trim=new Pen(Gold,1.15f))
+                g.DrawLine(trim,47,301,180,301);
+            using(var shell=Renderer.Pill(39,239,149,60,9))
+                Surface(g,shell,Color.FromArgb(107,99,165),Color.FromArgb(65,44,91),1.5f);
+            using(var edge=new Pen(Color.FromArgb(218,212,255),1.1f))
+            {
+                edge.StartCap=edge.EndCap=LineCap.Round;
+                g.DrawLine(edge,48,241,179,241);
+            }
             foreach(var item in Caps)
-                DrawCap(g,item.Value,item.Key,KeyDepth(item.Key),show && input.Lit(item.Key),viewScale);
+                DrawCap(g,item.Value,item.Key,KeyDepth(item.Key),input.Lit(item.Key),viewScale);
             if(Left.KeyName!=null)
             {
                 var pt=Left.Position;
@@ -134,13 +153,24 @@ namespace ShinkuPet
             }
         }
 
-        // Draw thin contours and the legends above native resolution, then
-        // filter just the lower half once. The character uses the original art.
+        // A shallower table reveals the ribbon without moving the head or
+        // changing shoulder anchors. Use this projection for both contact points.
+        private const float TableSlope=.78f;
         private PointF OnTable(PointF p) {
-            return new PointF(160+.95f*(p.X-160)-Dir*.465f*(p.Y-262),259+Dir*.058f*(p.X-160)+.84f*(p.Y-262));
+            return new PointF(160+.95f*(p.X-160)-Dir*.465f*(p.Y-262),260.6f+Dir*.058f*(p.X-160)+TableSlope*(p.Y-262));
         }
         internal PointF KeyContact {get {return OnTable(new PointF(Left.Position.X+KeyboardOffset,Left.Position.Y));}}
-        internal PointF MouseContact {get {return OnTable(new PointF(MouseCenter.X+PadOffset+mouseSink.X,MouseCenter.Y+6+mouseSink.Y));}}
+        internal PointF MouseContact
+        {
+            get
+            {
+                // Offset the grip slightly so the sleeve clears the rear side switch.
+                float grip=FaceRight?1:3.5f;
+                return OnTable(new PointF(MouseCenter.X+PadOffset+grip+mouseSink.X,MouseCenter.Y+6+mouseSink.Y));
+            }
+        }
+
+        // Supersample just the lower half for sharp key legends and contours.
         private void PaintDesk(Graphics canvas,int width,GameInput input,int outfit,float lift)
         {
             float scale=width/320f;
@@ -160,7 +190,7 @@ namespace ShinkuPet
                 g.TranslateTransform(0,-offset/scale);
                 var floor=g.Save();
                 var origin=OnTable(PointF.Empty);
-                using(var oblique=new Matrix(.95f,Dir*.058f,-Dir*.465f,.84f,origin.X,origin.Y))g.MultiplyTransform(oblique);
+                using(var oblique=new Matrix(.95f,Dir*.058f,-Dir*.465f,TableSlope,origin.X,origin.Y))g.MultiplyTransform(oblique);
                 Desk(g);
                 var keyboard=g.Save();g.TranslateTransform(KeyboardOffset,0);
                 Keyboard(g,input,scale);g.Restore(keyboard);

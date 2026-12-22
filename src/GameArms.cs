@@ -102,6 +102,17 @@ namespace ShinkuPet
             float inner=Limit(innerLen*.36f,2.5f,24);
             var q1=new PointF(b.X-dx*inner-cs*.4f,b.Y-dy*inner+sn*.4f+2.7f*outwards);
             var q2=new PointF(nx+(far?2:-.75f)+outwards*1.8f,ny+inner*(1-across*.84f));
+            // When the far hand crosses the chest, let the elbow lead the
+            // wrist. Maintain the width through the bend at the inner keys.
+            if(far && across>0)
+            {
+                p1.X+=3*across;
+                p1.Y+=4*across;
+                p2.Y+=2*across;
+                q1.Y-=2*across;
+                q2.X-=5*across;
+                q2.Y-=2*across;
+            }
             var q3=new PointF(nx,ny);
             // The far deltoid rounds forward under the collar. Shorten the
             // curved section as the elbow straightens on the outside keys.

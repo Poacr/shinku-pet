@@ -8,10 +8,10 @@ namespace ShinkuPet
     // The character, articulated arms, keyboard and mouse share one drawing space.
     internal sealed partial class GameDisplay : IDisposable
     {
-        private static readonly Color Hot=Color.FromArgb(224,52,92);
-        private static readonly Color Gold=Color.FromArgb(255,207,104);
-        private static readonly Color Ink=Color.FromArgb(84,42,65);
-        private static readonly Color Ivory=Color.FromArgb(255,249,237);
+        private static readonly Color Hot=Color.FromArgb(218,40,84);
+        private static readonly Color Gold=Color.FromArgb(255,213,134);
+        private static readonly Color Ink=Color.FromArgb(57,34,68);
+        private static readonly Color Ivory=Color.FromArgb(255,251,245);
 
         private static void Box(Graphics g,RectangleF r,float radius,Color fill,Color stroke)
         {
@@ -41,7 +41,7 @@ namespace ShinkuPet
         private static float Weight(string key)
         {
             if (key=="Space" || key=="Enter") return 36;
-            return Math.Min(60, Math.Max(26, ShortName(key).Length*7+10));
+            return Math.Min(44, Math.Max(30, ShortName(key).Length*7+10));
         }
 
         internal sealed class Hand
@@ -152,7 +152,8 @@ namespace ShinkuPet
             handMoving=Left.Reach(key,key==null ? Home:Target(key),t,board.Strike(key),key==null ? 0 : KeyDepth(key));
             // Keep the palm in contact with the moving mouse.
             PumpMouse(board,t);
-            MouseCenter=new PointF((KeyboardRight?234:230)+board.PadX*10,262+board.PadY*7);
+            // Keep both thumb buttons inside the pad, even at full travel.
+            MouseCenter=new PointF(234+board.PadX*9,263+board.PadY*6);
         }
 
         private static void Surface(Graphics g,GraphicsPath path,Color light,Color shade,float line)
@@ -173,7 +174,12 @@ namespace ShinkuPet
         private static readonly Lazy<Bitmap> bare=new Lazy<Bitmap>(()=>ReadSide("game-bare.png"));
         private static Bitmap ReadSide(string name){
             using(var file=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
-            using(var image=new Bitmap(file)) return new Bitmap(image);
+            using(var image=new Bitmap(file))
+            {
+                var sheet=new Bitmap(image);
+                if(name=="game-bare.png" || name=="game-calm.png") GameUniform.Apply(sheet);
+                return sheet;
+            }
         }
         private static readonly Lazy<Bitmap> asleep=new Lazy<Bitmap>(()=>ReadSide("game-blink.png"));
 

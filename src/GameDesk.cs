@@ -7,13 +7,12 @@ namespace ShinkuPet
     {
         private void Desk(Graphics g)
         {
-            // A single table edge joins the keyboard to the stitched mouse mat.
             using(var top=new GraphicsPath())
             {
-                top.AddBezier(14,237,15,229,18,226,29,226);
-                top.AddLine(29,226,291,226);
-                top.AddBezier(291,226,302,226,305,229,306,237);
-                top.AddLine(306,237,315,292);
+                top.AddBezier(14,241,15,233,18,230,29,230);
+                top.AddLine(29,230,291,230);
+                top.AddBezier(291,230,302,230,305,233,306,241);
+                top.AddLine(306,241,315,292);
                 top.AddBezier(315,292,317,306,311,311,301,311);
                 top.AddLine(301,311,19,311);
                 top.AddBezier(19,311,8,311,3,306,5,292);
@@ -25,27 +24,73 @@ namespace ShinkuPet
                 using(var stroke=new Pen(Ivory,5){LineJoin=LineJoin.Round})
                 {
                     var s=g.Save();g.TranslateTransform(0,5);g.DrawPath(stroke,top);
-                    Surface(g,top,Color.FromArgb(224,161,163),Color.FromArgb(177,93,119),1.85f);
+                    Surface(g,top,Color.FromArgb(210,146,175),Color.FromArgb(123,75,120),1.85f);
                     g.Restore(s);
-                    g.DrawPath(stroke,top);Surface(g,top,Color.FromArgb(255,232,207),Color.FromArgb(250,192,176),1.85f);
+                    g.DrawPath(stroke,top);
+                    Surface(g,top,Color.FromArgb(255,251,241),Color.FromArgb(248,215,219),1.85f);
                 }
                 g.Restore(paper);
             }
-            var mat=g.Save();g.TranslateTransform(PadOffset,0);
-            Box(g,new RectangleF(191,230,83,72),10,Color.FromArgb(79,57,89),Ink);
-            using(var stitching=Renderer.Pill(194,233,77,66,8))
-            using(var pen=new Pen(Color.FromArgb(186,139,167),1.1f))
+            MouseMat(g);
+        }
+
+        private void MouseMat(Graphics g)
+        {
+            var save=g.Save();
+            g.TranslateTransform(PadOffset,0);
+            Box(g,new RectangleF(191,235,83,69),9,Color.FromArgb(122,89,143),Ink);
+            using(var mat=Renderer.Pill(191,233,83,69,9))
+            using(var sky=new LinearGradientBrush(new PointF(226,233),new PointF(235,300),
+                Color.FromArgb(58,55,110),Color.FromArgb(216,131,158)))
+            using(var edge=new Pen(Ink,1.45f))
             {
-                pen.DashPattern=new[]{3f,3f};
+                sky.InterpolationColors=new ColorBlend {
+                    Positions=new[]{0f,.54f,1f},
+                    Colors=new[]{Color.FromArgb(68,60,121),Color.FromArgb(106,98,175),Color.FromArgb(218,141,171)}
+                };
+                g.FillPath(sky,mat);
+                g.DrawPath(edge,mat);
+                var clip=g.Save();
+                g.SetClip(mat,CombineMode.Intersect);
+                using(var light=new Pen(Color.FromArgb(145,255,230,203),1.25f))
+                {
+                    g.DrawBezier(light,190,284,215,305,250,292,271,260);
+                    light.Width=.82f;
+                    g.DrawBezier(light,238,301,251,298,271,282,279,265);
+                }
+                g.Restore(clip);
+            }
+            using(var stitching=Renderer.Pill(194,236,77,63,6))
+            using(var pen=new Pen(Color.FromArgb(186,255,233,217),.95f))
+            {
+                pen.DashPattern=new[]{3.1f,2.3f};
                 g.DrawPath(pen,stitching);
             }
-            using(var thread=new SolidBrush(Color.FromArgb(151,115,151)))
+            using(var silk=new SolidBrush(Ivory))
             {
-                Star(g,thread,265,239,5);
-                Star(g,thread,260,245,2.5f);
-                Star(g,thread,201,291,4);
+                Star(g,silk,202,244,4.2f);
+                Star(g,silk,208,241,1.8f);
+                Star(g,silk,203,290,3.6f);
+                Star(g,silk,264,284,3.7f);
+                Star(g,silk,259,289,1.9f);
             }
-            g.Restore(mat);
+            // Keep the white feather in the outer margin, clear of the wheel.
+            using(var feather=new GraphicsPath())
+            using(var white=new SolidBrush(Ivory))
+            using(var quill=new Pen(Color.FromArgb(171,145,200),1.05f))
+            {
+                feather.AddBezier(255,271,251,263,256,254,262,248);
+                feather.AddLine(262,248,261,253);
+                feather.AddBezier(261,253,263,249,266,246,266,240);
+                feather.AddBezier(266,240,271,250,268,257,264,260);
+                feather.AddLine(264,260,268,258);
+                feather.AddBezier(268,258,266,264,261,269,255,271);
+                g.FillPath(white,feather);
+                g.DrawBezier(quill,255,271,259,265,264,258,265,250);
+                quill.Color=Ivory;quill.Width=1.5f;quill.EndCap=LineCap.Round;
+                g.DrawBezier(quill,255,270,254,272,252,275,249,278);
+            }
+            g.Restore(save);
         }
 
         private static void Star(Graphics g,Brush color,float x,float y,float r)
@@ -65,42 +110,87 @@ namespace ShinkuPet
         private void Mouse(Graphics g,GameInput b)
         {
             var save=g.Save();
-            g.TranslateTransform(MouseCenter.X+PadOffset,MouseCenter.Y);g.ScaleTransform(.97f,.91f);
-            using(var shade=new SolidBrush(Color.FromArgb(104,34,15,46)))
-                g.FillEllipse(shade,-22,-21,46,51);
-            // The front faces the viewer so the button faces are visible
-            // below the fingertips, including on a long click-and-drag.
-            Box(g,new RectangleF(-20,-25,40,55),18,Color.FromArgb(186,116,152),Ink);
-            using(var shape=Renderer.Pill(-20,-27,40,53,18))
+            g.TranslateTransform(MouseCenter.X+PadOffset,MouseCenter.Y);
+            g.ScaleTransform(.97f,.91f);
+            using(var shade=new SolidBrush(Color.FromArgb(87,44,23,68)))
+                g.FillEllipse(shade,-22,-17,46,50);
+
+            // Join the thumb switches to the frame under the pearl shell.
+            Box(g,new RectangleF(-30,-9,18,29),6,Color.FromArgb(96,68,120),Ink);
+            // The near edge is wider than the palm rest. Both buttons share
+            // a single contour, even when one or both are held.
+            using(var shell=new GraphicsPath())
+            using(var edge=new Pen(Ink,1.65f){LineJoin=LineJoin.Round})
             {
-                var body=g.Save();
-                g.SetClip(shape);
-                using(var fill=new SolidBrush(Color.FromArgb(248,194,204)))
+                shell.AddBezier(0,-25,-13,-25,-18,-17,-18,-7);
+                shell.AddBezier(-18,-7,-18,3,-24,10,-18,19);
+                shell.AddBezier(-18,19,-12,29,12,29,18,19);
+                shell.AddBezier(18,19,24,10,18,3,18,-7);
+                shell.AddBezier(18,-7,18,-17,13,-25,0,-25);
+                shell.CloseFigure();
+                var baseLayer=g.Save();
+                g.TranslateTransform(0,3.4f);
+                Surface(g,shell,Color.FromArgb(143,121,197),Color.FromArgb(91,66,126),1.55f);
+                g.Restore(baseLayer);
+                var face=g.Save();
+                g.SetClip(shell,CombineMode.Intersect);
+                using(var enamel=new LinearGradientBrush(new Point(0,-22),new Point(0,26),
+                          Color.FromArgb(213,210,252),Color.FromArgb(255,250,241)))
+                    g.FillRectangle(enamel,-22,-26,44,54);
+                for(int i=0;i<2;i++)
                 {
-                    g.FillRectangle(fill,-20,-27,40,53);
-                    fill.Color=b.Lit("left")?Hot:Ivory;
-                    g.FillRectangle(fill,-20,0,20,27);
-                    fill.Color=b.Lit("right")?Hot:Ivory;
-                    g.FillRectangle(fill,0,0,20,27);
+                    var side=g.Save();
+                    if(i==0) g.ScaleTransform(-1,1);
+                    bool down=b.Lit(i==0?"left":"right");
+                    using(var cap=new GraphicsPath())
+                    using(var fill=new LinearGradientBrush(new Point(0,3),new Point(0,27),
+                        down?Color.FromArgb(255,107,124):Color.White,
+                        down?Color.FromArgb(194,30,78):Color.FromArgb(231,220,247)))
+                    using(var trim=new Pen(down?Gold:Color.FromArgb(190,44,92),1.8f))
+                    {
+                        cap.AddBezier(0,9,6,9,12,1,23,-1);
+                        cap.AddLine(23,-1,23,28);cap.AddLine(23,28,0,28);cap.CloseFigure();
+                        g.FillPath(fill,cap);
+                        g.DrawBezier(trim,0,9,6,9,12,1,23,-1);
+                        trim.Color=down?Ivory:Color.FromArgb(217,146,180);
+                        trim.Width=1.05f;
+                        g.DrawBezier(trim,0,12,6,12,12,4,23,2);
+                        trim.Color=Color.FromArgb(176,255,255,255);
+                        trim.Width=1.65f;trim.StartCap=trim.EndCap=LineCap.Round;
+                        g.DrawBezier(trim,16,9,18,14,15,20,10,21);
+                    }
+                    g.Restore(side);
                 }
-                g.Restore(body);
-                using(var pen=new Pen(Ink,1.8f))
-                {
-                    g.DrawPath(pen,shape);
-                    g.DrawLine(pen,0,4,0,26);
-                }
+                g.Restore(face);
+                g.DrawPath(edge,shell);
+                g.DrawLine(edge,0,8,0,26);
             }
-            int wheel=b.Lit("wheelUp")?-3:b.Lit("wheelDown")?3:0;
-            int tilt=b.Lit("wheelLeft")?-2:b.Lit("wheelRight")?2:0;
-            Box(g,new RectangleF(-4+tilt,8+wheel,8,13),4,
-                b.Lit("middle")?Hot:wheel!=0 || tilt!=0?Gold:Color.FromArgb(244,170,182),Ink);
-            using(var line=new Pen(Ink,1.2f))
-                g.DrawLine(line,-2+tilt,14+wheel,2+tilt,14+wheel);
-            // Two individual thumb buttons stay attached to the moving mouse.
-            Key(g,new RectangleF(-31,-12,12,14),"2",b.Lit("x2"));
-            Key(g,new RectangleF(-31,4,12,14),"1",b.Lit("x1"));
+            Wheel(g,b);
+            // The rear switch leans out from under the wrist.
+            g.TranslateTransform(-1.7f,0);
+            ThumbKey(g,-10,"2",b.Lit("x2"));
+            g.TranslateTransform(1,0);
+            ThumbKey(g,6,"1",b.Lit("x1"));
             g.Restore(save);
         }
 
+        private static void Wheel(Graphics g,GameInput b)
+        {
+            int scroll=b.Lit("wheelUp")?-1:b.Lit("wheelDown")?1:0;
+            int tilt=b.Lit("wheelLeft")?-1:b.Lit("wheelRight")?1:0;
+            bool pressed=b.Lit("middle");
+            Box(g,new RectangleF(-4.5f,8,9,16),4.5f,Ink,Color.Transparent);
+            var seat=g.Save();
+            g.TranslateTransform(tilt*1.5f,16+scroll*1.8f);
+            g.RotateTransform(-tilt*11f);
+            Color fill=pressed?Hot:scroll!=0 || tilt!=0?Gold:Color.FromArgb(244,143,170);
+            Box(g,new RectangleF(-3.25f,-6,6.5f,12),3.25f,fill,pressed?Gold:Ink);
+            using(var grip=new Pen(pressed?Ivory:Color.FromArgb(150,52,78),1.1f))
+            {
+                g.DrawLine(grip,-2,-1.65f+scroll,2,-1.65f+scroll);
+                g.DrawLine(grip,-2,1.65f+scroll,2,1.65f+scroll);
+            }
+            g.Restore(seat);
+        }
     }
 }

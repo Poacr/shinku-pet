@@ -79,6 +79,74 @@ namespace ShinkuPet
             }
         }
 
+        private static void CheckDesk(Art art,GameProfile game)
+        {
+            var m=new Motion();
+            m.SwitchGame(game,0);
+            using(var r=new Renderer(art,m,256))
+            {
+                foreach(bool headset in new[]{false,true})
+                {
+                    r.Draw(0,0,false,headset);
+                    // The default side view exposes a triangle of blue vest
+                    // between the near shoulder, white collar and bow.
+                    int blue=0;
+                    for(int y=207;y<234;y++)
+                    for(int x=145;x<191;x++)
+                    {
+                        var c=r.Frame.GetPixel(x,y);
+                        if(c.B>=151 && c.B>c.R+53 && c.B>c.G+52) blue++;
+                    }
+                    Check(blue>=30,"game vest visible with or without headset");
+                }
+                // Hold W while the hand moves to Shift. Hidden key names must
+                // not turn off the visible feedback for the first switch.
+                using(var before=(Bitmap)r.Frame.Clone())
+                {
+                    m.GameEvent("W",true,false,1);
+                    m.GameEvent("Shift",true,false,2);
+                    r.Draw(0,2,false);
+                    m.Prune(120);
+                    r.Draw(0,120,false);
+                    int highlighted=0;
+                    for(int y=244;y<261;y++)
+                    for(int x=54;x<78;x++)
+                    {
+                        Color c=r.Frame.GetPixel(x,y);
+                        if(c.R>c.G+70 && c.R>c.B+55 && before.GetPixel(x,y).G>130) highlighted++;
+                    }
+                    Check(highlighted>60,"unlabelled movement key stays lit in a chord");
+                }
+                var packed=new GameProfile("Dense","dense",new[]{
+                    "Backspace","Shift","Num Enter","Caps Lock","Delete","W",
+                    "Insert","NumLock","Space","Enter","Ctrl","Q"});
+                long time=150;
+                foreach(bool reverse in new[]{false,true})
+                foreach(bool right in new[]{false,true})
+                {
+                    r.Panel.FaceRight=right;
+                    r.Panel.ReverseDevices=reverse;
+                    m.SwitchGame(packed,time);
+                    r.Draw(0,time);
+                    foreach(var pair in r.Panel.Caps) {
+                        var inside=pair.Value;
+                        inside.Inflate(-2,-2);
+                        Check(inside.Contains(r.Panel.Target(pair.Key)),"packed layout contact "+pair.Key);
+                    }
+                    foreach(int step in new[]{-1000,1000})
+                    {
+                        m.Board.Move(step,step);
+                        time+=500;
+                        m.Prune(time);
+                        r.Draw(0,time);
+                        var center=r.Panel.MouseCenter;
+                        Check(center.X-33>=191 && center.X+21<=274 &&
+                              center.Y-23>=233 && center.Y+28<=302,"mouse and side buttons inside mat");
+                    }
+                }
+            }
+        }
+
         private static void CheckGameSleep(Art art,GameProfile game)
         {
             foreach(int outfit in new[]{0,1,2,Art.Christmas})
@@ -153,6 +221,7 @@ namespace ShinkuPet
             {
                 CheckMouseOnly(art,world);
                 CheckSideButtons(art,world);
+                CheckDesk(art,world);
                 CheckGameSleep(art,world);
                 art.SetCustom(new Dictionary<string,Bitmap>{{"idle",new Bitmap(2,2)}});
                 foreach(int size in Preferences.Sizes)
