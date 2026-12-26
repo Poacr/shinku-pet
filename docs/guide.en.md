@@ -95,7 +95,10 @@ The ten presets cover Monster Hunter: World, Monster Hunter Rise, CS2, Celeste, 
 
 - **Keyboard.** Only the selected keys appear. W, A, S and D are periwinkle. Space and Enter are pink. Held keys light up together. Shinku taps the most recent key with a rounded palm. When you release it, the keycap springs back and she returns to a key you’re still holding. For key names only in games, choose **设置 → 键鼠 → 只看敲键动作**, then enable **游戏模式 → 显示游戏键位**. With labels off, the blank keycaps still light up when pressed. Keyboard interaction must be on for either display.
 - **Mouse.** Her hand and mouse move together across the feather-patterned mat and stop where you leave them. Relative movement works even when the game locks the pointer to the center. **游戏模式 → 鼠标跟随** controls this movement independently of clicks and desktop eye tracking.
-- **Buttons.** Left, right and middle clicks, scrolling and both side buttons have their own reactions. In games, Windows `XButton2` lights the lower **1** and `XButton1` lights the upper **2**. On the desktop the Windows numbering stays unchanged. If your mouse driver remaps a button to a key, Shinku receives that key.
+- **Buttons.** The front of the mouse points toward you. A left click lights the cap on your right and a right click lights the one on your left. The two thumb switches sit on the right edge. Windows `XButton2` lights the lower **1** and `XButton1` lights the upper **2**. This stays consistent when Shinku turns or the devices swap places. The middle button, wheel and simultaneous presses have independent feedback. On the desktop the Windows numbering stays unchanged. If your mouse driver remaps a button to a key, Shinku receives that key.
+
+  ![Left click, right click, two thumb switches and middle click in both poses](mouse-buttons.png)
+
 - **Headset.** Toggle **游戏模式 → 猫耳耳机** to show the cat-ear headset in games. Key presses, clicks and scrolling all light up the paw on the visible earcup. The microphone is decorative. The app captures no audio.
 - **Expression.** Shinku usually smiles and blinks naturally. Sustained rapid input brings on a [focused expression](game-focus.gif). She relaxes about 2.5 seconds after you stop.
 
@@ -168,12 +171,14 @@ Windows encrypts the mailbox nickname, app and tenant IDs, Inbox ID and refresh 
 
 ## Cursor and removal
 
-1. Choose **设置 → 桌面 → 真红光标** to open the built-in cursor studio. No separate app is required. **鉴赏** previews all 17 pointer states, including normal selection, links and text.
-2. **光标** (cursor) and **表情包** (sticker) each have 25 size levels. Adjust them independently or hide the sticker. Choose **原生** for level 17, the highest level that keeps the original Windows pointer size.
+![Coast at Dusk cursor studio](cursor-studio.png)
+
+1. Choose **设置 → 桌面 → 真红光标** to open the cursor studio with its Coast at Dusk theme. Move the pointer into the lower-right preview to try it at actual size. Click the sun or moon to switch backgrounds. Open **指针鉴赏** for a closer look at all 17 pointers.
+2. Turn on **自定义** to adjust the pointer and sticker separately, each with 25 levels. Turn off **显示表情包** to hide the sticker. **原生** (level 17) is the highest level that keeps the original Windows pointer size. Applying level 18 or higher can also enlarge system pointers in other apps.
 3. Choose **安装并应用** to back up your Windows cursors and apply the new set. For later adjustments, choose **应用更改**. Shinku Pet and the standalone cursor app share settings and the original backup under `%LOCALAPPDATA%\ShinkuPointer`.
-4. **The cursors stay active after you close the studio or exit Shinku Pet.** Choose **恢复** in the studio to restore your original cursors. Keep the shared cursor folder until you’ve restored them.
+4. **The cursors stay active after you close the studio or exit Shinku Pet.** Choose **恢复原方案** in the studio to restore your original cursors. Keep the shared cursor folder until you’ve restored them.
 
 - **To update**, choose **退出桌宠** from the tray menu before replacing the old EXE. Your preferences and imported theme carry over. Import the newer `ReadingTime.zip` again if you want the updated sample.
-- **To remove**, first choose **恢复** if you want your original cursors back. Turn off **设置 → 桌面 → 开机自启动** if enabled, disconnect any mailboxes under **设置 → 来信 → 管理邮箱**, choose **退出桌宠** from the tray menu and delete the program. To clear settings, game profiles, the custom theme and remaining local credentials, delete `%LOCALAPPDATA%\ShinkuPet`.
+- **To remove**, first choose **恢复原方案** if you want your original cursors back. Turn off **设置 → 桌面 → 开机自启动** if enabled, disconnect any mailboxes under **设置 → 来信 → 管理邮箱**, choose **退出桌宠** from the tray menu and delete the program. To clear settings, game profiles, the custom theme and remaining local credentials, delete `%LOCALAPPDATA%\ShinkuPet`.
 
 **Do not repost, redistribute or use this project for profit without permission from the relevant rights holders.** See [copyright and terms of use](../COPYRIGHT.md).

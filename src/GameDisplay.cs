@@ -136,7 +136,9 @@ namespace ShinkuPet
         private long sinkTime;
         private void PumpMouse(GameInput b,long t)
         {
-            float u=b.Lit("left")?-2:b.Lit("right")?2:b.Lit("x1")||b.Lit("x2")?-3:0;
+            // Project the grip to the same side as the lit switch. A two-button
+            // chord should press straight down instead of favoring either cap.
+            float u=b.Lit("x1")||b.Lit("x2")?3:(b.Lit("left")?2:0)-(b.Lit("right")?2:0);
             float v=b.Lit("wheelUp")?-2:b.Lit("x2")?-1:b.Lit("x1")?4:MouseActive(b)?3.6f:0;
             var desired=new PointF(u,v);
             if(desired!=toSink){fromSink=mouseSink;toSink=desired;sinkTime=t;}
@@ -153,7 +155,7 @@ namespace ShinkuPet
             // Keep the palm in contact with the moving mouse.
             PumpMouse(board,t);
             // Keep both thumb buttons inside the pad, even at full travel.
-            MouseCenter=new PointF(234+board.PadX*9,263+board.PadY*6);
+            MouseCenter=new PointF(231+board.PadX*9,263+board.PadY*6);
         }
 
         private static void Surface(Graphics g,GraphicsPath path,Color light,Color shade,float line)

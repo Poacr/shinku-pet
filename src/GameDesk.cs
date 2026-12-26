@@ -66,6 +66,10 @@ namespace ShinkuPet
                 pen.DashPattern=new[]{3.1f,2.3f};
                 g.DrawPath(pen,stitching);
             }
+            // Keep the feather in the free margin opposite the thumb buttons.
+            // Mirror the decoration only, never the desk perspective or legends.
+            g.TranslateTransform(465,0);
+            g.ScaleTransform(-1,1);
             using(var silk=new SolidBrush(Ivory))
             {
                 Star(g,silk,202,244,4.2f);
@@ -74,7 +78,6 @@ namespace ShinkuPet
                 Star(g,silk,264,284,3.7f);
                 Star(g,silk,259,289,1.9f);
             }
-            // Keep the white feather in the outer margin, clear of the wheel.
             using(var feather=new GraphicsPath())
             using(var white=new SolidBrush(Ivory))
             using(var quill=new Pen(Color.FromArgb(171,145,200),1.05f))
@@ -116,7 +119,7 @@ namespace ShinkuPet
                 g.FillEllipse(shade,-22,-17,46,50);
 
             // Join the thumb switches to the frame under the pearl shell.
-            Box(g,new RectangleF(-30,-9,18,29),6,Color.FromArgb(96,68,120),Ink);
+            Box(g,new RectangleF(12,-10,18,32),6,Color.FromArgb(105,80,132),Ink);
             // The near edge is wider than the palm rest. Both buttons share
             // a single contour, even when one or both are held.
             using(var shell=new GraphicsPath())
@@ -140,7 +143,9 @@ namespace ShinkuPet
                 for(int i=0;i<2;i++)
                 {
                     var side=g.Save();
-                    if(i==0) g.ScaleTransform(-1,1);
+                    // The front of the mouse points toward the viewer. Shinku's
+                    // left is screen-right in both poses, even after a desk swap.
+                    if(i==1) g.ScaleTransform(-1,1);
                     bool down=b.Lit(i==0?"left":"right");
                     using(var cap=new GraphicsPath())
                     using(var fill=new LinearGradientBrush(new Point(0,3),new Point(0,27),
@@ -167,9 +172,9 @@ namespace ShinkuPet
             }
             Wheel(g,b);
             // The rear switch leans out from under the wrist.
-            g.TranslateTransform(-1.7f,0);
+            g.TranslateTransform(.8f,0);
             ThumbKey(g,-10,"2",b.Lit("x2"));
-            g.TranslateTransform(1,0);
+            g.TranslateTransform(-.8f,0);
             ThumbKey(g,6,"1",b.Lit("x1"));
             g.Restore(save);
         }

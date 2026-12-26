@@ -46,35 +46,68 @@ namespace ShinkuPet
             }
         }
 
-        private static void CheckSideButtons(Art art,GameProfile game)
+        // Project an interior point on a button onto the rendered desk. Front
+        // points toward the viewer, so the positive X cap is Shinku's left.
+        private static Rectangle ButtonArea(bool right,bool swap,float x,float y)
         {
-            // This mouse reports physical 1 as XButton2 and 2 as XButton1.
-            // Sample the outer halves of the original caps, away from the thumb.
+            float dir=right?-1:1;
+            float dx=(right!=swap?81:231)-160+x*.97f, dy=1+y*.91f;
+            int u=(int)Math.Round(160+.95f*dx-dir*.465f*dy);
+            int v=(int)Math.Round(260.6f+dir*.058f*dx+.78f*dy);
+            return new Rectangle(u-2,v-2,4,4);
+        }
+
+        // Antialiasing at the rim of the wheel can pick up a few pixels
+        // from either adjacent cap. Count only substantial interior changes.
+        private static int ButtonPixels(Bitmap rest,Bitmap pressed,Rectangle area)
+        {
+            int count=0;
+            for(int y=area.Top;y<area.Bottom;y++)
+            for(int x=area.Left;x<area.Right;x++) {
+                Color a=rest.GetPixel(x,y),b=pressed.GetPixel(x,y);
+                if(Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B)>60)count++;
+            }
+            return count;
+        }
+
+        private static void CheckMouseButtons(Art art,GameProfile game)
+        {
+            // Input comes from the device. Its physical 1 is XButton2 and
+            // physical 2 is XButton1. Check actual pixels, not just input flags.
+            ushort[] bits={1,4,0x100,0x40,0x10};
+            string[] names={"left","right","x1","x2","middle"};
             var m=new Motion();
-            m.SwitchGame(game,0);
             using(var input=new InputMonitor())
             using(var r=new Renderer(art,m,256))
             {
                 long time=0;
                 input.MouseChanged+=(name,down)=>m.GameEvent(name,down,true,time);
-                r.Draw(0,100);
-                // Project the centres of the visible side buttons onto the
-                // same sloping surface as the hardware, away from the palm.
-                var upper=new Rectangle(202,255,5,6);
-                var lower=new Rectangle(195,267,5,6);
-                using(var rest=(Bitmap)r.Frame.Clone())
-                foreach(ushort flag in new ushort[]{0x100,0x40})
+                foreach(bool right in new[]{false,true})
+                foreach(bool swap in new[]{false,true})
                 {
-                    bool first=flag==0x100;
-                    input.Dispatch(0,IntPtr.Zero,new RawBody { MouseFlags=flag });
-                    time+=200;
-                    m.Prune(time);
-                    r.Draw(0,100);
-                    Check(m.Board.Lit("x1")==first && m.Board.Lit("x2")!=first,"game side button mapping");
-                    Check(Changed(rest,r.Frame,lower)==first && Changed(rest,r.Frame,upper)!=first,"side 1 below side 2");
-                    input.Dispatch(0,IntPtr.Zero,new RawBody { MouseFlags=(ushort)(flag<<1) });
-                    r.Draw(0,100);
-                    Check(!Changed(rest,r.Frame,new Rectangle(194,252,14,23)),"side button release");
+                    r.Panel.FaceRight=right; r.Panel.ReverseDevices=swap;
+                    var areas=new[]{ButtonArea(right,swap,11,16),ButtonArea(right,swap,-11,16),
+                        ButtonArea(right,swap,25,13),ButtonArea(right,swap,26,-3),ButtonArea(right,swap,0,17)};
+                    m.SwitchGame(game,time);
+                    r.Draw(0,time);
+                    using(var rest=(Bitmap)r.Frame.Clone())
+                    foreach(ushort mask in new ushort[]{1,4,0x100,0x40,0x10,5,0x140,0x101})
+                    {
+                        input.Dispatch(0,IntPtr.Zero,new RawBody { MouseFlags=mask });
+                        r.Draw(0,time);
+                        time+=165; m.Prune(time); r.Draw(0,time);
+                        for(int i=0;i<bits.Length;i++) {
+                            bool down=(mask & bits[i])!=0;
+                            string label=names[i]+" mask "+mask+" facingRight="+right+" reverse="+swap;
+                            Check(m.Board.Lit(names[i])==down,"raw button "+label);
+                            int changed=ButtonPixels(rest,r.Frame,areas[i]);
+                            Check((changed>=5)==down,"button position "+label+" changed="+changed);
+                        }
+                        input.Dispatch(0,IntPtr.Zero,new RawBody { MouseFlags=(ushort)(mask<<1) });
+                        r.Draw(0,time);
+                        time+=120; m.Prune(time); r.Draw(0,time);
+                        foreach(var area in areas)Check(ButtonPixels(rest,r.Frame,area)==0,"mouse button release "+area);
+                    }
                 }
             }
         }
@@ -140,7 +173,7 @@ namespace ShinkuPet
                         m.Prune(time);
                         r.Draw(0,time);
                         var center=r.Panel.MouseCenter;
-                        Check(center.X-33>=191 && center.X+21<=274 &&
+                        Check(center.X-21>=191 && center.X+33<=274 &&
                               center.Y-23>=233 && center.Y+28<=302,"mouse and side buttons inside mat");
                     }
                 }
@@ -220,7 +253,7 @@ namespace ShinkuPet
             using(var art=new Art())
             {
                 CheckMouseOnly(art,world);
-                CheckSideButtons(art,world);
+                CheckMouseButtons(art,world);
                 CheckDesk(art,world);
                 CheckGameSleep(art,world);
                 art.SetCustom(new Dictionary<string,Bitmap>{{"idle",new Bitmap(2,2)}});

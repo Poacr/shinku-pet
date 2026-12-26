@@ -46,7 +46,7 @@ Shinku usually smiles. After about eight seconds of sustained rapid input, she [
 
 ## Shinku Cursor
 
-The built-in [cursor studio](docs/guide.en.md#cursor-and-removal) previews **17 animated pointers** and lets you size the pointer and sticker independently. It backs up your Windows pointers the first time you apply a set. Your selection stays active after you quit Shinku Pet, and you can restore the originals at any time.
+The built-in [cursor studio](docs/guide.en.md#cursor-and-removal) has a new Coast at Dusk theme. Open **指针鉴赏** to explore 17 animated pointers, or adjust the pointer and sticker sizes independently against a light or dark background. The studio backs up your Windows pointers the first time you apply a set. Your selection stays active after you quit Shinku Pet, and you can restore the originals at any time.
 
 ## Outlook alerts
 

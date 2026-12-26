@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Shinku;
@@ -23,25 +24,34 @@ namespace ShinkuPet
             var studio = new Studio(target);
             var window = studio.Window;
             var preview = studio.Get<Border>("TestZone");
+            var mascot = studio.Get<Image>("FeatherPet");
+            var demo = studio.Get<Image>("Demo");
             var icon = studio.Get<Slider>("IconSize");
             var face = studio.Get<Slider>("FaceSize");
             Check(icon.Maximum == 25 && face.Maximum == 25, "size controls");
             Check(icon.Value == target.SavedLevel && face.Value == target.SavedFaceLevel, "saved sizes");
-            Check(preview.Cursor != null && studio.Get<Image>("Portrait").Source != null, "trial and artwork");
+            Check(studio.Get<Image>("Portrait").Source != null, "portrait");
+            Check(mascot != null && mascot.Source != null, "missing feather mascot in embedded studio");
+            int scale = Theme.RequiredBase(target.SavedLevel, target.SavedFaceLevel, target.SavedStickers);
+            int expected = Theme.PhysicalSide(Theme.NominalSide, target.Preview(scale).Target);
 
             window.ShowInTaskbar = false;
             window.ShowActivated = false;
             window.Opacity = 0;
             window.WindowStartupLocation = WindowStartupLocation.Manual;
             window.Left = Forms.SystemInformation.VirtualScreen.Left - window.Width - 1024;
-            bool owned = false;
+            bool owned = false, ready = false;
             window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(delegate
             {
                 owned = window.IsLoaded && new WindowInteropHelper(window).Owner == owner.Handle;
+                var frame = demo.Source as BitmapSource;
+                ready = mascot.ActualWidth > 0 && mascot.ActualHeight > 0 && preview.Cursor != null &&
+                    frame != null && frame.PixelWidth == expected && frame.PixelHeight == expected;
                 window.Close();
             }));
             CursorTool.ShowDialog(owner, studio);
             Check(owned && owner.Enabled && !window.Dispatcher.HasShutdownStarted, "WinForms owner and reusable STA");
+            Check(ready, "embedded mascot, trial cursor and native preview size");
             Check(preview.Cursor == null, "trial cursor released");
         }
 

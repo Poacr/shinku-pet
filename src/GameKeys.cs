@@ -68,15 +68,22 @@ namespace ShinkuPet
         private void ThumbKey(Graphics g,float y,string text,bool on)
         {
             // A dark recess separates each small button from the pearl shell.
-            Box(g,new RectangleF(-31,y,13,15),5.2f,Ink,Color.Transparent);
-            float top=y+(on?1.8f:.35f);
-            Box(g,new RectangleF(-30.4f,top,11.8f,12.7f),4.7f,on?Hot:Ivory,on?Gold:Ink);
+            Box(g,new RectangleF(18,y,13,15),5.2f,Ink,Color.Transparent);
+            float top=y+(on?1.65f:.45f);
+            using(var cap=Renderer.Pill(18.6f,top,11.8f,12.7f,4.7f))
+            using(var fill=new LinearGradientBrush(new PointF(0,top-1),new PointF(0,top+14),
+                on?Color.FromArgb(255,105,125):Ivory,on?Color.FromArgb(181,21,71):Color.FromArgb(233,224,251)))
+            using(var rim=new Pen(on?Gold:Ink,1.3f)){
+                g.FillPath(fill,cap);
+                g.DrawPath(rim,cap);
+            }
             var p=Glyph(text);
             var b=p.GetBounds();
             var save=g.Save();
-            g.TranslateTransform(-24.5f,top+6.5f);
-            using(var upright=new Matrix(1,0,Dir*.47f,1,0,0))g.MultiplyTransform(upright);
-            g.ScaleTransform(.37f,.395f);
+            g.TranslateTransform(24.5f,top+6.5f);
+            // Keep both numerals upright and the same height in either perspective.
+            using(var upright=new Matrix(1,-Dir*.079f,Dir*.46f,1,0,0))g.MultiplyTransform(upright);
+            g.ScaleTransform(Math.Min(.39f,6.15f/b.Width),9.1f/b.Height);
             g.TranslateTransform(-b.X-b.Width/2,-b.Y-b.Height/2);
             using(var fill=new SolidBrush(on?Color.White:Ink)) g.FillPath(fill,p);
             g.Restore(save);
@@ -165,7 +172,7 @@ namespace ShinkuPet
             get
             {
                 // Offset the grip slightly so the sleeve clears the rear side switch.
-                float grip=FaceRight?1:3.5f;
+                float grip=FaceRight?-3.5f:-1;
                 return OnTable(new PointF(MouseCenter.X+PadOffset+grip+mouseSink.X,MouseCenter.Y+6+mouseSink.Y));
             }
         }
