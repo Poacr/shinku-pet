@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -17,6 +18,66 @@ namespace ShinkuPet
         static void Check(bool value, string message)
         {
             if (!value) throw new Exception("Cursor: " + message);
+        }
+
+        static void Press(Window window, Button button)
+        {
+            window.UpdateLayout();
+            var p = button.TranslatePoint(new Point(button.ActualWidth / 2, button.ActualHeight / 2), window);
+            var hit = window.InputHitTest(p) as DependencyObject;
+            Check(button.IsEnabled && button.IsVisible && hit != null &&
+                  (hit == button || button.IsAncestorOf(hit)), "blocked button " + button.Name);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        static void ExerciseGallery(Studio studio)
+        {
+            var window = studio.Window;
+            Action<string> click = name => Press(window, studio.Get<Button>(name));
+            click("Audio");
+            var caption = studio.Get<TextBlock>("Caption");
+            var row = studio.Get<FrameworkElement>("CaptionRow");
+            Check(caption.Text == "初次见面" && row.IsVisible, "initial greeting");
+            click("Text");
+            Check(String.IsNullOrEmpty(caption.Text) && !row.IsVisible, "non-default caption");
+            click("Gallery");
+
+            // Pump actual input priority. A repeating Loaded callback on scaled
+            // displays can otherwise starve clicks even with every button visible.
+            var frame = new DispatcherFrame();
+            bool responsive = false;
+            var timeout = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(5) };
+            timeout.Tick += delegate { frame.Continue = false; };
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(delegate
+            {
+                responsive = true;
+                frame.Continue = false;
+            }));
+            timeout.Start();
+            try { Dispatcher.PushFrame(frame); }
+            finally { timeout.Stop(); }
+            Check(responsive, "gallery starved input");
+
+            var tiles = studio.Get<UniformGrid>("Tiles");
+            Check(tiles.Children.Count == Theme.Count + 1, "gallery count");
+            Press(window, (Button)tiles.Children[5]);
+            var mood = studio.Get<TextBlock>("Mood");
+            var trial = studio.Get<Border>("BigZone");
+            Check(mood.Text == "认真读书", "original gallery description");
+            click("Try");
+            Check(trial.Cursor != null, "detail trial");
+            click("Language");
+            Check(studio.Get<TextBlock>("LanguageLabel").Text == "中文" &&
+                  studio.Get<TextBlock>("Role").Text == Theme.RoleName(5, true) &&
+                  mood.Text == Theme.MoodName(5, true) && trial.Cursor != null, "English detail during trial");
+            click("All");
+            Check(trial.Cursor == null && tiles.IsVisible, "trial cleanup");
+            click("Back");
+            Check(!row.IsVisible && String.IsNullOrEmpty(caption.Text), "English non-default caption");
+            click("Normal");
+            Check(caption.Text == "Nice to meet you" && row.IsVisible, "English greeting");
+            click("Language");
+            Check(caption.Text == "初次见面" && row.IsVisible, "Chinese greeting");
         }
 
         static void OpenAndClose(Forms.Form owner, CursorInstallation target)
@@ -41,15 +102,21 @@ namespace ShinkuPet
             window.WindowStartupLocation = WindowStartupLocation.Manual;
             window.Left = Forms.SystemInformation.VirtualScreen.Left - window.Width - 1024;
             bool owned = false, ready = false;
+            Exception failure = null;
             window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(delegate
             {
                 owned = window.IsLoaded && new WindowInteropHelper(window).Owner == owner.Handle;
                 var frame = demo.Source as BitmapSource;
                 ready = mascot.ActualWidth > 0 && mascot.ActualHeight > 0 && preview.Cursor != null &&
                     frame != null && frame.PixelWidth == expected && frame.PixelHeight == expected;
-                window.Close();
+                // Only switch languages on the second visit, after testing that
+                // opening the unconfigured studio does not create any files.
+                try { if (target.HasBackup) ExerciseGallery(studio); }
+                catch (Exception e) { failure = e; }
+                finally { window.Close(); }
             }));
             CursorTool.ShowDialog(owner, studio);
+            if (failure != null) throw new Exception("Embedded gallery test failed", failure);
             Check(owned && owner.Enabled && !window.Dispatcher.HasShutdownStarted, "WinForms owner and reusable STA");
             Check(ready, "embedded mascot, trial cursor and native preview size");
             Check(preview.Cursor == null, "trial cursor released");

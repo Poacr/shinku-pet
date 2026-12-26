@@ -171,14 +171,15 @@ Windows encrypts the mailbox nickname, app and tenant IDs, Inbox ID and refresh 
 
 ## Cursor and removal
 
-![Coast at Dusk cursor studio](cursor-studio.png)
+![Dusk Coast cursor studio](cursor-studio.png)
 
-1. Choose **设置 → 桌面 → 真红光标** to open the cursor studio with its Coast at Dusk theme. Move the pointer into the lower-right preview to try it at actual size. Click the sun or moon to switch backgrounds. Open **指针鉴赏** for a closer look at all 17 pointers.
-2. Turn on **自定义** to adjust the pointer and sticker separately, each with 25 levels. Turn off **显示表情包** to hide the sticker. **原生** (level 17) is the highest level that keeps the original Windows pointer size. Applying level 18 or higher can also enlarge system pointers in other apps.
-3. Choose **安装并应用** to back up your Windows cursors and apply the new set. For later adjustments, choose **应用更改**. Shinku Pet and the standalone cursor app share settings and the original backup under `%LOCALAPPDATA%\ShinkuPointer`.
-4. **The cursors stay active after you close the studio or exit Shinku Pet.** Choose **恢复原方案** in the studio to restore your original cursors. Keep the shared cursor folder until you’ve restored them.
+1. Choose **设置 → 桌面 → 真红光标** to open the cursor studio. Select **EN** in the lower-right corner for English or **中文** for Chinese. The standalone app and the studio share your language preference. Shinku Pet’s own menus stay in Chinese.
+2. Move the pointer into the preview to try it at actual size. Click the sun or moon to switch backgrounds. Open the **Gallery** to see all 17 animations at once. Select a card for a closer look, choose **Try it** and move the pointer into the preview. Move it out to return to your current cursor.
+3. Turn on **Custom** to adjust cursor and sticker sizes separately, each with 25 levels. Turn off **Show stickers** to hide the sticker. **Native** (level 17) is the highest level that keeps the original Windows cursor size. Applying level 18 or higher can also enlarge system cursors in other apps.
+4. Choose **Install and apply** to back up your Windows cursors and apply the new set. For later adjustments, choose **Apply changes**. Shinku Pet and the standalone cursor app share settings and the original backup under `%LOCALAPPDATA%\ShinkuPointer`.
+5. **The cursors stay active after you close the studio or exit Shinku Pet.** Choose **Restore** in the studio to restore your original cursors. Keep the shared cursor folder until you’ve restored them.
 
 - **To update**, choose **退出桌宠** from the tray menu before replacing the old EXE. Your preferences and imported theme carry over. Import the newer `ReadingTime.zip` again if you want the updated sample.
-- **To remove**, first choose **恢复原方案** if you want your original cursors back. Turn off **设置 → 桌面 → 开机自启动** if enabled, disconnect any mailboxes under **设置 → 来信 → 管理邮箱**, choose **退出桌宠** from the tray menu and delete the program. To clear settings, game profiles, the custom theme and remaining local credentials, delete `%LOCALAPPDATA%\ShinkuPet`.
+- **To remove**, first choose **Restore** in the cursor studio if you want your original cursors back. Turn off **设置 → 桌面 → 开机自启动** if enabled, disconnect any mailboxes under **设置 → 来信 → 管理邮箱**, choose **退出桌宠** from the tray menu and delete the program. To clear settings, game profiles, the custom theme and remaining local credentials, delete `%LOCALAPPDATA%\ShinkuPet`.
 
 **Do not repost, redistribute or use this project for profit without permission from the relevant rights holders.** See [copyright and terms of use](../COPYRIGHT.md).
