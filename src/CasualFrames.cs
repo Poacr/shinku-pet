@@ -124,11 +124,8 @@ namespace ShinkuPet
         {
             var state=g.Save();
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            if(pose=="read" || pose=="love" || pose=="tea" || pose=="sleep" || pose=="mail" ||
-               pose=="point" || pose=="cheer")
+            if(pose=="read" || pose=="love" || pose=="tea" || pose=="sleep" || pose=="mail")
             {
-                if(pose=="point") {g.TranslateTransform(159,177);g.RotateTransform(-17);}
-                if(pose=="cheer") {g.TranslateTransform(169,176);g.RotateTransform(-18);}
                 if(pose=="love") {g.TranslateTransform(173,150); g.RotateTransform(-17);}
                 if(pose=="sleep") {g.TranslateTransform(167,206); g.RotateTransform(-19);}
                 if(pose=="tea") {g.TranslateTransform(169,186); g.RotateTransform(-6);}
@@ -153,9 +150,8 @@ namespace ShinkuPet
             var state=g.Save();
             bool tilted=pose=="sleep";
             bool smile=pose=="love";
-            bool pointing=pose=="point" || pose=="cheer";
-            g.TranslateTransform(tilted?134:smile?142:pointing?139:154,tilted?51:smile?18:pointing?26:24);
-            g.RotateTransform(tilted?-17:smile?-10:pointing?-13:-4);
+            g.TranslateTransform(tilted?134:smile?142:154,tilted?51:smile?18:24);
+            g.RotateTransform(tilted?-17:smile?-10:-4);
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.TranslateTransform(-160,-40);
             using(var hat=new GraphicsPath())

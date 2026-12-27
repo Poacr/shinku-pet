@@ -91,14 +91,15 @@ namespace ShinkuPet
         // Horizontal centre and upper edge of each iris. Coordinates are
         // specific to the artwork, not the window size or display DPI.
         private static readonly int[,] Positions={
-            // idle               peek           typing             left click         right click        wheel
-            {132,143,205,134,  130,146,0,0,  130,152,202,151,  132,146,206,137,  131,147,205,144,  130,140,205,133},
-            {132,150,207,141,  129,152,0,0,  129,156,202,154,  132,150,207,142,  132,150,205,147,  129,149,206,142},
-            {132,154,205,145,  130,156,0,0,  131,159,201,157,  133,154,205,146,  132,158,205,153,  131,151,206,145},
-            {131,148,206,139,  129,151,0,0,  128,156,202,154,  132,148,206,140,  132,149,205,146,  129,148,206,141}
+            // idle               peek           typing             wheel
+            {132,143,205,134,  130,146,0,0,  130,152,202,151,  130,140,205,133},
+            {132,150,207,141,  129,152,0,0,  129,156,202,154,  129,149,206,142},
+            {132,154,205,145,  130,156,0,0,  131,159,201,157,  131,151,206,145},
+            {131,148,206,139,  129,151,0,0,  128,156,202,154,  129,148,206,141}
         };
 
         private Eye left,right;
+        private ReactionGaze reaction;
         private bool casual;
         private TextureBrush sheen;
         private int canvas;
@@ -118,6 +119,13 @@ namespace ShinkuPet
             reading=pose=="read";
             if(outfit==3) return;
             canvas=art.Width;
+            reaction=ReactionGaze.TryCreate(art,outfit,pose);
+            if(reaction!=null)
+            {
+                centerX=reaction.CenterX;
+                centerY=reaction.CenterY;
+                return;
+            }
             if(pose=="read")
             {
                 Open(art,131,166,205,162,true,pose);
@@ -129,9 +137,7 @@ namespace ShinkuPet
                 case "idle": n=0;break;
                 case "peek": n=4;break;
                 case "type": n=8;break;
-                case "left": n=12;break;
-                case "right": n=16;break;
-                case "wheel": n=20;break;
+                case "wheel": n=12;break;
                 default: return;
             }
             int row=outfit==Art.Christmas ? 3 : outfit;
@@ -180,7 +186,7 @@ namespace ShinkuPet
                 restingAt=pointer;
                 stillSince=t;
             }
-            if((!pointer.HasValue && !attention.HasValue) || left==null) Reset();
+            if((!pointer.HasValue && !attention.HasValue) || (left==null && reaction==null)) Reset();
             else
             {
                 Point pt=pointer.GetValueOrDefault();
@@ -205,9 +211,15 @@ namespace ShinkuPet
 
         public void Paint(Graphics g,int size)
         {
-            if(left==null || lastTime<0) return;
+            if((left==null && reaction==null) || lastTime<0) return;
             var save=g.Save();
             g.ScaleTransform(size/(float)canvas,size/(float)canvas);
+            if(reaction!=null)
+            {
+                reaction.Paint(g,dx/8f,dy/8f);
+                g.Restore(save);
+                return;
+            }
             if(reading)
             {
                 // The top edges of the open book sit in front of the irises.
@@ -234,6 +246,8 @@ namespace ShinkuPet
 
         private void FreeEyes()
         {
+            if(reaction!=null) reaction.Dispose();
+            reaction=null;
             if(left!=null) left.Dispose();
             if(right!=null) right.Dispose();
             left=right=null;

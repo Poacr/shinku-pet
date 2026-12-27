@@ -152,7 +152,12 @@ namespace ShinkuPet
                     GestureDetails.Draw(g,original,pose,progress);
             }
             if(pose=="type" && outfit!=3) DesktopTyping.Draw(work,outfit,step);
-            if(flex!=0) QuietMotion.Accessories(work,outfit,flex,pose=="sleep");
+            if(flex!=0)
+            {
+                if(pose=="left" || pose=="right" || pose=="point" || pose=="cheer")
+                    QuietMotion.ClickAccessories(work,outfit,flex);
+                else QuietMotion.Accessories(work,outfit,flex,pose=="sleep");
+            }
             return work;
         }
 
@@ -263,6 +268,16 @@ namespace ShinkuPet
                 if (pose=="wheel") tilt=5*(float)Math.Sin(p*2*Math.PI);
                 if (pose=="left") {shift-=s*.04f*arc;tilt=-4*arc;}
                 if (pose=="right") {shift+=s*.025f*arc;tilt=3*arc;}
+                if (pointing && outfit!=3)
+                {
+                    // Lean into the point a little early, then ease back to
+                    // rest. Move the entire pose, including the fingers.
+                    float reach=arc*arc*(1.45f-.9f*p);
+                    float lean=pose=="point" ? -reach : reach;
+                    shift+=s*.023f*lean;
+                    tilt=2.3f*lean;
+                    lift+=s*.009f*reach;
+                }
                 if (pose=="surprise" || pose=="focus") shift+=s*.012f*(float)Math.Sin(p*5*Math.PI);
                 int side = key.EndsWith("←") || key=="LT" || key=="LB" || key=="LS" ? -1 :
                            key.EndsWith("→") || key=="RT" || key=="RB" || key=="RS" ? 1 : 0;
@@ -275,9 +290,7 @@ namespace ShinkuPet
             if(!motion.Dragging && Math.Abs(drag)>.1f) AnimatingPose=true;
             // Accessory anchors use the original 320px sprite coordinates.
             // A typing gesture during the drag release must keep its keys fixed.
-            // In both pointing poses a fingertip crosses the region that
-            // normally contains only hair and ribbons. Keep the hand rigid.
-            int flex=outfit==3 || typing || pointing ? 0 : QuietMotion.Flex(t,pose,p,drag,active && pose!="read" && pose!="tea" && !feather);
+            int flex=outfit==3 || typing ? 0 : QuietMotion.Flex(t,pose,p,drag,active && pose!="read" && pose!="tea" && !feather);
             bool same=cached==drawing && cachedOutfit==outfit && lastStep==step && lastBend==bend && lastFlex==flex;
             float baseline=Frame.Height-lift-.026f*s;
             int baselineQ=(!active || feather) && !motion.Dragging && outfit!=3
@@ -296,7 +309,18 @@ namespace ShinkuPet
                 g.Clear(Color.Transparent);
                 g.SmoothingMode=SmoothingMode.AntiAlias;
                 var state=g.Save();
-                if (Math.Abs(tilt)<.1)
+                if(active && outfit!=3 && (pointing || pose=="left" || pose=="right"))
+                {
+                    // Keep fractional travel through the entire click. Rounding
+                    // here used to stall the shorter gestures at small sizes.
+                    g.TranslateTransform(Frame.Width*.5f+shift,baseline-sprite.Height*.5f);
+                    g.RotateTransform(tilt);
+                    g.TranslateTransform(-sprite.Width*.5f,-sprite.Height*.5f);
+                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode=PixelOffsetMode.Half;
+                    g.DrawImage(sprite,0,0,sprite.Width,sprite.Height);
+                }
+                else if (Math.Abs(tilt)<.1)
                 {
                     g.DrawImageUnscaled(sprite,x,y);
                     g.TranslateTransform(x,y+phaseY/(float)Phases);

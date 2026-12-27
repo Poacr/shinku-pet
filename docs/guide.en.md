@@ -13,14 +13,14 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 | Open the menu | Right-click Shinku for **换装与主题** (outfits and themes), **游戏模式** (game mode), **暂停互动** (pause), **鼠标穿透** (click-through), **隐藏真红** (hide) and **设置** (settings). A left-click on Shinku never opens the menu. |
 | Move or resize Shinku | Drag her with the left mouse button. On the desktop, she leans gently as you drag her left or right and settles upright when you stop or let go. Under **设置 → 桌面**, **锁定位置** locks her position and **桌宠大小** lets you choose 112, 152, 200, 256, 320, 400 or 480 px. The default is 200 px. Updates keep your chosen size. |
 | Give her a pat | Hold the left button on Shinku without dragging. She closes her eyes, then peeks. Release after at least 0.23 seconds to see her hold up a heart. This works on the desktop with **固定握柄** off. If it is on, she winks instead. |
-| See mouse reactions | Left-click elsewhere for a poke or right-click to see her raise a hand. In the Daily outfit, scrolling adds a cat-ear headband and a paw pose. A middle-click gives just the paws. |
+| See mouse reactions | Click away from Shinku. A left-click makes her poke forward and a right-click makes her hold up an open palm. Side button 1 makes her wink and point right. Side button 2 makes her point left. In the Daily outfit, scrolling adds a cat-ear headband and a paw pose. A middle-click gives just the paws. |
 | Use the tray | When Shinku is visible, left-click or right-click her tray icon to open the tray menu. This menu also includes **退出桌宠** (exit). |
 | Click through her | Enable **鼠标穿透** to pass clicks and touches to the window underneath. One switch covers the desktop and games. Turn it off in the tray menu. |
 | Hide or find her | Choose **隐藏真红**. Only the tray can bring her back. Left-click her icon or right-click it and choose **唤回真红**. Launching the EXE again won’t bring her back or move her. |
 | Return to the main screen | Choose **移回主屏右下角** under **设置 → 桌面** or in the tray menu. This command appears only when Shinku is visible and click-through is off. |
 | Launch at sign-in | Turn on **设置 → 桌面 → 开机自启动** once the EXE is where you plan to keep it. |
 
-With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, Shinku follows the pointer with just her eyes. Leave the pointer still for a few seconds and she gradually looks straight ahead again. All four built-in outfits support [eye tracking](gaze-demo.gif). When she reads, her gaze follows the page. Tracking pauses while her eyes are closed, while she holds a controller and when you use a custom theme.
+With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, moving the pointer alone moves only Shinku’s eyes. In all four built-in outfits, she [follows the pointer](gaze-demo.gif) during left, right and side button gestures. Even when she winks, her open eye keeps tracking. Leave the pointer still for a few seconds and she gradually looks straight ahead again. When she reads, her gaze follows the page. Tracking pauses when both eyes are closed, while she holds a controller and when you use a custom theme.
 
 ### Click timing
 
@@ -32,11 +32,13 @@ Right-click Shinku and open **设置 → 键鼠 → 点击反馈频率…**. Cho
 | Two clicks | 0.8 s | 0.9 s | 1 s |
 | Three or more | 1.1 s | 1.2 s | 1.6 s |
 
-Left, right and side buttons share a timer on the desktop. The first click gets an immediate response. Fast clicks, even on alternating buttons, never restart, extend or queue a gesture. Side button 1 makes Shinku point left. Side button 2 makes her wink and point right. She finishes the gesture without showing a bubble. All four built-in outfits support both poses. Custom themes use their own left and right click poses.
+Left, right and side buttons share a timer on the desktop. The first click gets an immediate response. Fast clicks, even on alternating buttons, never restart, extend or queue a gesture. The table sets how long to pause between responses. Each gesture has a fixed duration.
 
-Clicks on Shinku, the wheel, middle button, fixed controller pose and game mode keep their own behavior.
+In all four built-in outfits, Shinku leans slightly in the direction she points and then settles upright. No bubble appears. The top row shows **side button 1 (XButton1)**, a wink and a point to the right lasting 560 ms. The bottom row shows **side button 2 (XButton2)**, a point to the left lasting 480 ms.
 
-![Side button 1 above and side button 2 below in all four outfits](side-gestures.png)
+![All four outfits, with Shinku winking and pointing right above and pointing left below](side-gestures.png)
+
+Custom themes use their own left and right click poses. Clicks on Shinku, the wheel, middle button, fixed controller pose and game mode keep their own behavior.
 
 ### Fullscreen video and presentations
 
@@ -111,7 +113,7 @@ The ten presets cover Monster Hunter: World, Monster Hunter Rise, CS2, Celeste, 
 
 - **Keyboard.** Only the selected keys appear. W, A, S and D are periwinkle. Space and Enter are pink. Held keys light up together. Shinku taps the most recent key with a rounded palm. When you release it, the keycap springs back and she returns to a key you’re still holding. For key names only in games, choose **设置 → 键鼠 → 只看敲键动作**, then enable **游戏模式 → 显示游戏键位**. With labels off, the blank keycaps still light up when pressed. Keyboard interaction must be on for either display.
 - **Mouse.** Her hand and mouse move together across the feather-patterned mat and stop where you leave them. Relative movement works even when the game locks the pointer to the center. **游戏模式 → 鼠标跟随** controls this movement independently of clicks and desktop eye tracking.
-- **Buttons.** The front of the mouse points toward you. A left click lights the cap on your right and a right click lights the one on your left. The two thumb switches sit on the right edge. Windows `XButton2` lights the lower **1** and `XButton1` lights the upper **2**. This stays consistent when Shinku turns or the devices swap places. The middle button, wheel and simultaneous presses have independent feedback. On the desktop the Windows numbering stays unchanged. If your mouse driver remaps a button to a key, Shinku receives that key.
+- **Buttons.** The front of the mouse points toward you. A left click lights the cap on your right and a right click lights the one on your left. The two thumb switches sit on the right edge. Windows `XButton2` lights the lower **1** and `XButton1` lights the upper **2**. This stays consistent when Shinku turns or the devices swap places. The middle button, wheel and simultaneous presses have independent feedback. The in-game lights work independently of the desktop pointing gestures. If your mouse driver remaps a button to a key, Shinku receives that key.
 
   ![Left click, right click, two thumb switches and middle click in both poses](mouse-buttons.png)
 

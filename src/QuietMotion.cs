@@ -34,7 +34,7 @@ namespace ShinkuPet
             if(active)
             {
                 double p=progress*Math.PI;
-                int sign=pose=="left" ? -1 : 1;
+                int sign=pose=="left" || pose=="point" ? -1 : 1;
                 spring=sign*Math.Sin(2*p)*Math.Sin(p);
             }
             return (int)Math.Round(7*(spring+tilt*.12));
@@ -83,6 +83,19 @@ namespace ShinkuPet
                 }
             }
             finally { image.UnlockBits(d); }
+        }
+
+        // The pointing fingers cross the side locks. Separate ribbon tips
+        // from the lower locks, leaving a still band around both hands.
+        internal static void ClickAccessories(Bitmap image,int outfit,int phase)
+        {
+            int y=image.Width-320, x=y/2;
+            float dx=phase/4f;
+            Swing(image,x,y+225,42,90,dx,false,true);
+            Swing(image,x+278,y+225,42,90,dx*.88f,false,true);
+            Swing(image,x+2,y+68,50,80,dx*.72f,false,true);
+            Swing(image,x+268,y+68,50,80,dx*.72f,false,true);
+            if(outfit==2) Swing(image,x+40,y,240,60,dx*.68f,true);
         }
 
         internal static void Accessories(Bitmap image,int outfit,int phase,bool sleeping)

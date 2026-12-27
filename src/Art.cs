@@ -40,6 +40,8 @@ namespace ShinkuPet
         }
 
         private readonly Dictionary<string,Bitmap> winter;
+        // The glasses adjustment uses the old sleeve, not the new pointing hand.
+        internal readonly Bitmap AdjustmentBase;
 
         internal Art()
         {
@@ -54,13 +56,6 @@ namespace ShinkuPet
             foreach(string pose in Names) CompleteFrames(sheets[2],pose,pose);
             CompleteFrames(typing,"casual","game");
             sheets[Christmas] = Read("christmas",Names);
-            foreach(string pose in new[]{"point","cheer"})
-            {
-                var source=extras[pose];
-                sheets[1][pose]=DressPoint.Create(source,sheets[1]["left"],pose);
-                sheets[2][pose]=CasualPoint.Create(source,sheets[2]["blink"],pose);
-                sheets[Christmas][pose]=WinterPoint.Create(source,sheets[Christmas]["blink"],pose);
-            }
             foreach(int id in new[]{1,2,Christmas})
             {
                 var uniform=sheets[id]["blink"];
@@ -70,12 +65,36 @@ namespace ShinkuPet
                     sheets[id][pose]=Rest(extras[pose],uniform,id,pose);
             }
             sheets[1]["flower"]=OutfitMoves.Flower(extras["tea"],sheets[1]["blink"]);
-            sheets[2]["adjust"]=OutfitMoves.Adjust(sheets[2]["idle"],sheets[2]["left"]);
+            AdjustmentBase=sheets[2]["left"];
+            sheets[2]["adjust"]=OutfitMoves.Adjust(sheets[2]["idle"],AdjustmentBase);
+            LoadReactions();
             sheets[Christmas]["cocoa"]=OutfitMoves.Cocoa(sheets[Christmas]["tea"]);
             // Keep unadorned poses for the moving cap and the game headset.
             // Composed stills are cached on demand, including theme exports.
             winter=sheets[Christmas];
             sheets[Christmas]=new Dictionary<string,Bitmap>();
+        }
+
+        // All four outfits have complete shoulders, sleeves and hands.
+        // Only the Santa hat and live gaze are composed at runtime.
+        private void LoadReactions()
+        {
+            string[] poses={"left","right","point","cheer"};
+            int[] ids={0,1,2,Christmas};
+            using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("reactions.png"))
+            using(var atlas=new Bitmap(stream))
+            {
+                if(atlas.Width!=1280 || atlas.Height!=1280) throw new InvalidDataException("reactions.png");
+                for(int row=0;row<ids.Length;row++)
+                for(int col=0;col<poses.Length;col++)
+                {
+                    var sheet=sheets[ids[row]];
+                    string key=poses[col];
+                    Bitmap old;
+                    if(sheet.TryGetValue(key,out old) && old!=AdjustmentBase) old.Dispose();
+                    sheet[key]=atlas.Clone(new Rectangle(col*320,row*320,320,320),PixelFormat.Format32bppArgb);
+                }
+            }
         }
 
         private Bitmap Rest(Bitmap original,Bitmap uniform,int id,string pose)
@@ -102,7 +121,7 @@ namespace ShinkuPet
         {
             Bitmap old=sprites[key];
             sprites[key]=CasualFrames.Complete(old,pose);
-            if(pose=="idle" || pose=="peek" || pose=="type" || pose=="left" || pose=="right" || pose=="wheel")
+            if(pose=="idle" || pose=="peek" || pose=="type" || pose=="wheel")
                 behindGlass[pose]=old;
             else old.Dispose();
         }
@@ -191,6 +210,7 @@ namespace ShinkuPet
         {
             foreach (var sheet in sheets) Free(sheet);
             Free(winter);
+            AdjustmentBase.Dispose();
             Free(behindGlass);
             Free(extras);
             Free(typing);

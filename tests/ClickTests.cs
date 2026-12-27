@@ -34,7 +34,7 @@ namespace ShinkuPet
             for(int i=1;i<=8;i++) m.Mouse(i%2==0?"x1":"right",i*150);
             Check(m.Activity==0 && m.Pose(1200,2)=="idle" && m.Bubbles.Count==0,"no queued action");
             m.Mouse("x2",1200+prefs.ClickBurst);
-            Check(m.ActionName=="cheer","burst ends at configured gap");
+            Check(m.ActionName=="point","burst ends at configured gap");
         }
 
         private static void Choices()
@@ -77,6 +77,21 @@ namespace ShinkuPet
             finally { if(File.Exists(path))File.Delete(path); }
         }
 
+        private static double CenterX(Bitmap frame)
+        {
+            // Sample the whole silhouette so new costumes and eye details
+            // don't tie this test to any particular accessory or finger.
+            long moment=0, weight=0;
+            for(int y=0;y<frame.Height;y+=3)
+            for(int x=0;x<frame.Width;x+=3)
+            {
+                int alpha=frame.GetPixel(x,y).A;
+                moment+=x*alpha;
+                weight+=alpha;
+            }
+            return moment/(double)weight;
+        }
+
         private static void Draw(Art art,int outfit,string key,string pose,int length)
         {
             var m=new Motion(1);
@@ -84,23 +99,20 @@ namespace ShinkuPet
             {
                 m.Mouse(key,0);
                 Check(m.Pose(0,outfit)==pose && m.Until==length,"pose start and duration");
-                var sprite=art.Get(outfit,pose);
-                if(pose=="point")
-                {
-                    int margin=sprite.Width-320;
-                    for(int x=183;x<187;x++)
-                    for(int y=189;y<=191;y++)
-                    {
-                        var mouth=sprite.GetPixel(x+margin/2,y+margin);
-                        Check(mouth.A>240 && mouth.G<199,"continuous smile in outfit "+outfit);
-                    }
-                }
+                double start=0;
                 foreach(int t in new[]{0,length/4,length/2,3*length/4,length-1})
                 {
                     m.Mouse(key=="x1"?"x2":"left",t);
                     renderer.Draw(outfit,t);
                     Check(m.Bubbles.Count==0 && m.Activity==0 && m.Pose(t,outfit)==pose,"don't interrupt side gestures");
                     var frame=renderer.Frame;
+                    if(t==0) start=CenterX(frame);
+                    if(t==length/2)
+                    {
+                        double travel=(CenterX(frame)-start)*(key=="x1" ? 1 : -1);
+                        Check(travel>2 && travel<10,"subtle lean toward the pointing hand");
+                    }
+                    if(t==length-1) Check(Math.Abs(CenterX(frame)-start)<1,"settle before standing");
                     int edge=frame.Width-1;
                     for(int i=0;i<=edge;i++)
                         Check(frame.GetPixel(i,0).A<16 && frame.GetPixel(i,edge).A<16 &&
@@ -116,9 +128,12 @@ namespace ShinkuPet
             var m=new Motion();
             m.Mouse("left",0);m.Mouse("right",900);
             Check(m.ActionName=="right","distinct clicks 900 ms apart");
-            m.Clear(0);
-            m.Mouse("x2",0);m.Mouse("left",1210);
-            Check(m.Pose(1250,0)=="cheer" && m.Until==1330,"complete wink even after the burst interval");
+            m=new Motion(new Preferences { ClickSingle=500 });
+            m.Mouse("x1",0);m.Mouse("left",500);
+            Check(m.Pose(559,0)=="cheer" && m.Pose(560,0)=="idle","complete wink even after the shortest single-click interval");
+            m.Clear(600);
+            m.Mouse("x2",600);m.Mouse("left",1100);
+            Check(m.Pose(1101,0)=="left","shorter point is finished at the shortest single-click interval");
             m.SwitchGame(GameProfile.Defaults()[0],1230);
             m.GameEvent("x1",true,true,1240);m.GameEvent("x2",true,true,1241);
             Check(m.Board.Lit("x1") && m.Board.Lit("x2"),"game inputs stay independent");
@@ -133,10 +148,19 @@ namespace ShinkuPet
             }
             Check(!m.Sleeping(109250) && m.Sleeping(109251),"suppressed clicks count as activity");
             using(var art=new Art())
-            foreach(int id in new[]{0,1,2,Art.Christmas})
             {
-                Draw(art,id,"x1","point",1100);
-                Draw(art,id,"x2","cheer",1330);
+                var example=art.Example()["left"];
+                for(int x=183;x<187;x++)
+                for(int y=189;y<=191;y++)
+                {
+                    var mouth=example.GetPixel(x,y);
+                    Check(mouth.A>240 && mouth.G<199,"continuous smile in the example theme");
+                }
+                foreach(int id in new[]{0,1,2,Art.Christmas})
+                {
+                    Draw(art,id,"x1","cheer",560);
+                    Draw(art,id,"x2","point",480);
+                }
             }
         }
     }

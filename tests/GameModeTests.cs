@@ -246,11 +246,15 @@ namespace ShinkuPet
             Check(!m.Board.Lit("Shift") && !m.Board.Lit("left") && !m.GameEvent("W",true,false,820),"switch layouts");
             m.SwitchGame(null,840);
             Check(m.Holding && m.Pose(850,2)=="pad","restore fixed controller");
+            m.Mouse("x1",851);
+            Check(m.Pose(852,2)=="wink" && m.Until==1296,"first side button keeps fixed controller wink");
+            m.Mouse("x2",853);
+            Check(m.Pose(854,2)=="focus" && m.Until==1298 && m.Bubbles.Count==0,"second side button keeps fixed controller focus");
             m.Fixed=false;
             m.Mouse("x1",860);m.Mouse("x2",870);
-            Check(m.Bubbles.Count==0 && m.Pose(872,0)=="point","desktop side buttons share a quiet interval without labels");
+            Check(m.Bubbles.Count==0 && m.Pose(872,0)=="cheer","first desktop side button winks right without interruption");
             m.Mouse("x2",2150);
-            Check(m.Bubbles.Count==0 && m.Pose(2151,0)=="cheer","second desktop side button winks to the right");
+            Check(m.Bubbles.Count==0 && m.Pose(2151,0)=="point","second desktop side button points left without labels");
 
             using(var art=new Art())
             {

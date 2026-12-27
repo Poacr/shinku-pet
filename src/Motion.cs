@@ -135,7 +135,8 @@ namespace ShinkuPet
                 }
                 if(side)
                 {
-                    Play(key=="x1"?"point":"cheer",t,key=="x1"?1100:1330);
+                    if(key=="x1") Play("cheer",t,560);
+                    else Play("point",t,480);
                     return;
                 }
             }

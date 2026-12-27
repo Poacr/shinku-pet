@@ -34,6 +34,7 @@ namespace ShinkuPet
             HeadsetTests.Run();
             MouseTravelTests.Run();
             GazeTests.Run();
+            ReactionGazeTests.Run();
             CinemaTests.Run();
             GameFaceTests.Run();
             SideCheck.Run();

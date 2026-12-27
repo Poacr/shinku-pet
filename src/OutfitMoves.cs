@@ -200,7 +200,7 @@ namespace ShinkuPet
 
         internal static void RedrawAdjustment(Bitmap target,Art art,float progress)
         {
-            PaintAdjustment(target,art.Get(2,"idle"),art.Get(2,"left"),progress);
+            PaintAdjustment(target,art.Get(2,"idle"),art.AdjustmentBase,progress);
         }
 
         private static void PaintAdjustment(Bitmap target,Bitmap idle,Bitmap left,float progress)
