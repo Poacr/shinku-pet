@@ -147,7 +147,7 @@ namespace ShinkuPet
             m.Mouse("left", 92400);
             Check(m.Pose(92401, 1) == "left", "left click");
             m.Mouse("right", 92500);
-            Check(m.Pose(92501, 2) == "right", "new action supersedes previous");
+            Check(m.Pose(92501, 2) == "left" && m.Until==92845, "rapid clicks preserve the first pose and its end");
             m.Mouse("middle", 92600);
             Check(m.Pose(92601, 0) == "wheel", "middle click");
 

@@ -185,6 +185,14 @@ namespace ShinkuPet
 #endif
             var keys=Item(settings,"键鼠","keyboard",null).DropDownItems;
             Item(keys,"眼珠跟随鼠标","eye",delegate { prefs.MouseMotion=!prefs.MouseMotion; Wake(); },prefs.MouseMotion,true);
+            Item(keys,"点击反馈频率…","mouse",delegate
+            {
+                ShowPanel(delegate
+                {
+                    using(var editor=new ClickSettings(prefs,art.Get(prefs.Outfit,"left"),badge))
+                        if(editor.ShowDialog()==DialogResult.OK) editor.Apply(prefs);
+                });
+            });
             keys.Add(new ToolStripSeparator());
             Item(keys,"显示键位气泡","keyboard",delegate{SetKeyboard(true,true);},prefs.Keyboard && prefs.Labels);
             Item(keys,"只看敲键动作","keyboard",delegate{SetKeyboard(true,false);},prefs.Keyboard && !prefs.Labels);

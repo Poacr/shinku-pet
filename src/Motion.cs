@@ -27,6 +27,9 @@ namespace ShinkuPet
         public readonly DragMotion Drag = new DragMotion();
         private int lane;
         private long lastKey = -2000;
+        private long lastClick = -1;
+        private int clickCount;
+        private readonly Preferences clickSettings;
         private string source;
         public const int Lifetime = 1650;
 
@@ -42,6 +45,8 @@ namespace ShinkuPet
             UsingPad = Dragging = false;
             TouchStart = -1;
             lastKey = -2000;
+            lastClick = -1;
+            clickCount = 0;
             Activity = Until = t;
         }
 
@@ -100,15 +105,41 @@ namespace ShinkuPet
             Play(Fixed ? "pad" : "type", t, 350);
         }
 
+        // Decide from the preceding presses, then record this one even if
+        // suppressed. A held burst cannot queue a second gesture on release.
+        private bool RespondToClick(long t)
+        {
+            long gap = t - lastClick;
+            if(lastClick < 0 || gap < 0 || gap >= clickSettings.ClickBurst) clickCount = 0;
+            int pause = clickCount == 0 ? 0 : clickCount == 1 ? clickSettings.ClickSingle :
+                clickCount == 2 ? clickSettings.ClickDouble : clickSettings.ClickBurst;
+            lastClick = t;
+            clickCount = Math.Min(3,clickCount+1);
+            if(t < Until && (ActionName=="point" || ActionName=="cheer")) return false;
+            return pause==0 || gap>=pause;
+        }
+
         public void Mouse(string key, long t)
         {
             NoteInput(t);
             UsingPad = false;
-            if (key=="x1" || key=="x2")
+            bool side = key=="x1" || key=="x2";
+            if (!Fixed && (side || key=="left" || key=="right"))
             {
-                Say(key=="x1"?"侧键 1":"侧键 2","mouse",t);
-                key=key=="x1"?"left":"right";
+                if(!RespondToClick(t))
+                {
+                    // Keep blinks alive, but don't start a long idle pose in
+                    // the middle of a sustained sequence of clicks.
+                    if(t>=Until && t-gapStart>=10000) StartGap(t);
+                    return;
+                }
+                if(side)
+                {
+                    Play(key=="x1"?"point":"cheer",t,key=="x1"?1100:1330);
+                    return;
+                }
             }
+            if(side) key=key=="x1"?"left":"right";
             if(key.StartsWith("wheel",StringComparison.Ordinal)) key="wheel";
             string pose = key == "middle" ? "wheel" : key;
             Play(Fixed ? (pose == "left" ? "wink" : pose == "right" ? "focus" : "jump") : pose, t, 445);
@@ -232,9 +263,10 @@ namespace ShinkuPet
         private long gapStart, startsAt = -1;
         private bool deferred;
 
-        public Motion() : this(Guid.NewGuid().GetHashCode()) { }
-        internal Motion(int seed)
+        public Motion(Preferences prefs=null) : this(Guid.NewGuid().GetHashCode(),prefs) { }
+        internal Motion(int seed, Preferences prefs=null)
         {
+            clickSettings=prefs ?? new Preferences();
             random = new Random(seed);
             timing = new Random(seed ^ 0x5ab17);
             featherAfter = timing.Next(360,601)*1000L;

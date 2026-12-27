@@ -248,7 +248,9 @@ namespace ShinkuPet
             Check(m.Holding && m.Pose(850,2)=="pad","restore fixed controller");
             m.Fixed=false;
             m.Mouse("x1",860);m.Mouse("x2",870);
-            Check(m.Bubbles.Count==2 && m.Bubbles[1].Text=="侧键 2","desktop side buttons");
+            Check(m.Bubbles.Count==0 && m.Pose(872,0)=="point","desktop side buttons share a quiet interval without labels");
+            m.Mouse("x2",2150);
+            Check(m.Bubbles.Count==0 && m.Pose(2151,0)=="cheer","second desktop side button winks to the right");
 
             using(var art=new Art())
             {

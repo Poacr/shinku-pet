@@ -26,6 +26,19 @@ namespace ShinkuPet
         public static readonly string Games = Path.Combine(Folder, "games.tsv");
         public static readonly int[] Sizes = {112,152,200,256,320,400,480};
 
+        // Disjoint choices keep successive pauses longer in every combination.
+        // The middle option is the default, including for older configuration files.
+        internal static readonly int[] SingleIntervals = {500,650,750};
+        internal static readonly int[] DoubleIntervals = {800,900,1000};
+        internal static readonly int[] BurstIntervals = {1100,1200,1600};
+        public int ClickSingle = SingleIntervals[1], ClickDouble = DoubleIntervals[1], ClickBurst = BurstIntervals[1];
+
+        private static int Interval(Dictionary<string,int> settings, string key, int[] choices)
+        {
+            int value;
+            return settings.TryGetValue(key,out value) && Array.IndexOf(choices,value)>=0 ? value : choices[1];
+        }
+
         public static Preferences Load(string path)
         {
             var p = new Preferences();
@@ -66,6 +79,9 @@ namespace ShinkuPet
             if(kv.TryGetValue("GameFacing",out n) && Enum.IsDefined(typeof(Facing.Mode),n))
                 p.GameFacing=(Facing.Mode)n;
             p.ReverseDevices=!kv.TryGetValue("ReverseDevices",out n) || n!=0;
+            p.ClickSingle=Interval(kv,"ClickSingle",SingleIntervals);
+            p.ClickDouble=Interval(kv,"ClickDouble",DoubleIntervals);
+            p.ClickBurst=Interval(kv,"ClickBurst",BurstIntervals);
             return p;
         }
 
@@ -83,6 +99,9 @@ namespace ShinkuPet
             if(!Cinema) lines.Add("Cinema=0");
             if(GameFacing!=Facing.Mode.Auto) lines.Add("GameFacing="+(int)GameFacing);
             if(!ReverseDevices) lines.Add("ReverseDevices=0");
+            if(ClickSingle!=SingleIntervals[1]) lines.Add("ClickSingle="+ClickSingle);
+            if(ClickDouble!=DoubleIntervals[1]) lines.Add("ClickDouble="+ClickDouble);
+            if(ClickBurst!=BurstIntervals[1]) lines.Add("ClickBurst="+ClickBurst);
             File.WriteAllLines(tmp,lines);
             if(File.Exists(path)) File.Replace(tmp,path,null);
             else File.Move(tmp,path);

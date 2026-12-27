@@ -22,6 +22,22 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 
 With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, Shinku follows the pointer with just her eyes. Leave the pointer still for a few seconds and she gradually looks straight ahead again. All four built-in outfits support [eye tracking](gaze-demo.gif). When she reads, her gaze follows the page. Tracking pauses while her eyes are closed, while she holds a controller and when you use a custom theme.
 
+### Click timing
+
+Right-click Shinku and open **设置 → 键鼠 → 点击反馈频率…**. Choose a time for each row and select **确定** to save. Select **恢复默认** and confirm to restore the defaults. Longer intervals mean fewer gestures.
+
+| Time since the last click | Short | Default | Long |
+| --- | --- | --- | --- |
+| One click | 0.5 s | 0.65 s | 0.75 s |
+| Two clicks | 0.8 s | 0.9 s | 1 s |
+| Three or more | 1.1 s | 1.2 s | 1.6 s |
+
+Left, right and side buttons share a timer on the desktop. The first click gets an immediate response. Fast clicks, even on alternating buttons, never restart, extend or queue a gesture. Side button 1 makes Shinku point left. Side button 2 makes her wink and point right. She finishes the gesture without showing a bubble. All four built-in outfits support both poses. Custom themes use their own left and right click poses.
+
+Clicks on Shinku, the wheel, middle button, fixed controller pose and game mode keep their own behavior.
+
+![Side button 1 above and side button 2 below in all four outfits](side-gestures.png)
+
 ### Fullscreen video and presentations
 
 **设置 → 桌面 → 全屏视频与演示时避让** is on by default. Shinku steps out of view when a supported player or presentation fills her screen in the foreground. She returns when you exit fullscreen or switch to a regular window. Fullscreen windows on other monitors leave her in place.

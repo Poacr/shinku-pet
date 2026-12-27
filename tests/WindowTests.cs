@@ -198,6 +198,7 @@ namespace ShinkuPet
             if(!menu.Items.OfType<ToolStripMenuItem>().Select(i=>i.Text).SequenceEqual(wanted) || padStatus==null)
                 throw new Exception("Compact pet menu");
             var settings=Entry(menu.Items,"设置").DropDownItems;
+            Entry(Entry(settings,"键鼠").DropDownItems,"点击反馈频率…");
             if(settings.Count!=4 || CountEntries(menu.Items,"鼠标穿透")!=1 ||
                 CountEntries(menu.Items,"移回主屏右下角")!=1) throw new Exception("Menu grouping");
 #if SHINKU_CURSOR

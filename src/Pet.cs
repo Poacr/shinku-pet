@@ -15,7 +15,7 @@ namespace ShinkuPet
         private readonly Preferences prefs;
         private readonly bool smoke;
         private readonly bool startHidden;
-        private readonly Motion motion=new Motion();
+        private readonly Motion motion;
         private readonly OutlookWatch mail;
         private bool mailPending;
         private readonly InputMonitor input=new InputMonitor();
@@ -36,6 +36,7 @@ namespace ShinkuPet
         public Pet(Art art,Icon icon,Preferences prefs,bool smoke,bool startHidden=false) : base(prefs.Through)
         {
             this.art=art; this.badge=icon; this.prefs=prefs; this.smoke=smoke;
+            motion=new Motion(prefs);
             this.startHidden=startHidden;
             if(!smoke) mail=new OutlookWatch(Path.Combine(Preferences.Folder,"Outlook"));
             profiles=smoke ? GameProfile.Defaults() : GameProfile.Load(Preferences.Games);

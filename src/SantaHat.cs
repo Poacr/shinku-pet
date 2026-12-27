@@ -135,6 +135,8 @@ namespace ShinkuPet
                 case "type": return new Fit(162,51,1);
                 case "left": return new Fit(163,48,-1.5f);
                 case "right": return new Fit(162,50,.7f);
+                case "point": return new Fit(140,57,-13);
+                case "cheer": return new Fit(143,56,-11);
                 case "wheel": return new Fit(163,50,-1);
                 case "pad": return new Fit(159,51,.5f);
                 case "jump": return new Fit(159,48,-2.5f);
@@ -164,6 +166,8 @@ namespace ShinkuPet
                 case "type": case "pad": return .58f*bend;
                 case "left": return 1.12f*bend;
                 case "right": return -.95f*bend;
+                case "point": return .92f*bend;
+                case "cheer": return -.86f*bend;
                 case "wheel": return -1.16f*bend;
                 case "jump": return 1.32f*bend;
                 case "wink": case "focus": case "surprise": return .66f*bend;

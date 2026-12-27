@@ -42,6 +42,7 @@ namespace ShinkuPet
 #endif
             ThemeTests.Run();
             MotionTests.Run();
+            ClickTests.Run();
             QuietTests.Run();
             OutfitMoveTests.Run();
             InboxDeltaTests.Run();

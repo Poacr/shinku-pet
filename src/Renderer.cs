@@ -220,6 +220,10 @@ namespace ShinkuPet
             string pose=motion.Resolve(t,outfit,out progress);
             if(pose=="mail" && outfit==3) outfit=0;
             bool active = t<motion.Until && pose==motion.ActionName;
+            // Third-party themes have no pointing cells. Keep the theme's
+            // own two mouse poses rather than showing a different outfit.
+            bool pointing=pose=="point" || pose=="cheer";
+            if(pointing && outfit==3) pose=pose=="point" ? "left" : "right";
             string key = active ? motion.Direction : "";
             float s=Size;
             float lift = s*QuietMotion.Lift(t,pose);
@@ -271,7 +275,9 @@ namespace ShinkuPet
             if(!motion.Dragging && Math.Abs(drag)>.1f) AnimatingPose=true;
             // Accessory anchors use the original 320px sprite coordinates.
             // A typing gesture during the drag release must keep its keys fixed.
-            int flex=outfit==3 || typing ? 0 : QuietMotion.Flex(t,pose,p,drag,active && pose!="read" && pose!="tea" && !feather);
+            // In both pointing poses a fingertip crosses the region that
+            // normally contains only hair and ribbons. Keep the hand rigid.
+            int flex=outfit==3 || typing || pointing ? 0 : QuietMotion.Flex(t,pose,p,drag,active && pose!="read" && pose!="tea" && !feather);
             bool same=cached==drawing && cachedOutfit==outfit && lastStep==step && lastBend==bend && lastFlex==flex;
             float baseline=Frame.Height-lift-.026f*s;
             int baselineQ=(!active || feather) && !motion.Dragging && outfit!=3

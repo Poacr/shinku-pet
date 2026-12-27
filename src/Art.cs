@@ -54,6 +54,13 @@ namespace ShinkuPet
             foreach(string pose in Names) CompleteFrames(sheets[2],pose,pose);
             CompleteFrames(typing,"casual","game");
             sheets[Christmas] = Read("christmas",Names);
+            foreach(string pose in new[]{"point","cheer"})
+            {
+                var source=extras[pose];
+                sheets[1][pose]=DressPoint.Create(source,sheets[1]["left"],pose);
+                sheets[2][pose]=CasualPoint.Create(source,sheets[2]["blink"],pose);
+                sheets[Christmas][pose]=WinterPoint.Create(source,sheets[Christmas]["blink"],pose);
+            }
             foreach(int id in new[]{1,2,Christmas})
             {
                 var uniform=sheets[id]["blink"];
