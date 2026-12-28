@@ -19,7 +19,7 @@
 ## On the desktop
 
 - **Typing and display** &nbsp; All four outfits have high-resolution typing animations. As one hand lifts, the other can press a key, and the keycaps gently spring back. Choose from seven sizes between **112 and 480 px**. Key bubbles are optional.
-- **Mouse reactions** &nbsp; Click away from Shinku to see her poke forward with a left-click or open her palm with a right-click. She points right for side button 1 and left for side button 2. In all four outfits, she can [follow the pointer with both eyes](docs/gaze-demo.gif) as she gestures. Scroll in her everyday outfit to see her cat-ear headband and paws.
+- **Mouse reactions** &nbsp; Click away from Shinku to see her poke forward with a left-click or open her palm with a right-click. She points right for side button 1 and left for side button 2. All four outfits use 480 px artwork for these gestures, with colors matched to each outfit’s idle pose. Shinku can [follow the pointer with both eyes](docs/gaze-demo.gif) as she gestures. Scroll in her everyday outfit to see her cat-ear headband and paws.
 - **Click timing** &nbsp; By default, a burst of clicks triggers one gesture. [Adjust the pauses after single, double and repeated clicks](docs/guide.en.md#click-timing) or turn on **无间隔** (no delay) for an immediate response to every press of the left, right or either side button.
 - **Touch and movement** &nbsp; Left-click to tap or drag Shinku. Hold and release without moving to see her lift a heart. Right-click Shinku or use the tray icon to pause reactions, enable click-through or hide her. Only the tray icon brings her back.
 

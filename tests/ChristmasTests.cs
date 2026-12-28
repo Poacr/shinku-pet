@@ -97,7 +97,8 @@ namespace ShinkuPet
                 "surprise","love","read","tea","sleep"})
             {
                 Bitmap still=art.Get(Art.Christmas,pose);
-                Check(!Same(idle,still,crown),"hat was left at the standing position on "+pose);
+                bool sharedHead=pose=="left" || pose=="right" || pose=="point" || pose=="cheer";
+                Check(Same(idle,still,crown)==sharedHead,"wrong resting hat position on "+pose);
                 using(var layer=new Bitmap(still.Width,still.Height))
                 {
                     foreach(float progress in new[]{.33f,.67f})

@@ -22,6 +22,9 @@ namespace ShinkuPet
             var original=art.Get(id,pose);
             var before=Pixels(original);
             int size=original.Width,pad=size-320;
+            // The shared idle head has a wider right eye opening. Its outer
+            // corner reaches x=235, while the independent poses stop at 231.
+            int eyeEnd=(id==1 || id==Art.Christmas) ? 236 : 232;
             using(var swing=(Bitmap)original.Clone())
             {
                 QuietMotion.ClickAccessories(swing,id,5);
@@ -53,7 +56,7 @@ namespace ShinkuPet
                     if(before[i]==after[i]) continue;
                     int x=i%size-pad/2,y=i/size-pad;
                     if(!targets[d].HasValue || y<120 || y>=205 ||
-                       !((x>=94 && x<157) || (x>=168 && x<=231)))
+                       !((x>=94 && x<157) || (x>=168 && x<eyeEnd)))
                         throw new Exception("Mouse gaze changed protected pixel "+id+" "+pose+" "+x+","+y);
                 }
                 if(!targets[d].HasValue) continue;
@@ -63,7 +66,7 @@ namespace ShinkuPet
                 {
                     double mass=0,moment=0;
                     for(int y=120;y<205;y++)
-                    for(int x=eye==0?94:168;x<(eye==0?157:232);x++)
+                    for(int x=eye==0?94:168;x<(eye==0?157:eyeEnd);x++)
                     {
                         int c=after[(y+pad)*size+x+pad/2];
                         int red=Math.Max(0,((c>>16)&255)-Math.Max((c>>8)&255,c&255)-50);

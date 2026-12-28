@@ -24,7 +24,8 @@ namespace ShinkuPet
         private string cached;
         private int lastIdleY = int.MinValue;
         private int cachedOutfit;
-        private Bitmap sprite, work;
+        private Bitmap sprite, work, native;
+        private int drawWidth, drawHeight;
         // Render each breathing offset from the original. Re-filtering an
         // already scaled sprite softens eyelashes and makes ink widths pulse.
         private const int Phases=4;
@@ -130,15 +131,15 @@ namespace ShinkuPet
 
         private Bitmap Animate(Bitmap original,int outfit,string pose,float progress,int bend,int flex,int step)
         {
-            bool winterTyping=outfit==Art.Christmas && pose=="type";
-            int dim=winterTyping ? SantaHat.CanvasWidth(original.Width) : original.Width;
-            int height=winterTyping ? dim : original.Height;
+            bool winterNative=outfit==Art.Christmas && (pose=="type" || original.Width==Art.ReactionSize);
+            int dim=winterNative ? SantaHat.CanvasWidth(original.Width) : original.Width;
+            int height=winterNative ? dim : original.Height;
             if(work==null || work.Width!=dim || work.Height!=height)
             {
                 if(work!=null) work.Dispose();
                 work=new Bitmap(dim,height,PixelFormat.Format32bppPArgb);
             }
-            if(winterTyping)
+            if(winterNative)
                 SantaHat.Dress(work,original,pose,bend/32f);
             else if(outfit==Art.Christmas)
                 art.DrawWinter(work,pose,bend/32f);
@@ -161,50 +162,65 @@ namespace ShinkuPet
             return work;
         }
 
-        private void Cache(string pose,int outfit,float progress,long step,int phase,int bend,int flex)
+        // Scale and tilt in one pass. Native borrows an Art texture or work,
+        // never a pre-scaled breathing frame.
+        private void DrawNative(Graphics g)
         {
-            bool same=cached==pose && cachedOutfit==outfit;
-            if(!same || step!=lastStep || bend!=lastBend || flex!=lastFlex) validOffsets=0;
-            int bit=1<<phase;
-            if((validOffsets&bit)!=0)
-            {
-                sprite=offsets[phase];
-                return;
-            }
-            bool hd=pose=="type" && outfit!=3 && step>=0;
-            Bitmap original = hd ? art.DesktopBody(outfit) : art.Get(outfit,pose);
-            if(!same) gaze.Pose(art.EyeSource(outfit,pose),outfit,pose);
-            if(step>=0 || bend!=0 || flex!=0)
-                original=validOffsets==0 ? Animate(original,outfit,pose,progress,bend,flex,(int)step) : work;
-            // Hat padding occupies the window margin without shrinking the body.
-            int bodyWidth=Math.Max(original.Width,original.Height);
-            if(outfit==2 && !hd) bodyWidth=320;
-            if(outfit==Art.Christmas)
-                bodyWidth=hd ? original.Width*320/SantaHat.CanvasWidth(320) : 320;
-            double scale=Size/(double)bodyWidth;
-            int w = Math.Max(1,(int)Math.Round(original.Width*scale));
-            int h = Math.Max(1,(int)Math.Round(original.Height*scale));
-            sprite=offsets[phase];
-            if(sprite==null || sprite.Width!=w || sprite.Height!=h)
-            {
-                if(sprite!=null) sprite.Dispose();
-                sprite=offsets[phase]=new Bitmap(w,h,PixelFormat.Format32bppPArgb);
-            }
-            using(var g=Graphics.FromImage(sprite))
             using(var attr=new ImageAttributes())
             {
-                g.Clear(Color.Transparent);
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode=PixelOffsetMode.Half;
                 attr.SetWrapMode(WrapMode.TileFlipXY);
-                if(phase!=0) g.TranslateTransform(0,phase/(float)Phases);
-                g.DrawImage(original,new Rectangle(0,0,w,h),0,0,original.Width,original.Height,GraphicsUnit.Pixel,attr);
+                g.DrawImage(native,new Rectangle(0,0,drawWidth,drawHeight),
+                    0,0,native.Width,native.Height,GraphicsUnit.Pixel,attr);
             }
-            cached=pose;
-            cachedOutfit=outfit;
-            lastStep=step;
-            lastBend=bend;
-            lastFlex=flex;
+        }
+
+        private void Cache(string pose,int outfit,float progress,long step,int phase,int bend,int flex,bool direct)
+        {
+            bool same=cached==pose && cachedOutfit==outfit;
+            if(!same || step!=lastStep || bend!=lastBend || flex!=lastFlex)
+            {
+                validOffsets=0;
+                bool typing=pose=="type" && outfit!=3 && step>=0;
+                Bitmap click=art.DesktopReaction(outfit,pose);
+                Bitmap source=click ?? (typing ? art.DesktopBody(outfit) : art.Get(outfit,pose));
+                if(!same)
+                {
+                    bool sameHead=click!=null && (outfit==1 || outfit==Art.Christmas);
+                    if(sameHead) gaze.Pose(art.EyeSource(outfit,"idle"),outfit,"idle");
+                    else gaze.Pose(click??art.EyeSource(outfit,pose),outfit,pose);
+                }
+                native=step>=0 || bend!=0 || flex!=0 || (click!=null && outfit==Art.Christmas)
+                    ? Animate(source,outfit,pose,progress,bend,flex,(int)step) : source;
+                // The cap extends into the transparent margin, never into
+                // the scale denominator of a full-height body.
+                int bodyWidth=click!=null || typing ? source.Width :
+                    outfit==2 || outfit==Art.Christmas ? 320 : Math.Max(source.Width,source.Height);
+                double scale=Size/(double)bodyWidth;
+                drawWidth=Math.Max(1,(int)Math.Round(native.Width*scale));
+                drawHeight=Math.Max(1,(int)Math.Round(native.Height*scale));
+                cached=pose;
+                cachedOutfit=outfit;
+                lastStep=step;
+                lastBend=bend;
+                lastFlex=flex;
+            }
+            if(direct) return;
+            int bit=1<<phase;
+            sprite=offsets[phase];
+            if((validOffsets&bit)!=0) return;
+            if(sprite==null || sprite.Width!=drawWidth || sprite.Height!=drawHeight)
+            {
+                if(sprite!=null) sprite.Dispose();
+                sprite=offsets[phase]=new Bitmap(drawWidth,drawHeight,PixelFormat.Format32bppPArgb);
+            }
+            using(var g=Graphics.FromImage(sprite))
+            {
+                g.Clear(Color.Transparent);
+                if(phase!=0) g.TranslateTransform(0,phase/(float)Phases);
+                DrawNative(g);
+            }
             validOffsets|=bit;
         }
 
@@ -306,10 +322,11 @@ namespace ShinkuPet
             int baselineQ=(!active || feather) && !motion.Dragging && outfit!=3
                 ? (int)Math.Round(baseline*Phases) : (int)Math.Round(baseline)*Phases;
             int phaseY=baselineQ%Phases;
-            Cache(drawing,outfit,step==steps ? end : progress,step,phaseY,bend,flex);
-            int x=(int)Math.Round((Frame.Width-sprite.Width)*.5+shift);
-            int y=baselineQ/Phases-sprite.Height;
-            bool look=gaze.Aim(pointer,x,y,sprite.Width,t,attention);
+            bool click=active && outfit!=3 && (pointing || pose=="left" || pose=="right");
+            Cache(drawing,outfit,step==steps ? end : progress,step,phaseY,bend,flex,click || Math.Abs(tilt)>=.1);
+            int x=(int)Math.Round((Frame.Width-drawWidth)*.5+shift);
+            int y=baselineQ/Phases-drawHeight;
+            bool look=gaze.Aim(pointer,x,y,drawWidth,t,attention);
             bool quiet=!active && !motion.Dragging && motion.TouchStart<0 && !FloatingHearts &&
                 !AnimatingPose && pose!="cocoa";
             if(quiet && same && lastIdleY==baselineQ && !look) return false;
@@ -319,16 +336,14 @@ namespace ShinkuPet
                 g.Clear(Color.Transparent);
                 g.SmoothingMode=SmoothingMode.AntiAlias;
                 var state=g.Save();
-                if(active && outfit!=3 && (pointing || pose=="left" || pose=="right"))
+                if(click)
                 {
                     // Keep fractional travel through the entire click. Rounding
                     // here used to stall the shorter gestures at small sizes.
-                    g.TranslateTransform(Frame.Width*.5f+shift,baseline-sprite.Height*.5f);
+                    g.TranslateTransform(Frame.Width*.5f+shift,baseline-drawHeight*.5f);
                     g.RotateTransform(tilt);
-                    g.TranslateTransform(-sprite.Width*.5f,-sprite.Height*.5f);
-                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-                    g.PixelOffsetMode=PixelOffsetMode.Half;
-                    g.DrawImage(sprite,0,0,sprite.Width,sprite.Height);
+                    g.TranslateTransform(-drawWidth*.5f,-drawHeight*.5f);
+                    DrawNative(g);
                 }
                 else if (Math.Abs(tilt)<.1)
                 {
@@ -337,19 +352,18 @@ namespace ShinkuPet
                 }
                 else
                 {
-                    g.TranslateTransform(x+sprite.Width/2f,y+sprite.Height/2f);
+                    g.TranslateTransform(x+drawWidth/2f,y+drawHeight/2f);
                     g.RotateTransform(tilt);
-                    g.InterpolationMode=InterpolationMode.HighQualityBilinear;
-                    g.DrawImage(sprite,-sprite.Width/2,-sprite.Height/2,sprite.Width,sprite.Height);
-                    g.TranslateTransform(-sprite.Width/2,-sprite.Height/2);
+                    g.TranslateTransform(-drawWidth/2f,-drawHeight/2f);
+                    DrawNative(g);
                 }
                 if(outfit==0 && pose=="wheel" && key=="wheel")
                     CatHeadset.DrawHeadband(g,art.Get(0,"wheel"),Size);
-                gaze.Paint(g,sprite.Width);
+                gaze.Paint(g,drawWidth);
                 if(feather || pose=="cocoa" || lid>0)
                 {
                     int canvas=art.Get(outfit,drawing).Width;
-                    float scale=sprite.Width/(float)canvas;
+                    float scale=drawWidth/(float)canvas;
                     g.ScaleTransform(scale,scale);
                     g.TranslateTransform((canvas-320)/2,canvas-320);
                     if(feather) plume.Paint(g,u,outfit,scale);

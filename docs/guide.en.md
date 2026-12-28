@@ -20,7 +20,9 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 | Return to the main screen | Choose **移回主屏右下角** under **设置 → 桌面** or in the tray menu. This command appears only when Shinku is visible and click-through is off. |
 | Launch at sign-in | Turn on **设置 → 桌面 → 开机自启动** once the EXE is where you plan to keep it. |
 
-With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, moving the pointer alone moves only Shinku’s eyes. In all four built-in outfits, she [follows the pointer](gaze-demo.gif) during left, right and side button gestures. Leave the pointer still for a few seconds and she gradually looks straight ahead again. When she reads, her gaze follows the page. Tracking pauses when both eyes are closed, while she holds a controller and when you use a custom theme.
+All four built-in outfits use 480 px artwork for left-clicks, right-clicks and both side buttons. The colors match each outfit’s idle pose.
+
+With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, moving the pointer alone moves only Shinku’s eyes. She [follows the pointer](gaze-demo.gif) throughout these gestures. Leave the pointer still for a few seconds and she gradually looks straight ahead again. When she reads, her gaze follows the page. Tracking pauses when both eyes are closed, while she holds a controller and when you use a custom theme.
 
 ### Click timing
 

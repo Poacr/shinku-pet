@@ -62,6 +62,8 @@ namespace ShinkuPet
             finally {if(File.Exists(path))File.Delete(path);}
             using(var art=new Art())
             {
+                PaletteTests.Run(art);
+                OutfitContinuityTests.Run(art);
                 using(var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
                 using(var pet=new Pet(art,icon,new Preferences { First=false, Paused=true },true))
                     pet.CheckWindow();

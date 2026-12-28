@@ -152,6 +152,7 @@ namespace ShinkuPet
                 Item(looks,Wardrobe.Names[id],"smile",delegate
                 {
                     prefs.Outfit=selected;
+                    art.PrepareReactions(prefs.Outfit);
                     Rebuild();
                     motion.Play(motion.Holding?"wink":"peek",Now,620);
                 },selected==prefs.Outfit);
@@ -279,6 +280,7 @@ namespace ShinkuPet
                         art.SetCustom(incoming);
                     }
                     prefs.Outfit=form.Selection;
+                    art.PrepareReactions(prefs.Outfit);
                     prefs.Fixed=form.FixedPad;
                 }
                 Rebuild();

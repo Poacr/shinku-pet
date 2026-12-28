@@ -76,6 +76,7 @@ namespace ShinkuPet
             base.OnShown(e);
             if(!smoke)
             {
+                art.PrepareReactions(prefs.Outfit);
                 tray.Visible=true;
                 if(startHidden) { ToggleVisible(); return; }
                 UpdateInput();

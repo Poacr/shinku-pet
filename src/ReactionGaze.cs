@@ -10,7 +10,7 @@ namespace ShinkuPet
     // Move the painted pupil and catchlights together inside each open eye.
     internal sealed class ReactionGaze : IDisposable
     {
-        // Left, right, point, cheer for each outfit. Each eye is given by
+        // Left, right, point, cheer for the daily and casual outfits. Each eye is given by
         // centre X/Y and horizontal/vertical clearance inside the lash line
         // in the unpadded 320px cell.
         private static readonly int[,] Eyes={
@@ -18,48 +18,48 @@ namespace ShinkuPet
             {131,160,21,17,203,152,21,17},
             {131,160,21,17,202,152,21,17},
             {130,160,21,17,201,152,21,17},
-            {133,164,21,17,204,161,21,17},
-            {133,164,21,17,204,161,21,17},
-            {133,164,21,17,204,161,21,17},
-            {133,164,21,17,204,161,21,17},
             {132,167,20,15,204,159,20,15},
             {131,167,20,15,203,164,20,15},
             {131,167,20,15,203,164,20,15},
-            {129,167,20,15,203,164,20,15},
-            {132,164,21,17,207,156,21,17},
-            {132,165,21,17,204,160,21,17},
-            {132,159,21,17,206,158,21,17},
-            {125,159,21,17,201,158,21,17}
+            {129,167,20,15,203,164,20,15}
         };
 
         private readonly Eye left,right;
         private readonly float scale;
         internal readonly float CenterX,CenterY;
 
-        internal static ReactionGaze TryCreate(Bitmap art,int outfit,string pose)
+        internal static int Column(string pose)
         {
-            if(outfit==3 || outfit<0 || outfit>4) return null;
-            int col=pose=="left"?0:pose=="right"?1:pose=="point"?2:pose=="cheer"?3:-1;
-            if(col<0) return null;
-            return new ReactionGaze(art,(outfit==4?3:outfit)*4+col,outfit==2);
+            return pose=="left"?0:pose=="right"?1:pose=="point"?2:pose=="cheer"?3:-1;
         }
 
+        internal static ReactionGaze TryCreate(Bitmap art,int outfit,string pose)
+        {
+            if(outfit!=0 && outfit!=2) return null;
+            int col=Column(pose);
+            if(col<0) return null;
+            return new ReactionGaze(art,(outfit==2?4:0)+col,outfit==2);
+        }
+
+        private readonly float ratio;
         private ReactionGaze(Bitmap art,int row,bool glasses)
         {
-            int pad=art.Width-320;
-            int x=Eyes[row,0]+pad/2,y=Eyes[row,1]+pad;
-            int u=Eyes[row,4]+pad/2,v=Eyes[row,5]+pad;
-            left=new Eye(art,x,y,Eyes[row,2],Eyes[row,3]);
-            right=new Eye(art,u,v,Eyes[row,6],Eyes[row,7]);
+            int x=Eyes[row,0],y=Eyes[row,1],u=Eyes[row,4],v=Eyes[row,5];
+            ratio=art.Width/320f;
+            left=new Eye(art,Map(x),Map(y),Map(Eyes[row,2]),Map(Eyes[row,3]));
+            right=new Eye(art,Map(u),Map(v),Map(Eyes[row,6]),Map(Eyes[row,7]));
             CenterX=(x+u)*.5f;
             CenterY=(y+v)*.5f;
             // Gaze.Aim already limits travel more tightly behind glasses.
-            scale=glasses?.78f:.60f;
+            scale=ratio*(glasses?.78f:.60f);
         }
+
+        private int Map(int value) { return (int)Math.Round(value*ratio); }
 
         internal void Paint(Graphics g,float dx,float dy)
         {
             if(dx==0 && dy==0) return;
+            g.ScaleTransform(1/ratio,1/ratio);
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode=PixelOffsetMode.Half;
             left.Paint(g,dx*scale,dy*scale);

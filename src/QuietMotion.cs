@@ -53,7 +53,7 @@ namespace ShinkuPet
 
         [ThreadStatic] private static int[] buffer;
         [ThreadStatic] private static int[] output;
-        private static void Swing(Bitmap image,int x,int y,int width,int height,float dx,bool top,bool ribbon=false)
+        private static void Swing(Bitmap image,int x,int y,int width,int height,float dx,bool top,bool ribbon=false,float ratio=1)
         {
             if(Math.Abs(dx)<.04f) return;
             var clip=new Rectangle(x,y,width,height);
@@ -68,7 +68,7 @@ namespace ShinkuPet
                 for(int i=0;i<height;i++)
                 {
                     float travel=Ease((top ? height-1-i : i)/(height-1f))*dx;
-                    if(ribbon) travel*=Ease((height-1-i)/16f);
+                    if(ribbon) travel*=Ease((height-1-i)/(16f*ratio));
                     if(Math.Abs(travel)<.025f) continue;
                     var address=IntPtr.Add(d.Scan0,d.Stride*i);
                     Marshal.Copy(address,buffer,0,width);
@@ -89,13 +89,14 @@ namespace ShinkuPet
         // from the lower locks, leaving a still band around both hands.
         internal static void ClickAccessories(Bitmap image,int outfit,int phase)
         {
-            int y=image.Width-320, x=y/2;
-            float dx=phase/4f;
-            Swing(image,x,y+244,42,70,dx,false,true);
-            Swing(image,x+278,y+244,42,70,dx*.88f,false,true);
-            Swing(image,x+2,y+68,50,80,dx*.72f,false,true);
-            Swing(image,x+268,y+68,50,80,dx*.72f,false,true);
-            if(outfit==2) Swing(image,x+40,y,240,60,dx*.68f,true);
+            int body=image.Width>=Art.ReactionSize?Art.ReactionSize:320;
+            int y=image.Width-body, x=y/2;
+            float ratio=body/320f,dx=phase/4f*ratio;
+            Swing(image,x,y+244*body/320,42*body/320,70*body/320,dx,false,true,ratio);
+            Swing(image,x+278*body/320,y+244*body/320,42*body/320,70*body/320,dx*.88f,false,true,ratio);
+            Swing(image,x+2*body/320,y+68*body/320,50*body/320,80*body/320,dx*.72f,false,true,ratio);
+            Swing(image,x+268*body/320,y+68*body/320,50*body/320,80*body/320,dx*.72f,false,true,ratio);
+            if(outfit==2) Swing(image,x+40*body/320,y,240*body/320,60*body/320,dx*.68f,true);
         }
 
         internal static void Accessories(Bitmap image,int outfit,int phase,bool sleeping)

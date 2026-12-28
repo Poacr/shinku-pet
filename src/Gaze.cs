@@ -118,7 +118,9 @@ namespace ShinkuPet
             casual=outfit==2;
             reading=pose=="read";
             if(outfit==3) return;
-            canvas=art.Width;
+            bool native=art.Width==Art.ReactionSize && ReactionGaze.Column(pose)>=0;
+            canvas=native?320:art.Width;
+            if((outfit==1 || outfit==Art.Christmas) && ReactionGaze.Column(pose)>=0) pose="idle";
             reaction=ReactionGaze.TryCreate(art,outfit,pose);
             if(reaction!=null)
             {

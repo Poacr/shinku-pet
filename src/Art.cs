@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 
 namespace ShinkuPet
 {
@@ -16,6 +17,72 @@ namespace ShinkuPet
         private readonly Dictionary<string, Bitmap> extras;
         private readonly Dictionary<string, Bitmap> typing;
         private readonly Bitmap[] desktopHD=new Bitmap[5];
+        private readonly Task<Bitmap[]>[] mouseHD=new Task<Bitmap[]>[5];
+        private readonly HashSet<Bitmap> matched=new HashSet<Bitmap>();
+
+        // A pose can be used as a donor while constructing other outfits.
+        // Apply its own colours only once, after assembly and before caching.
+        private Bitmap Match(Bitmap image,int id,string pose)
+        {
+            if(id!=3 && matched.Add(image))
+            {
+                if(ReactionGaze.Column(pose)<0) PosePalette.Match(image,id,pose);
+                else Compose(image,id,pose,(id==Christmas?winter:sheets[id])["idle"]);
+            }
+            return image;
+        }
+
+        internal const int ReactionSize=480;
+        private static readonly string[] Reactions={"left","right","point","cheer"};
+
+        private static void Compose(Bitmap image,int id,string pose,Bitmap idle)
+        {
+            PosePalette.Match(image,id,pose);
+            if(id==1 || id==Christmas || (id==0 && pose=="cheer"))
+                ClickLayers.Align(image,idle,id,ReactionGaze.Column(pose));
+        }
+
+        // Start loading only the selected outfit. The worker owns its copy
+        // of the idle drawing and never accesses a live GDI+ surface.
+        internal void PrepareReactions(int id)
+        {
+            if(id==3 || mouseHD[id]!=null) return;
+            var idle=(Bitmap)(id==Christmas?winter:sheets[id])["idle"].Clone();
+            mouseHD[id]=Task.Factory.StartNew(delegate {
+                var cells=new Bitmap[4];
+                string name=id==0?"daily":id==1?"dress":id==2?"casual":"christmas";
+                try
+                {
+                    using(idle)
+                    using(var stream=typeof(Art).Assembly.GetManifestResourceStream("mouse-"+name+".png"))
+                    using(var atlas=new Bitmap(stream))
+                    {
+                        if(atlas.Width!=2*ReactionSize || atlas.Height!=2*ReactionSize)
+                            throw new InvalidDataException("Mouse artwork: "+name);
+                        for(int k=0;k<cells.Length;k++)
+                        {
+                            var rect=new Rectangle(k%2*ReactionSize,k/2*ReactionSize,ReactionSize,ReactionSize);
+                            cells[k]=atlas.Clone(rect,PixelFormat.Format32bppArgb);
+                            Compose(cells[k],id,Reactions[k],idle);
+                        }
+                    }
+                    return cells;
+                }
+                catch
+                {
+                    foreach(var b in cells) if(b!=null) b.Dispose();
+                    throw;
+                }
+            },System.Threading.CancellationToken.None,TaskCreationOptions.None,TaskScheduler.Default);
+        }
+
+        internal Bitmap DesktopReaction(int id,string pose)
+        {
+            int col=ReactionGaze.Column(pose);
+            if(id==3 || col<0) return null;
+            PrepareReactions(id);
+            return mouseHD[id].Result[col];
+        }
 
         // Keep theme exports and eye tracking in the original 320px space.
         // Load a larger typing cel only when this outfit first receives input.
@@ -38,7 +105,7 @@ namespace ShinkuPet
         internal Bitmap EyeSource(int id,string pose)
         {
             Bitmap source;
-            return id==2 && behindGlass.TryGetValue(pose,out source) ? source : Get(id,pose);
+            return id==2 && behindGlass.TryGetValue(pose,out source) ? Match(source,id,pose) : Get(id,pose);
         }
 
         private readonly Dictionary<string,Bitmap> winter;
@@ -87,7 +154,7 @@ namespace ShinkuPet
         // Only the Santa hat and live gaze are composed at runtime.
         private void LoadReactions()
         {
-            string[] poses={"left","right","point","cheer"};
+            string[] poses=Reactions;
             int[] ids={0,1,2,Christmas};
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("reactions.png"))
             using(var atlas=new Bitmap(stream))
@@ -153,7 +220,7 @@ namespace ShinkuPet
         public bool HasCustom { get { return sheets[3] != null; } }
         public void DrawWinter(Bitmap frame,string pose,float flex)
         {
-            SantaHat.Dress(frame,winter[pose],pose,flex);
+            SantaHat.Dress(frame,Match(winter[pose],Christmas,pose),pose,flex);
         }
         public Bitmap TypingBody(int id)
         {
@@ -174,10 +241,10 @@ namespace ShinkuPet
             {
                 if(!winter.ContainsKey(pose)) pose="peek";
                 if(!outfit.TryGetValue(pose,out bitmap))
-                    outfit[pose]=bitmap=SantaHat.Still(winter[pose],pose);
+                    outfit[pose]=bitmap=SantaHat.Still(Match(winter[pose],id,pose),pose);
                 return bitmap;
             }
-            if (outfit.TryGetValue(pose, out bitmap)) return bitmap;
+            if (outfit.TryGetValue(pose, out bitmap)) return Match(bitmap,id,pose);
             if (id == 3)
             {
                 string fallback = "idle";
@@ -186,7 +253,7 @@ namespace ShinkuPet
                 return outfit.TryGetValue(fallback, out bitmap) ? bitmap : outfit["idle"];
             }
             if (id != 0) return outfit["peek"];
-            return extras.TryGetValue(pose, out bitmap) ? bitmap : outfit["idle"];
+            return extras.TryGetValue(pose, out bitmap) ? Match(bitmap,id,pose) : outfit["idle"];
         }
 
         public Dictionary<string, Bitmap> Export(int id)
@@ -202,11 +269,11 @@ namespace ShinkuPet
         public Dictionary<string, Bitmap> Example()
         {
             var map = Export(0);
-            map["idle"] = extras["read"];
-            map["peek"] = extras["mail"];
+            map["idle"] = Get(0,"read");
+            map["peek"] = Get(0,"mail");
             map["left"] = Get(0,"point");
-            map["right"] = extras["wave"];
-            map["wheel"] = extras["cat"];
+            map["right"] = Get(0,"wave");
+            map["wheel"] = Get(0,"cat");
             return map;
         }
 
@@ -223,6 +290,13 @@ namespace ShinkuPet
             Free(extras);
             Free(typing);
             foreach(var bmp in desktopHD) if(bmp!=null)bmp.Dispose();
+            foreach(var task in mouseHD)
+            {
+                if(task==null) continue;
+                try { foreach(var bmp in task.Result) bmp.Dispose(); }
+                catch(AggregateException) { /* The worker disposed unfinished cells. */ }
+            }
+            matched.Clear();
         }
     }
 }
