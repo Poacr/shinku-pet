@@ -32,7 +32,7 @@ namespace ShinkuPet
                     if(before[i]==changed[i]) continue;
                     int x=i%size-pad/2,y=i/size-pad;
                     countChanged++;
-                    if((y>=148 && y<225) || (x>=42 && x<278 && y>=225))
+                    if((y>=148 && y<244) || (x>=42 && x<278 && y>=244))
                         throw new Exception("Hair crossed hand or cuff "+id+" "+pose);
                 }
                 if(countChanged<50) throw new Exception("Missing hair response "+id+" "+pose);
@@ -40,7 +40,7 @@ namespace ShinkuPet
             gaze.Pose(art.EyeSource(id,pose),id,pose);
             var targets=new Point?[]{new Point(-3000,160),new Point(3000,160),
                 new Point(160,-3000),new Point(160,3000),null};
-            int count=pose=="cheer"?1:2;
+            const int count=2;
             var center=new double[count,4];
             for(int d=0;d<targets.Length;d++)
             using(var frame=(Bitmap)original.Clone())
@@ -53,7 +53,7 @@ namespace ShinkuPet
                     if(before[i]==after[i]) continue;
                     int x=i%size-pad/2,y=i/size-pad;
                     if(!targets[d].HasValue || y<120 || y>=205 ||
-                       !((x>=94 && x<157) || (count==2 && x>=168 && x<=231)))
+                       !((x>=94 && x<157) || (x>=168 && x<=231)))
                         throw new Exception("Mouse gaze changed protected pixel "+id+" "+pose+" "+x+","+y);
                 }
                 if(!targets[d].HasValue) continue;

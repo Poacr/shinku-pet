@@ -91,8 +91,8 @@ namespace ShinkuPet
         {
             int y=image.Width-320, x=y/2;
             float dx=phase/4f;
-            Swing(image,x,y+225,42,90,dx,false,true);
-            Swing(image,x+278,y+225,42,90,dx*.88f,false,true);
+            Swing(image,x,y+244,42,70,dx,false,true);
+            Swing(image,x+278,y+244,42,70,dx*.88f,false,true);
             Swing(image,x+2,y+68,50,80,dx*.72f,false,true);
             Swing(image,x+268,y+68,50,80,dx*.72f,false,true);
             if(outfit==2) Swing(image,x+40,y,240,60,dx*.68f,true);

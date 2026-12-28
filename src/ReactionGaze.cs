@@ -12,27 +12,24 @@ namespace ShinkuPet
     {
         // Left, right, point, cheer for each outfit. Each eye is given by
         // centre X/Y and horizontal/vertical clearance inside the lash line
-        // in the unpadded 320px cell. A closed eye has no moving region.
+        // in the unpadded 320px cell.
         private static readonly int[,] Eyes={
-            {131,161,21,18, 206,153,21,18},
-            {131,162,21,17, 205,159,21,18},
-            {120,176,20,16, 194,150,21,18},
-            {130,176,21,16,   0,  0, 0, 0},
-
-            {131,166,21,18, 208,158,21,19},
-            {132,167,22,17, 206,165,22,18},
-            {120,170,20,16, 194,145,21,18},
-            {128,173,21,16,   0,  0, 0, 0},
-
-            {133,172,21,16, 205,165,21,16},
-            {133,175,20,15, 205,171,21,16},
-            {123,185,19,15, 192,161,19,16},
-            {132,186,19,15,   0,  0, 0, 0},
-
-            {132,167,21,18, 208,159,21,19},
-            {132,168,21,17, 207,166,21,18},
-            {118,175,20,16, 193,149,21,18},
-            {129,177,21,16,   0,  0, 0, 0}
+            {132,160,21,17,204,152,21,17},
+            {131,160,21,17,203,152,21,17},
+            {131,160,21,17,202,152,21,17},
+            {130,160,21,17,201,152,21,17},
+            {133,164,21,17,204,161,21,17},
+            {133,164,21,17,204,161,21,17},
+            {133,164,21,17,204,161,21,17},
+            {133,164,21,17,204,161,21,17},
+            {132,167,20,15,204,159,20,15},
+            {131,167,20,15,203,164,20,15},
+            {131,167,20,15,203,164,20,15},
+            {129,167,20,15,203,164,20,15},
+            {132,164,21,17,207,156,21,17},
+            {132,165,21,17,204,160,21,17},
+            {132,159,21,17,206,158,21,17},
+            {125,159,21,17,201,158,21,17}
         };
 
         private readonly Eye left,right;
@@ -53,9 +50,9 @@ namespace ShinkuPet
             int x=Eyes[row,0]+pad/2,y=Eyes[row,1]+pad;
             int u=Eyes[row,4]+pad/2,v=Eyes[row,5]+pad;
             left=new Eye(art,x,y,Eyes[row,2],Eyes[row,3]);
-            if(Eyes[row,6]>0) right=new Eye(art,u,v,Eyes[row,6],Eyes[row,7]);
-            CenterX=right==null?x+36:(x+u)*.5f;
-            CenterY=right==null?y-12:(y+v)*.5f;
+            right=new Eye(art,u,v,Eyes[row,6],Eyes[row,7]);
+            CenterX=(x+u)*.5f;
+            CenterY=(y+v)*.5f;
             // Gaze.Aim already limits travel more tightly behind glasses.
             scale=glasses?.78f:.60f;
         }
@@ -66,13 +63,13 @@ namespace ShinkuPet
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode=PixelOffsetMode.Half;
             left.Paint(g,dx*scale,dy*scale);
-            if(right!=null) right.Paint(g,dx*scale,dy*scale);
+            right.Paint(g,dx*scale,dy*scale);
         }
 
         public void Dispose()
         {
             left.Dispose();
-            if(right!=null) right.Dispose();
+            right.Dispose();
         }
 
         private sealed class Eye : IDisposable

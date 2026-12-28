@@ -21,7 +21,7 @@ try {
         '/r:System.Security.dll','/r:System.Web.Extensions.dll',
         '/r:System.IO.Compression.dll','/win32icon:assets/shinku.ico','/win32manifest:src/app.manifest')
     foreach ($name in 'daily','dress','casual','special','typing','christmas','rest','feathers','reactions',
-        'desktop-daily','desktop-dress','desktop-casual','desktop-christmas',
+        'dress-ruffle','desktop-daily','desktop-dress','desktop-casual','desktop-christmas',
         'game-calm','game-focused','game-blink','game-bare') {
         $flags += "/resource:assets/$name.png,$name.png"
     }

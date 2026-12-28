@@ -27,7 +27,7 @@ namespace ShinkuPet
             var motion=new Motion();
             using(var r=new Renderer(art,motion,size))
             {
-                foreach(string pose in new[]{"idle","blink","peek","type","left","right","wheel"})
+                foreach(string pose in new[]{"idle","blink","peek","type","left","right","wheel","point","cheer"})
                 {
                     motion.Play(pose,0,500);
                     r.Draw(Art.Christmas,250,pointer:new Point(-900,180));
@@ -40,9 +40,22 @@ namespace ShinkuPet
                             {
                                 if(before.GetPixel(x,y)==r.Frame.GetPixel(x,y)) continue;
                                 changes++;
-                                Check(y>w*.52 && y<w*.75 && x>w*.28 && x<w*.72,"gaze shifted outside eyes");
+                                // The head now uses the daily body's scale. Hat padding
+                                // occupies the top margin, putting the eyes higher.
+                                Check(y>w*.49 && y<w*.68 && x>w*.33 && x<w*.70,"gaze shifted outside eyes on "+pose);
                             }
                         Check((changes>0)==(pose!="blink"),"eye tracking for "+pose);
+                    }
+                }
+                foreach(string key in new[]{"A","Y","左摇杆↑","右摇杆↑"})
+                {
+                    motion.Clear(0);
+                    motion.Pad(key,0,false);
+                    foreach(int t in new[]{127,200,255,306,383})
+                    {
+                        r.Draw(Art.Christmas,t);
+                        for(int x=0;x<r.Frame.Width;x++)
+                            Check(r.Frame.GetPixel(x,0).A<16,"clipped crown on "+key+" at size "+size);
                     }
                 }
             }
@@ -80,7 +93,7 @@ namespace ShinkuPet
             Bitmap idle=art.Get(Art.Christmas,"idle");
             var crown=new Rectangle(85,0,200,45);
             Check(Same(idle,art.Get(Art.Christmas,"blink"),crown),"blink must not shift the hat");
-            foreach(string pose in new[]{"type","left","right","wheel","pad","jump","wink","focus",
+            foreach(string pose in new[]{"type","left","right","point","cheer","wheel","pad","jump","wink","focus",
                 "surprise","love","read","tea","sleep"})
             {
                 Bitmap still=art.Get(Art.Christmas,pose);

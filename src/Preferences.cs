@@ -31,6 +31,7 @@ namespace ShinkuPet
         internal static readonly int[] SingleIntervals = {500,650,750};
         internal static readonly int[] DoubleIntervals = {800,900,1000};
         internal static readonly int[] BurstIntervals = {1100,1200,1600};
+        public bool ClickImmediate;
         public int ClickSingle = SingleIntervals[1], ClickDouble = DoubleIntervals[1], ClickBurst = BurstIntervals[1];
 
         private static int Interval(Dictionary<string,int> settings, string key, int[] choices)
@@ -79,6 +80,7 @@ namespace ShinkuPet
             if(kv.TryGetValue("GameFacing",out n) && Enum.IsDefined(typeof(Facing.Mode),n))
                 p.GameFacing=(Facing.Mode)n;
             p.ReverseDevices=!kv.TryGetValue("ReverseDevices",out n) || n!=0;
+            p.ClickImmediate=kv.TryGetValue("ClickImmediate",out n) && n==1;
             p.ClickSingle=Interval(kv,"ClickSingle",SingleIntervals);
             p.ClickDouble=Interval(kv,"ClickDouble",DoubleIntervals);
             p.ClickBurst=Interval(kv,"ClickBurst",BurstIntervals);
@@ -99,6 +101,7 @@ namespace ShinkuPet
             if(!Cinema) lines.Add("Cinema=0");
             if(GameFacing!=Facing.Mode.Auto) lines.Add("GameFacing="+(int)GameFacing);
             if(!ReverseDevices) lines.Add("ReverseDevices=0");
+            if(ClickImmediate) lines.Add("ClickImmediate=1");
             if(ClickSingle!=SingleIntervals[1]) lines.Add("ClickSingle="+ClickSingle);
             if(ClickDouble!=DoubleIntervals[1]) lines.Add("ClickDouble="+ClickDouble);
             if(ClickBurst!=BurstIntervals[1]) lines.Add("ClickBurst="+ClickBurst);

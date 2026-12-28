@@ -176,9 +176,12 @@ namespace ShinkuPet
             if(!same) gaze.Pose(art.EyeSource(outfit,pose),outfit,pose);
             if(step>=0 || bend!=0 || flex!=0)
                 original=validOffsets==0 ? Animate(original,outfit,pose,progress,bend,flex,(int)step) : work;
-            // Beret headroom fits inside the window margin. Keep her face,
-            // the cuff line and eye tracking at the standing pose's scale.
-            double scale = Size/(double)(outfit==2 && !hd ? 320 : Math.Max(original.Width,original.Height));
+            // Hat padding occupies the window margin without shrinking the body.
+            int bodyWidth=Math.Max(original.Width,original.Height);
+            if(outfit==2 && !hd) bodyWidth=320;
+            if(outfit==Art.Christmas)
+                bodyWidth=hd ? original.Width*320/SantaHat.CanvasWidth(320) : 320;
+            double scale=Size/(double)bodyWidth;
             int w = Math.Max(1,(int)Math.Round(original.Width*scale));
             int h = Math.Max(1,(int)Math.Round(original.Height*scale));
             sprite=offsets[phase];
@@ -263,7 +266,12 @@ namespace ShinkuPet
             float arc = (float)Math.Sin(Math.PI*p);
             if (active)
             {
-                if (pose=="jump") lift += s*(key=="Y"?.085f:.155f)*4*p*(1-p);
+                if (pose=="jump")
+                {
+                    float height=key=="Y"?.085f:.155f;
+                    if(outfit==Art.Christmas) height=key=="Y"?.022f:.030f;
+                    lift+=s*height*4*p*(1-p);
+                }
                 if ((pose=="type" && !typing) || pose=="pad") lift += .021f*s*(1-(float)Math.Cos(p*Math.PI*4))*.5f;
                 if (pose=="wheel") tilt=5*(float)Math.Sin(p*2*Math.PI);
                 if (pose=="left") {shift-=s*.04f*arc;tilt=-4*arc;}
@@ -282,7 +290,9 @@ namespace ShinkuPet
                 int side = key.EndsWith("←") || key=="LT" || key=="LB" || key=="LS" ? -1 :
                            key.EndsWith("→") || key=="RT" || key=="RB" || key=="RS" ? 1 : 0;
                 if (side!=0) {shift+=side*s*.042f*arc;tilt=side*(key.Contains("摇杆")?9:5)*arc;}
-                if (key.EndsWith("↑")) lift+=.057f*s*arc;
+                // Leave room for the pompom when the pad bounce and stick
+                // movement overlap, including at the smallest desktop sizes.
+                if (key.EndsWith("↑")) lift+=(outfit==Art.Christmas?.040f:.057f)*s*arc;
                 if (key.EndsWith("↓")) tilt-=4*arc;
             }
             float drag=motion.Drag.Angle(t);
@@ -364,11 +374,12 @@ namespace ShinkuPet
                     }
                     if(fade>.01f)
                     {
-                        // Leave the moving pom clear while the heart rises.
-                        float right=outfit==Art.Christmas ? .425f : .38f;
+                        // Let both hearts clear the full-size brim and pompom.
+                        float right=outfit==Art.Christmas ? .50f : .38f;
+                        float left=outfit==Art.Christmas ? .465f : .35f;
                         float height=outfit==Art.Christmas ? .13f : .19f;
                         Heart(g,center+s*right,baseY+s*(height-.25f*a),s*(.06f-.022f*a)*fade);
-                        Heart(g,center-s*.35f,baseY+s*(.045f+.12f*b),s*(.032f+.028f*b)*fade);
+                        Heart(g,center-s*left,baseY+s*(.045f+.12f*b),s*(.032f+.028f*b)*fade);
                     }
                 }
                 if (active && (pose=="wink"||pose=="peek"||pose=="jump"||pose=="left"||pose=="focus"))

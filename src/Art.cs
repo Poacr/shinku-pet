@@ -28,6 +28,8 @@ namespace ShinkuPet
                 using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("desktop-"+name+".png"))
                 using(var raw=new Bitmap(stream))
                     desktopHD[id]=id==2 ? CasualFrames.Complete(raw,"type") : new Bitmap(raw);
+                if(id==0) SailorFit.Apply(desktopHD[id],"type");
+                if(id==1) SummerFit.Apply(desktopHD[id],"type");
             }
             return desktopHD[id];
         }
@@ -48,7 +50,8 @@ namespace ShinkuPet
             sheets[0] = Read("daily", Names);
             sheets[1] = Read("dress", Names);
             sheets[2] = Read("casual", Names);
-            extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat","point","cheer","punch"});
+            // Pointing poses come from the reaction sheet, including the sample theme.
+            extras = Read("special", new [] {"tea","sleep","read","pout","love","study","wave","mail","cat",null,null,"punch"});
             // The unused middle cell used to contain a second cup pose.
             foreach(var pair in Read("rest",new[]{"think",null,"pencil"}))
                 extras.Add(pair.Key,pair.Value);
@@ -67,6 +70,11 @@ namespace ShinkuPet
             sheets[1]["flower"]=OutfitMoves.Flower(extras["tea"],sheets[1]["blink"]);
             AdjustmentBase=sheets[2]["left"];
             sheets[2]["adjust"]=OutfitMoves.Adjust(sheets[2]["idle"],AdjustmentBase);
+            // Finish the clothing after all poses that borrow a hand or prop
+            // have been assembled. The reaction sheet is already dressed.
+            foreach(var pair in sheets[0]) SailorFit.Apply(pair.Value,pair.Key);
+            foreach(var pair in extras) SailorFit.Apply(pair.Value,pair.Key);
+            foreach(var pair in sheets[1]) SummerFit.Apply(pair.Value,pair.Key);
             LoadReactions();
             sheets[Christmas]["cocoa"]=OutfitMoves.Cocoa(sheets[Christmas]["tea"]);
             // Keep unadorned poses for the moving cap and the game headset.
@@ -196,7 +204,7 @@ namespace ShinkuPet
             var map = Export(0);
             map["idle"] = extras["read"];
             map["peek"] = extras["mail"];
-            map["left"] = extras["point"];
+            map["left"] = Get(0,"point");
             map["right"] = extras["wave"];
             map["wheel"] = extras["cat"];
             return map;

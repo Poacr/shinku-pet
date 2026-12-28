@@ -13,18 +13,23 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 | Open the menu | Right-click Shinku for **换装与主题** (outfits and themes), **游戏模式** (game mode), **暂停互动** (pause), **鼠标穿透** (click-through), **隐藏真红** (hide) and **设置** (settings). A left-click on Shinku never opens the menu. |
 | Move or resize Shinku | Drag her with the left mouse button. On the desktop, she leans gently as you drag her left or right and settles upright when you stop or let go. Under **设置 → 桌面**, **锁定位置** locks her position and **桌宠大小** lets you choose 112, 152, 200, 256, 320, 400 or 480 px. The default is 200 px. Updates keep your chosen size. |
 | Give her a pat | Hold the left button on Shinku without dragging. She closes her eyes, then peeks. Release after at least 0.23 seconds to see her hold up a heart. This works on the desktop with **固定握柄** off. If it is on, she winks instead. |
-| See mouse reactions | Click away from Shinku. A left-click makes her poke forward and a right-click makes her hold up an open palm. Side button 1 makes her wink and point right. Side button 2 makes her point left. In the Daily outfit, scrolling adds a cat-ear headband and a paw pose. A middle-click gives just the paws. |
+| See mouse reactions | Click away from Shinku. A left-click makes her poke forward and a right-click makes her hold up an open palm. She points right for side button 1 and left for side button 2. In the Daily outfit, scrolling adds a cat-ear headband and a paw pose. A middle-click gives just the paws. |
 | Use the tray | When Shinku is visible, left-click or right-click her tray icon to open the tray menu. This menu also includes **退出桌宠** (exit). |
 | Click through her | Enable **鼠标穿透** to pass clicks and touches to the window underneath. One switch covers the desktop and games. Turn it off in the tray menu. |
 | Hide or find her | Choose **隐藏真红**. Only the tray can bring her back. Left-click her icon or right-click it and choose **唤回真红**. Launching the EXE again won’t bring her back or move her. |
 | Return to the main screen | Choose **移回主屏右下角** under **设置 → 桌面** or in the tray menu. This command appears only when Shinku is visible and click-through is off. |
 | Launch at sign-in | Turn on **设置 → 桌面 → 开机自启动** once the EXE is where you plan to keep it. |
 
-With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, moving the pointer alone moves only Shinku’s eyes. In all four built-in outfits, she [follows the pointer](gaze-demo.gif) during left, right and side button gestures. Even when she winks, her open eye keeps tracking. Leave the pointer still for a few seconds and she gradually looks straight ahead again. When she reads, her gaze follows the page. Tracking pauses when both eyes are closed, while she holds a controller and when you use a custom theme.
+With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, moving the pointer alone moves only Shinku’s eyes. In all four built-in outfits, she [follows the pointer](gaze-demo.gif) during left, right and side button gestures. Leave the pointer still for a few seconds and she gradually looks straight ahead again. When she reads, her gaze follows the page. Tracking pauses when both eyes are closed, while she holds a controller and when you use a custom theme.
 
 ### Click timing
 
-Right-click Shinku and open **设置 → 键鼠 → 点击反馈频率…**. Choose a time for each row and select **确定** to save. Select **恢复默认** and confirm to restore the defaults. Longer intervals mean fewer gestures.
+Right-click Shinku and open **设置 → 键鼠 → 点击反馈频率…**. These settings apply to the left, right and both side buttons when you click away from Shinku on the desktop.
+
+- **One gesture per burst (default).** The first click triggers a gesture immediately. Rapid clicks share a timer, even if you switch buttons. They won’t restart, extend or queue the gesture. Choose a pause for each row below. The timer starts over with each click.
+- **Every click.** Check **无间隔（每次点击都响应）** for an immediate response to every press. Clicking again restarts the gesture or switches to the one for the new button, even if the previous gesture is still playing. Uncheck it to use your saved pauses again.
+
+Select **确定** to save. To reset the settings, choose **恢复默认** and confirm.
 
 | Time since the last click | Short | Default | Long |
 | --- | --- | --- | --- |
@@ -32,11 +37,9 @@ Right-click Shinku and open **设置 → 键鼠 → 点击反馈频率…**. Cho
 | Two clicks | 0.8 s | 0.9 s | 1 s |
 | Three or more | 1.1 s | 1.2 s | 1.6 s |
 
-Left, right and side buttons share a timer on the desktop. The first click gets an immediate response. Fast clicks, even on alternating buttons, never restart, extend or queue a gesture. The table sets how long to pause between responses. Each gesture has a fixed duration.
+In all four outfits, Shinku extends her arm with both eyes open. The top row shows **side button 1 (XButton1)** pointing right for 560 ms. The bottom row shows **side button 2 (XButton2)** pointing left for 480 ms. The pauses above do not change how long a single gesture lasts.
 
-In all four built-in outfits, Shinku leans slightly in the direction she points and then settles upright. No bubble appears. The top row shows **side button 1 (XButton1)**, a wink and a point to the right lasting 560 ms. The bottom row shows **side button 2 (XButton2)**, a point to the left lasting 480 ms.
-
-![All four outfits, with Shinku winking and pointing right above and pointing left below](side-gestures.png)
+![Shinku in all four outfits, pointing right in the top row and left in the bottom row](side-gestures.png)
 
 Custom themes use their own left and right click poses. Clicks on Shinku, the wheel, middle button, fixed controller pose and game mode keep their own behavior.
 

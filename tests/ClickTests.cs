@@ -37,10 +37,49 @@ namespace ShinkuPet
             Check(m.ActionName=="point","burst ends at configured gap");
         }
 
+        private static void Immediate()
+        {
+            var p=new Preferences();
+            var m=new Motion(p);
+            m.Mouse("x1",0);
+            m.Mouse("x2",1);
+            Check(m.ActionName=="cheer" && m.Activity==0,"default completes side gesture");
+            p.ClickImmediate=true;
+            string[] keys={"x2","left","x1","right"};
+            string[] poses={"point","left","cheer","right"};
+            int[] lengths={480,445,560,445};
+            int t=2;
+            foreach(int costume in new[]{0,1,2,Art.Christmas})
+            for(int i=0;i<keys.Length;i++)
+            for(int repeat=0;repeat<3;repeat++)
+            {
+                m.Mouse(keys[i],t);
+                Check(m.Activity==t && m.Until==t+lengths[i] && m.Pose(t,costume)==poses[i],
+                    "immediate restart "+keys[i]+" in outfit "+costume);
+                t+=18;
+            }
+            m.Mouse("x1",t);
+            m.Mouse("x2",t);
+            Check(m.Pose(t,0)=="point" && m.Bubbles.Count==0,"last press wins even in the same tick");
+            p.ClickImmediate=false;
+            m.Mouse("left",t+1);
+            m.Mouse("right",t+2);
+            Check(m.Activity==t+1 && m.Pose(t+2,0)=="left","new burst after disabling immediate");
+            p.ClickImmediate=true;
+            m.Fixed=true;
+            m.Mouse("x1",t+3);
+            Check(m.ActionName=="wink","fixed controller mapping");
+            m.Mouse("x2",t+4);
+            Check(m.ActionName=="focus","fixed controller mapping for second button");
+            m.SwitchGame(GameProfile.Defaults()[0],t+5);
+            m.GameEvent("x1",true,true,t+6);
+            Check(m.Board.Lit("x2") && !m.Board.Lit("x1") && m.Pose(t+6,0)=="type","game mapping unchanged");
+        }
+
         private static void Choices()
         {
             var p=new Preferences();
-            Check(p.ClickSingle==650 && p.ClickDouble==900 && p.ClickBurst==1200,"defaults");
+            Check(!p.ClickImmediate && p.ClickSingle==650 && p.ClickDouble==900 && p.ClickBurst==1200,"defaults");
             var m=new Motion(p);
             using(var image=new Bitmap(32,32))
             using(var form=new ClickSettings(p,image,SystemIcons.Application))
@@ -54,10 +93,25 @@ namespace ShinkuPet
                 Check(p.ClickSingle==750 && p.ClickDouble==1000 && p.ClickBurst==1600,"all choices applied");
                 m.Mouse("left",0);m.Mouse("right",700);
                 Check(m.Activity==0,"live setting changes");
+                var toggle=form.Controls.OfType<CheckBox>().Single();
+                toggle.Checked=true;
+                Check(!p.ClickImmediate && groups.All(g=>!g.Enabled),"pending switch disables all interval controls");
+                form.Apply(p);
+                Check(p.ClickImmediate && p.ClickSingle==750 && p.ClickDouble==1000 && p.ClickBurst==1600,
+                    "immediate preserves custom intervals");
+                toggle.Checked=false;
+                Check(groups.All(g=>g.Enabled && g.Controls.OfType<RadioButton>().Last().Checked),
+                    "toggle brings back the selected intervals");
+                Check(p.ClickImmediate,"unsaved toggle ignored");
             }
             string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".ini");
             try
             {
+                p.Save(path);
+                p=Preferences.Load(path);
+                Check(p.ClickImmediate && p.ClickSingle==750 && p.ClickDouble==1000 && p.ClickBurst==1600,
+                    "immediate and stored intervals round trip");
+                p.ClickImmediate=false;
                 foreach(int s in Preferences.SingleIntervals)
                 foreach(int d in Preferences.DoubleIntervals)
                 foreach(int b in Preferences.BurstIntervals)
@@ -70,9 +124,9 @@ namespace ShinkuPet
                 }
                 new Preferences().Save(path);
                 Check(!File.ReadAllText(path).Contains("Click"),"legacy file stays compact");
-                File.AppendAllLines(path,new[]{"ClickSingle=-42","ClickDouble=800","ClickBurst=bad"});
+                File.AppendAllLines(path,new[]{"ClickImmediate=2","ClickSingle=-42","ClickDouble=800","ClickBurst=bad"});
                 var fallback=Preferences.Load(path);
-                Check(fallback.ClickSingle==650 && fallback.ClickDouble==800 && fallback.ClickBurst==1200,"safe fallback");
+                Check(!fallback.ClickImmediate && fallback.ClickSingle==650 && fallback.ClickDouble==800 && fallback.ClickBurst==1200,"safe fallback");
             }
             finally { if(File.Exists(path))File.Delete(path); }
         }
@@ -125,12 +179,13 @@ namespace ShinkuPet
         public static void Run()
         {
             Choices();
+            Immediate();
             var m=new Motion();
             m.Mouse("left",0);m.Mouse("right",900);
             Check(m.ActionName=="right","distinct clicks 900 ms apart");
             m=new Motion(new Preferences { ClickSingle=500 });
             m.Mouse("x1",0);m.Mouse("left",500);
-            Check(m.Pose(559,0)=="cheer" && m.Pose(560,0)=="idle","complete wink even after the shortest single-click interval");
+            Check(m.Pose(559,0)=="cheer" && m.Pose(560,0)=="idle","complete right point even after the shortest single-click interval");
             m.Clear(600);
             m.Mouse("x2",600);m.Mouse("left",1100);
             Check(m.Pose(1101,0)=="left","shorter point is finished at the shortest single-click interval");
@@ -150,8 +205,11 @@ namespace ShinkuPet
             using(var art=new Art())
             {
                 var example=art.Example()["left"];
-                for(int x=183;x<187;x++)
-                for(int y=189;y<=191;y++)
+                Check(example==art.Get(0,"point"),"example uses the current pointing pose");
+                // Check the interior of the front-facing smile, including the
+                // area directly under its upper lip where a fang could appear.
+                for(int x=161;x<=178;x++)
+                for(int y=186;y<=199;y++)
                 {
                     var mouth=example.GetPixel(x,y);
                     Check(mouth.A>240 && mouth.G<199,"continuous smile in the example theme");

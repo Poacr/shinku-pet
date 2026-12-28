@@ -252,7 +252,7 @@ namespace ShinkuPet
             Check(m.Pose(854,2)=="focus" && m.Until==1298 && m.Bubbles.Count==0,"second side button keeps fixed controller focus");
             m.Fixed=false;
             m.Mouse("x1",860);m.Mouse("x2",870);
-            Check(m.Bubbles.Count==0 && m.Pose(872,0)=="cheer","first desktop side button winks right without interruption");
+            Check(m.Bubbles.Count==0 && m.Pose(872,0)=="cheer","first desktop side button points right without interruption");
             m.Mouse("x2",2150);
             Check(m.Bubbles.Count==0 && m.Pose(2151,0)=="point","second desktop side button points left without labels");
 

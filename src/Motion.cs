@@ -109,14 +109,23 @@ namespace ShinkuPet
         // suppressed. A held burst cannot queue a second gesture on release.
         private bool RespondToClick(long t)
         {
+            // Immediate presses can interrupt either pointing pose. Keep them
+            // out of the next burst if the user switches back to timed clicks.
+            if(clickSettings.ClickImmediate)
+            {
+                lastClick = -1;
+                clickCount = 0;
+                return true;
+            }
             long gap = t - lastClick;
             if(lastClick < 0 || gap < 0 || gap >= clickSettings.ClickBurst) clickCount = 0;
             int pause = clickCount == 0 ? 0 : clickCount == 1 ? clickSettings.ClickSingle :
                 clickCount == 2 ? clickSettings.ClickDouble : clickSettings.ClickBurst;
             lastClick = t;
             clickCount = Math.Min(3,clickCount+1);
+            if(pause==0) return true;
             if(t < Until && (ActionName=="point" || ActionName=="cheer")) return false;
-            return pause==0 || gap>=pause;
+            return gap>=pause;
         }
 
         public void Mouse(string key, long t)
