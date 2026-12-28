@@ -35,6 +35,15 @@ namespace ShinkuPet
             var window = studio.Window;
             Action<string> click = name => Press(window, studio.Get<Button>(name));
             click("Audio");
+            click("Effects");
+            Check(studio.Get<Image>("Sample1").Source != null, "missing diary thumbnail");
+            click("RandomMode");
+            click("NoMotion");
+            Check(!studio.Get<Button>("Rehearse").IsEnabled, "preview enabled when off");
+            click("Diary");
+            Check(studio.Get<Button>("Rehearse").IsEnabled, "missing preview");
+            studio.Get<Slider>("Volume1").Value = 32;
+            click("MixerDone");
             var caption = studio.Get<TextBlock>("Caption");
             var row = studio.Get<FrameworkElement>("CaptionRow");
             Check(caption.Text == "初次见面" && row.IsVisible, "initial greeting");
@@ -156,6 +165,9 @@ namespace ShinkuPet
                         foreach (string role in Theme.Keys)
                             Check(File.Exists((string)key.GetValue(role)), "missing animation for " + role);
                     OpenAndClose(owner, embedded);
+                    var effects = standalone.LoadEffects();
+                    Check(effects.Mode == Playback.Fixed && effects.Style == 1 && effects.Muted &&
+                        effects.Volume.SequenceEqual(new [] {55,32,65}), "shared effects and independent volume");
                     Check(refreshes == 1, "reopen changed installation");
                     embedded.Apply(8, 8, false, new Theme(8, 8, false).PackForBase(32));
                     Check(backup.SequenceEqual(File.ReadAllBytes(original)), "first backup overwritten");

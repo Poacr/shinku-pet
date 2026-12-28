@@ -197,6 +197,12 @@ Windows encrypts the mailbox nickname, app and tenant IDs, Inbox ID and refresh 
 4. Choose **Install and apply** to back up your Windows cursors and apply the new set. For later adjustments, choose **Apply changes**. Shinku Pet and the standalone cursor app share settings and the original backup under `%LOCALAPPDATA%\ShinkuPointer`.
 5. **The cursors stay active after you close the studio or exit Shinku Pet.** Choose **Restore** in the studio to restore your original cursors. Keep the shared cursor folder until you’ve restored them.
 
+Open **Effects** in the upper right and choose Letter, Diary or Beacon. Pick a favorite, choose **Random** for a different draw each session, or select **Off** to skip transitions. Interface, transition and interaction sounds have separate volume controls. Letter is the default. In Random mode the opening and closing animations match. Preview both and click or press Esc to skip. Click Shinku on the home screen to see her react.
+
+![Effects and sound](cursor-effects-en.png)
+
+The buttons beside the sliders preview individual sounds. The speaker button mutes all three. The standalone cursor app shares these settings automatically. You do not need to reapply your Windows cursors.
+
 - **To update**, choose **退出桌宠** from the tray menu before replacing the old EXE. Your preferences and imported theme carry over. Import the newer `ReadingTime.zip` again if you want the updated sample.
 - **To remove**, first choose **Restore** in the cursor studio if you want your original cursors back. Turn off **设置 → 桌面 → 开机自启动** if enabled, disconnect any mailboxes under **设置 → 来信 → 管理邮箱**, choose **退出桌宠** from the tray menu and delete the program. To clear settings, game profiles, the custom theme and remaining local credentials, delete `%LOCALAPPDATA%\ShinkuPet`.
 

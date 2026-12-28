@@ -48,6 +48,8 @@ Shinku usually smiles. After about eight seconds of sustained rapid input, she [
 
 Select **EN** in the lower-right corner of the built-in [cursor studio](docs/guide.en.md#cursor-and-removal) to switch it to English. The **Gallery** plays all 17 animations at once. Select any card for a closer look and a trial at actual size. You can adjust cursor and sticker sizes separately against a light or dark background. The studio backs up your Windows cursors the first time you apply a set. Your selection stays active after you quit Shinku Pet, and you can restore the originals at any time.
 
+Open **Effects** in the upper right and choose Letter, Diary or Beacon. Pick a favorite, choose **Random** for a different draw each session, or select **Off** to skip transitions. Interface, transition and interaction sounds have separate volume controls.
+
 ## Outlook alerts
 
 [Mail alerts](docs/guide.en.md#outlook-alerts) are off by default. After you register a Microsoft app and authorize an Outlook.com or Microsoft 365 school or work account, Shinku holds up an envelope when a new message reaches your Inbox. The first sync skips existing messages.
