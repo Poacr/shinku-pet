@@ -84,7 +84,7 @@ Each outfit has its own set of regular actions. Shinku shuffles them each round 
 | Wave a pencil | 4.8 seconds | Daily |
 | Adjust glasses | 3.8 seconds | Daily |
 | Hold up a heart | 3.5 seconds | Daily |
-| Adjust glasses | 3.4 seconds | Casual |
+| Adjust glasses | 3.4 seconds | Casual with glasses on |
 | Think | 3.2 seconds | Daily |
 | Fold arms | 2.65 seconds | Daily |
 
@@ -151,6 +151,8 @@ Choose an outfit directly under **换装与主题** or open **衣橱与二创主
 | **白裙** · White Dress | A white dress with a slim red belt. |
 | **私服** · Casual | A red plaid beret, a red tie and glasses with red lower rims and translucent white highlights along the top. |
 | **圣诞装** · Christmas | A red cape, white fur collar, gold bell and [moving Santa hat](hat-motion.gif). On the desktop, the brim follows her head and the tip and pom-pom sway. She can wear the hat and headset together in games. |
+
+With **私服** (Casual) selected, right-click Shinku or use the tray icon and open **换装与主题 → 私服眼镜**. This switch appears only for Casual and starts on. Taking off her glasses immediately stops the glasses adjustment gesture. Putting them back on lets her do it again at random. Reading, tea breaks and other outfits are unaffected. The choice applies on the desktop and in games and survives outfit changes and restarts. [Compare both looks](casual-glasses.png).
 
 ### Import or make a theme
 

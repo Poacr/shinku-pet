@@ -294,6 +294,11 @@ namespace ShinkuPet
                     case "play": Lines(g,p,6,3,21,12,6,21,6,3); break;
                     case "mouse-pointer-2": Lines(g,p,3,3,21,10,13,13,10,21,3,3); break;
                     case "mouse-pointer": Lines(g,p,3,3,21,10,13,13,10,21,3,3);g.DrawLine(p,13,13,21,21);break;
+                    case "glasses":
+                        using (var a = Round(2,10,8,8,3)) using (var b = Round(14,10,8,8,3))
+                        {g.DrawPath(p,a);g.DrawPath(p,b);}
+                        g.DrawArc(p,10,12,4,4,180,180);
+                        Lines(g,p,2,13,4,6,6,6);Lines(g,p,22,13,20,6,18,6);break;
                     case "eye": case "eye-off":
                         g.DrawBezier(p,2,12,6,3,18,3,22,12);g.DrawBezier(p,2,12,6,21,18,21,22,12);
                         g.DrawEllipse(p,9,9,6,6);

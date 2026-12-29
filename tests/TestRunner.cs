@@ -64,6 +64,7 @@ namespace ShinkuPet
             {
                 PaletteTests.Run(art);
                 OutfitContinuityTests.Run(art);
+                CasualGlassesTests.Run(art);
                 using(var icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
                 using(var pet=new Pet(art,icon,new Preferences { First=false, Paused=true },true))
                     pet.CheckWindow();

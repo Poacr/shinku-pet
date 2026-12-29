@@ -22,9 +22,9 @@ namespace ShinkuPet
             var original=art.Get(id,pose);
             var before=Pixels(original);
             int size=original.Width,pad=size-320;
-            // The shared idle head has a wider right eye opening. Its outer
-            // corner reaches x=235, while the independent poses stop at 231.
-            int eyeEnd=(id==1 || id==Art.Christmas) ? 236 : 232;
+            // All four outfits share their own idle eye placement.
+            // The outermost moving corner reaches x=235.
+            const int eyeEnd=236;
             using(var swing=(Bitmap)original.Clone())
             {
                 QuietMotion.ClickAccessories(swing,id,5);

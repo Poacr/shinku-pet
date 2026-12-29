@@ -70,15 +70,18 @@ namespace ShinkuPet
             var tiles = studio.Get<UniformGrid>("Tiles");
             Check(tiles.Children.Count == Theme.Count + 1, "gallery count");
             Press(window, (Button)tiles.Children[5]);
-            var mood = studio.Get<TextBlock>("Mood");
+            var roleLabel = studio.Get<TextBlock>("Role");
             var trial = studio.Get<Border>("BigZone");
-            Check(mood.Text == "认真读书", "original gallery description");
+            Check(roleLabel.Text == Theme.RoleName(5, false), "Chinese gallery role");
             click("Try");
             Check(trial.Cursor != null, "detail trial");
             click("Language");
             Check(studio.Get<TextBlock>("LanguageLabel").Text == "中文" &&
-                  studio.Get<TextBlock>("Role").Text == Theme.RoleName(5, true) &&
-                  mood.Text == Theme.MoodName(5, true) && trial.Cursor != null, "English detail during trial");
+                  roleLabel.Text == Theme.RoleName(5, true) && trial.Cursor != null, "English detail during trial");
+            click("Next");
+            Check(roleLabel.Text == Theme.RoleName(6, true), "next gallery role");
+            click("Prev");
+            Check(roleLabel.Text == Theme.RoleName(5, true), "previous gallery role");
             click("All");
             Check(trial.Cursor == null && tiles.IsVisible, "trial cleanup");
             click("Back");

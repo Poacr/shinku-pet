@@ -82,7 +82,7 @@ namespace ShinkuPet
                 if(id==1) TeaOutfit.Wrists(g,true);
 
                 g.Restore(body);
-                if(id==2) CasualFrames.Accessories(g,uniform,"mail");
+                if(id==2) CasualFrames.Beret(g,uniform,"mail");
             }
             return result;
         }
@@ -208,16 +208,21 @@ namespace ShinkuPet
             using(var g=Graphics.FromImage(target))
             {
                 g.Clear(Color.Transparent);
-                g.DrawImage(left,0,0,320,320);
+                g.DrawImage(idle,0,0,320,320);
                 g.SmoothingMode=SmoothingMode.AntiAlias;
-                // The standing smile sits just below the existing clear rim.
+                // Keep the whole idle head, including both lenses, the chin
+                // and the locks beside the cheek. Only borrow the shirt and
+                // resting hand. The other fingertip is painted in front.
                 var s=g.Save();
-                using(var top=Path(95,201,130,205,149,205,156,188,164,186,178,185,185,187,
-                    195,207,191,223,165,226,134,229,130,227,121,222,
-                    112,222,104,224,95,228,93,218,94,205,95,201))
+                using(var shirt=Path(85,239, 94,236,109,235,130,225,
+                    156,233,176,232,200,225, 215,230,215,238,234,241,
+                    238,257,238,267,242,277, 245,291,237,304,234,320,
+                    179,320,139,320,110,320, 108,307,106,299,99,293,
+                    79,278,73,258,85,239))
                 {
-                    g.SetClip(top);
-                    g.DrawImage(idle,0,0,320,320);
+                    g.SetClip(shirt);
+                    g.CompositingMode=CompositingMode.SourceCopy;
+                    g.DrawImage(left,0,0,320,320);
                 }
                 g.Restore(s);
                 // An angled sleeve, with a separate narrow cuff and folded button.

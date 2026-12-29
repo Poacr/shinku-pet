@@ -37,7 +37,7 @@ namespace ShinkuPet
             return Color.FromArgb(r/(n*n),g/(n*n),b/(n*n));
         }
 
-        private static void Check(Bitmap idle,Bitmap pose,int body,string name)
+        private static void Check(Bitmap idle,Bitmap pose,int body,string name,bool raisedFinger)
         {
             if(pose==null || pose.Width!=pose.Height ||
                 pose.Width!=(body==320 ? idle.Width : body))
@@ -48,6 +48,9 @@ namespace ShinkuPet
             foreach(int y in new[]{100,110,120,134,146,156,162})
             foreach(bool right in new[]{false,true})
             {
+                // The casual outfit points higher. Only its fingertip
+                // crosses the right ribbon below y=148.
+                if(raisedFinger && right && y>=148) continue;
                 int expected=Edge(idle,320,y,right);
                 double actual=Edge(pose,body,y,right)*320.0/body;
                 if(Math.Abs(actual-expected)>1.5)
@@ -60,6 +63,7 @@ namespace ShinkuPet
             for(int y=100;y<166;y+=4)
             for(int x=16;x<304;x+=4)
             {
+                if(raisedFinger && x>=268 && y>=148) continue;
                 Color a=Patch(idle,320,x,y),b=Patch(pose,body,x,y);
                 if(a.A==0 || b.A==0) continue;
                 error+=Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B);
@@ -98,14 +102,15 @@ namespace ShinkuPet
         internal static void Run(Art art)
         {
             foreach(int id in new[]{0,1,Art.Christmas}) Neck(art,id);
-            foreach(int id in new[]{1,Art.Christmas})
+            foreach(int id in new[]{0,1,2,Art.Christmas})
             {
                 var idle=art.Get(id,"idle");
                 foreach(string key in new[]{"left","right","point","cheer"})
                 {
                     string name=id+"/"+key;
-                    Check(idle,art.Get(id,key),320,name+" export");
-                    Check(idle,art.DesktopReaction(id,key),Art.ReactionSize,name+" desktop");
+                    bool raisedFinger=id==2 && key=="cheer";
+                    Check(idle,art.Get(id,key),320,name+" export",raisedFinger);
+                    Check(idle,art.DesktopReaction(id,key),Art.ReactionSize,name+" desktop",raisedFinger);
                 }
             }
         }

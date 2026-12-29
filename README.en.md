@@ -35,7 +35,9 @@ Shinku can [drink tea, read, nap and hold up a heart](docs/outfit-actions.png) i
   <img src="docs/quiet-moments.png" width="800" alt="Shinku watching a white feather fall, smelling a flower, adjusting her glasses and holding hot cocoa">
 </p>
 
-Shinku’s eyes follow the lines of her book. She leans in to smell a flower in her white dress, adjusts her glasses in her plaid beret and warms her hands around a mug of cocoa in her Christmas outfit. Every so often, she [watches a white feather drift past her cheek](docs/white-feather.gif).
+With the Casual outfit selected, use **换装与主题 → 私服眼镜** to [put on or take off Shinku’s glasses](docs/casual-glasses.png). The same choice applies on the desktop and in games, even after changing outfits or restarting. When she wears her glasses, she occasionally nudges them up.
+
+Shinku’s eyes follow the lines of her book. She leans in to smell a flower in her white dress and warms her hands around a mug of cocoa in her Christmas outfit. Every so often, she [watches a white feather drift past her cheek](docs/white-feather.gif).
 
 Shinku can [step out of the way](docs/guide.en.md#fullscreen-video-and-presentations) during full-screen videos and presentations. She breathes more slowly and updates less often while asleep. Rendering stops when you hide her or lock the screen.
 

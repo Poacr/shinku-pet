@@ -24,6 +24,7 @@ namespace ShinkuPet
         private string cached;
         private int lastIdleY = int.MinValue;
         private int cachedOutfit;
+        private bool cachedGlasses;
         private Bitmap sprite, work, native;
         private int drawWidth, drawHeight;
         // Render each breathing offset from the original. Re-filtering an
@@ -176,6 +177,37 @@ namespace ShinkuPet
             }
         }
 
+        // The controller and rest sheets were registered on different
+        // canvases. Balance standing height with the span of the side locks.
+        // Apply one uniform scale to all layers, including gaze and props.
+        // A sleeping face is lower by design. Never fit it to standing height.
+        internal static double PoseScale(int outfit,string pose)
+        {
+            if(outfit==0 || outfit==1)
+            {
+                int width=outfit==0 ? 303 : 312;
+                if(pose=="focus" || pose=="wink" || pose=="surprise")
+                {
+                    int span=outfit==0 ? (pose=="wink"?297:298)
+                        : pose=="focus"?306:pose=="wink"?308:309;
+                    return Math.Sqrt(width/(double)span);
+                }
+                if(outfit==0 && (pose=="tea" || pose=="mail" || pose=="read" ||
+                    pose=="love" || pose=="pout" || pose=="cat"))
+                    return Math.Sqrt(width/(pose=="love"?310.0:312.0));
+            }
+            if(outfit==2)
+            {
+                // With the beret lowered the standing rest poses span
+                // 310–312 px across, against 303 for the idle drawing.
+                if(pose=="love" || pose=="mail" || pose=="tea" || pose=="read")
+                    return 303.0/(pose=="love"?310:312);
+                if(pose=="jump" || pose=="pad")
+                    return Math.Sqrt(303.0/(pose=="jump"?309:307));
+            }
+            return 1;
+        }
+
         private void Cache(string pose,int outfit,float progress,long step,int phase,int bend,int flex,bool direct)
         {
             bool same=cached==pose && cachedOutfit==outfit;
@@ -185,19 +217,14 @@ namespace ShinkuPet
                 bool typing=pose=="type" && outfit!=3 && step>=0;
                 Bitmap click=art.DesktopReaction(outfit,pose);
                 Bitmap source=click ?? (typing ? art.DesktopBody(outfit) : art.Get(outfit,pose));
-                if(!same)
-                {
-                    bool sameHead=click!=null && (outfit==1 || outfit==Art.Christmas);
-                    if(sameHead) gaze.Pose(art.EyeSource(outfit,"idle"),outfit,"idle");
-                    else gaze.Pose(click??art.EyeSource(outfit,pose),outfit,pose);
-                }
+                if(!same) gaze.Pose(art.EyeSource(outfit,pose),outfit,pose,art.CasualGlasses);
                 native=step>=0 || bend!=0 || flex!=0 || (click!=null && outfit==Art.Christmas)
                     ? Animate(source,outfit,pose,progress,bend,flex,(int)step) : source;
                 // The cap extends into the transparent margin, never into
                 // the scale denominator of a full-height body.
                 int bodyWidth=click!=null || typing ? source.Width :
                     outfit==2 || outfit==Art.Christmas ? 320 : Math.Max(source.Width,source.Height);
-                double scale=Size/(double)bodyWidth;
+                double scale=Size*PoseScale(outfit,pose)/bodyWidth;
                 drawWidth=Math.Max(1,(int)Math.Round(native.Width*scale));
                 drawHeight=Math.Max(1,(int)Math.Round(native.Height*scale));
                 cached=pose;
@@ -226,6 +253,11 @@ namespace ShinkuPet
 
         public bool Draw(int outfit,long t,bool labels=true,bool headset=true,Point? pointer=null)
         {
+            if(outfit==2 && cachedGlasses!=art.CasualGlasses)
+            {
+                cachedGlasses=art.CasualGlasses;
+                cached=null;
+            }
             if(motion.Board.Active && !motion.Sleeping(t))
             {
                 AnimatingPose=FloatingHearts=false;
@@ -243,6 +275,7 @@ namespace ShinkuPet
             float progress;
             string pose=motion.Resolve(t,outfit,out progress);
             if(pose=="mail" && outfit==3) outfit=0;
+            if(pose=="adjust" && outfit==2 && !art.CasualGlasses) pose="idle";
             bool active = t<motion.Until && pose==motion.ActionName;
             // Third-party themes have no pointing cells. Keep the theme's
             // own two mouse poses rather than showing a different outfit.
@@ -368,7 +401,7 @@ namespace ShinkuPet
                     g.TranslateTransform((canvas-320)/2,canvas-320);
                     if(feather) plume.Paint(g,u,outfit,scale);
                     else if(pose=="cocoa") QuietMotion.Steam(g,u);
-                    else QuietMotion.ReadLids(g,outfit,lid);
+                    else QuietMotion.ReadLids(g,outfit,lid,art.CasualGlasses);
                 }
                 g.Restore(state);
 

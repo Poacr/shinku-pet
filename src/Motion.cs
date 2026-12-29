@@ -29,7 +29,7 @@ namespace ShinkuPet
         private long lastKey = -2000;
         private long lastClick = -1;
         private int clickCount;
-        private readonly Preferences clickSettings;
+        private readonly Preferences settings;
         private string source;
         public const int Lifetime = 1650;
 
@@ -111,16 +111,16 @@ namespace ShinkuPet
         {
             // Immediate presses can interrupt either pointing pose. Keep them
             // out of the next burst if the user switches back to timed clicks.
-            if(clickSettings.ClickImmediate)
+            if(settings.ClickImmediate)
             {
                 lastClick = -1;
                 clickCount = 0;
                 return true;
             }
             long gap = t - lastClick;
-            if(lastClick < 0 || gap < 0 || gap >= clickSettings.ClickBurst) clickCount = 0;
-            int pause = clickCount == 0 ? 0 : clickCount == 1 ? clickSettings.ClickSingle :
-                clickCount == 2 ? clickSettings.ClickDouble : clickSettings.ClickBurst;
+            if(lastClick < 0 || gap < 0 || gap >= settings.ClickBurst) clickCount = 0;
+            int pause = clickCount == 0 ? 0 : clickCount == 1 ? settings.ClickSingle :
+                clickCount == 2 ? settings.ClickDouble : settings.ClickBurst;
             lastClick = t;
             clickCount = Math.Min(3,clickCount+1);
             if(pause==0) return true;
@@ -264,6 +264,7 @@ namespace ShinkuPet
             return new[]{new Gesture("tea",9000),new Gesture("read",15000),new Gesture(special,duration)};
         }
         private readonly Gesture[][] sets;
+        private readonly Gesture[] unframed={new Gesture("tea",9000),new Gesture("read",15000)};
         private readonly int[] indices=new int[5];
         private int activeOutfit;
         private Gesture[] gestures;
@@ -276,7 +277,7 @@ namespace ShinkuPet
         public Motion(Preferences prefs=null) : this(Guid.NewGuid().GetHashCode(),prefs) { }
         internal Motion(int seed, Preferences prefs=null)
         {
-            clickSettings=prefs ?? new Preferences();
+            settings=prefs ?? new Preferences();
             random = new Random(seed);
             timing = new Random(seed ^ 0x5ab17);
             featherAfter = timing.Next(360,601)*1000L;
@@ -313,13 +314,23 @@ namespace ShinkuPet
 
         private string RestPose(long t, int outfit, out float progress)
         {
-            var choices=sets[outfit];
+            var choices=outfit==2 && !settings.CasualGlasses ? unframed : sets[outfit];
+            if(activeOutfit==2 && outfit==2 && gestures!=choices)
+            {
+                // Do not interrupt tea/reading or re-use a 3-item shuffle
+                // index in a 2-item list. Drop a current adjustment at once.
+                gestures=choices;
+                Shuffle(current.Name);
+                if(current.Name=="adjust") StartGap(t);
+                deferred=false;
+            }
             if(gestures!=choices)
             {
                 indices[activeOutfit]=next;
                 activeOutfit=outfit;
                 gestures=choices;
                 next=indices[outfit];
+                if(next>gestures.Length) next=0;
                 if(next==0) Shuffle(null);
                 StartGap(Until);
             }

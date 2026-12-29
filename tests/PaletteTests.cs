@@ -11,14 +11,15 @@ namespace ShinkuPet
         // channel medians so a moved highlight or sleeve fold cannot dominate.
         private static Color Median(Bitmap image,Rectangle region,Predicate<Color> match,string name)
         {
-            int pad=image.Width-320;
+            int body=image.Width>=400 ? image.Width : 320;
+            int pad=image.Width-body;
             var red=new List<byte>();
             var green=new List<byte>();
             var blue=new List<byte>();
             for(int y=region.Top;y<region.Bottom;y+=3)
             for(int x=region.Left;x<region.Right;x+=3)
             {
-                Color c=image.GetPixel(x+pad/2,y+pad);
+                Color c=image.GetPixel(x*body/320+pad/2,y*body/320+pad);
                 if(c.A<230 || !match(c)) continue;
                 red.Add(c.R);
                 green.Add(c.G);
@@ -76,9 +77,11 @@ namespace ShinkuPet
 
                 // Books, controllers and cups can obscure the face or shirt.
                 // The hair remains visible even in the tilted sleeping pose.
-                var other=new List<string>{"wink","focus","surprise","tea","love","mail","read","sleep"};
+                var other=new List<string>{"blink","peek","wheel","type","pad","jump","wink","focus","surprise","tea","love","mail","read","sleep"};
                 if(id==0) other.AddRange(new[]{"pencil","think","wave","cat","punch","study","pout"});
+                Compare(gold,Hair(art.DesktopBody(id),id+"/type HD"),4,id+"/type HD");
                 if(id==1) other.Add("flower");
+                if(id==2) other.Add("adjust");
                 if(id==Art.Christmas) other.Add("cocoa");
                 foreach(string key in other)
                 {

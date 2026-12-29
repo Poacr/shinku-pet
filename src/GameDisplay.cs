@@ -83,7 +83,7 @@ namespace ShinkuPet
         private int revision=-1, generation=-1, costume=-1;
         internal bool FaceRight { get; set; }
         internal bool ReverseDevices { get; set; }
-        private bool lastRight,lastReverse;
+        private bool lastRight,lastReverse,noGlasses;
         private bool KeyboardRight {get {return ReverseDevices!=FaceRight;}}
         private float KeyboardOffset {get {return KeyboardRight?87:0;}}
         private float PadOffset {get {return KeyboardRight?-150:0;}}
@@ -187,12 +187,24 @@ namespace ShinkuPet
 
         // Reuse one torso and one headset in every expression. Soften only
         // the borders in the fringe and cheeks when registering the old eyes.
-        private static readonly Bitmap[] serious=new Bitmap[5];
-        private static Bitmap SeriousLayer(int outfit) {
-            if(serious[outfit]!=null)return serious[outfit];
+        private const int UnframedSlot=5;
+        private static readonly Bitmap[] serious=new Bitmap[UnframedSlot+1];
+        private static readonly Bitmap[] blinking=new Bitmap[UnframedSlot+1];
+        private Bitmap SeriousLayer(int outfit,bool partial,int ox,int oy) {
+            var cache=partial?blinking:serious;
+            int slot=noGlasses?UnframedSlot:outfit;
+            if(cache[slot]!=null)return cache[slot];
             int x=outfit==1||outfit==4?617:0;
             int y=outfit==4?641:outfit==2?638:0;
             var patch=atlas.Value.Clone(new Rectangle(x+132,y+164,249,224),System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            if(noGlasses)
+            {
+                using(var fill=Graphics.FromImage(patch))
+                {
+                    fill.TranslateTransform(-132,-164);
+                    ClearRims(fill,clearFocus.Value);
+                }
+            }
             var bits=patch.LockBits(new Rectangle(0,0,patch.Width,patch.Height),
                 System.Drawing.Imaging.ImageLockMode.ReadWrite,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             try{
@@ -205,19 +217,45 @@ namespace ShinkuPet
                         float width=QuietMotion.Ease((u-139)/20)*QuietMotion.Ease((373-u)/14);
                         float height=QuietMotion.Ease((v-167)/45)*QuietMotion.Ease((360-v)/12);
                         float mouth=QuietMotion.Ease((v-339)/14)*QuietMotion.Ease((383-v)/8)*QuietMotion.Ease((45-Math.Abs(u-242))/19);
+                        if(partial)
+                        {
+                            // Keep the exposed irises in focus. Fade into the
+                            // stationary cheek and fringe before the lid passes.
+                            float screenX=u+ox,screenY=row+oy;
+                            float py=(screenY-312)/35f;
+                            float px=(screenX-199)/25f;
+                            float far=QuietMotion.Ease((1-px*px-py*py)*2.3f);
+                            py=(screenY-299)/42f;
+                            px=(screenX-287)/49f;
+                            float near=QuietMotion.Ease((1-px*px-py*py)*2.3f);
+                            width*=Math.Max(far,near);
+                        }
                         int addr=row*bits.Stride+col*4+3;
                         data[addr]=(byte)Math.Round(data[addr]*Math.Max(mouth,width*height));
                     }
                 }
                 System.Runtime.InteropServices.Marshal.Copy(data,0,bits.Scan0,data.Length);
             }finally{patch.UnlockBits(bits);}
-            serious[outfit]=patch;
+            cache[slot]=patch;
             return patch;
+        }
+
+        private void FocusedFace(Graphics g,int outfit,int blink)
+        {
+            // Register the beret outfit by the bridge and the red rims.
+            int ox=outfit==1?-5:outfit==4?-3:2;
+            int oy=outfit==2?161:163;
+            var state=g.Save();
+            if(blink>=6)
+                g.SetClip(new RectangleF(216,352,58,33),CombineMode.Intersect);
+            g.DrawImage(SeriousLayer(outfit,blink>=2 && blink<6,ox,oy),
+                new Rectangle(132+ox,oy,249,224),0,0,249,224,GraphicsUnit.Pixel);
+            g.Restore(state);
         }
 
         // The calm and closed cels share an identical fringe. Index them
         // together. The serious expression switches only beneath shut lashes.
-        private static void Expression(Graphics g,int face,int u,int v) {
+        private void Expression(Graphics g,int face,int u,int v) {
             float blink=(face/8)*.125f;
             if(blink<.18f)return;
             bool focus=face%8!=0;
@@ -230,7 +268,7 @@ namespace ShinkuPet
                 patch.AddBezier(357,309,336,346,287,354,238,352);
                 patch.AddBezier(238,352,178,357,150,328,149,268);
                 g.SetClip(patch,CombineMode.Intersect);
-                if(blink>.71f)FaceLayer(g,asleep.Value,x,y);
+                if(blink>.71f)FaceLayer(g,x,y);
                 else {
                     // Sweep over the open eyes, stopping the cel just below
                     // the new lash. A single contour hides the cut on each eye.
@@ -250,16 +288,63 @@ namespace ShinkuPet
                         upper.StartFigure();
                         upper.AddBezier(179,320-34*z,190,331-45*z,204,333-34*z,218,323-10*z);
                         var s=g.Save();g.SetClip(cover,CombineMode.Intersect);
-                        FaceLayer(g,asleep.Value,x,y);g.Restore(s);
+                        FaceLayer(g,x,y);g.Restore(s);
                         g.DrawPath(ink,upper);
                     }
                 }
             }
             g.Restore(state);
         }
-        private static void FaceLayer(Graphics g,Bitmap layer,int x,int y){
-            g.DrawImage(layer,new Rectangle(140,178,236,209),new Rectangle(140+x,178+y,236,209),GraphicsUnit.Pixel);
+        private void FaceLayer(Graphics g,int x,int y){
+            g.DrawImage(asleep.Value,new Rectangle(140,178,236,209),new Rectangle(140+x,178+y,236,209),GraphicsUnit.Pixel);
+            if(noGlasses) ClearRims(g,clearBlink.Value);
         }
+        // Keep both clear rims attached to the red half-frames already in
+        // the side view. Perspective shortens only the farther lens.
+        private static void GameGlass(Graphics g)
+        {
+            var saved=g.Save();
+            g.TranslateTransform(173,352);
+            g.ScaleTransform(.96f,1.45f);
+            CasualFrames.Lens(g,0,-16,49,-21,0,false);
+            g.Restore(saved);
+
+            saved=g.Save();
+            g.TranslateTransform(247,345);
+            g.ScaleTransform(1.48f,1.45f);
+            CasualFrames.Lens(g,0,-16,48,-19,0,false);
+            g.Restore(saved);
+        }
+        // The red half-rims are inked into all four beret cels. The daily
+        // sheet has the same camera angle without the frames. Reuse only
+        // the unobstructed eye area, leaving the cap, headset and jaw alone.
+        private static readonly Lazy<Bitmap> clearEyes=new Lazy<Bitmap>(()=>Unframed(relaxed.Value));
+        private static readonly Lazy<Bitmap> clearBareEyes=new Lazy<Bitmap>(()=>Unframed(bare.Value));
+        private static readonly Lazy<Bitmap> clearBlink=new Lazy<Bitmap>(()=>Unframed(asleep.Value));
+        private static readonly Lazy<Bitmap> clearFocus=new Lazy<Bitmap>(()=>Unframed(atlas.Value));
+        private static void ClearRims(Graphics g,Bitmap eyes)
+        {
+            g.DrawImage(eyes,new Rectangle(158,293,eyes.Width,eyes.Height),
+                0,0,eyes.Width,eyes.Height,GraphicsUnit.Pixel);
+        }
+        private static Bitmap Unframed(Bitmap sheet)
+        {
+            var eyes=sheet.Clone(new Rectangle(158,292,181,71),
+                System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            for(int y=0;y<eyes.Height;y++)
+            for(int x=0;x<eyes.Width;x++)
+            {
+                float opacity=QuietMotion.Ease(x/11f)*QuietMotion.Ease((180-x)/15f)*
+                    QuietMotion.Ease(y/17f)*QuietMotion.Ease((70-y)/8f);
+                if(opacity<1)
+                {
+                    Color c=eyes.GetPixel(x,y);
+                    eyes.SetPixel(x,y,Color.FromArgb((int)(c.A*opacity+.5f),c));
+                }
+            }
+            return eyes;
+        }
+
         private void Body(Graphics g,int outfit,float lift,GameInput input,int face) {
             var saved=g.Save();
             if(FaceRight){g.TranslateTransform(320,0);g.ScaleTransform(-1,1);}
@@ -268,18 +353,13 @@ namespace ShinkuPet
             g.TranslateTransform(27,9+lift);
             g.ScaleTransform(.445f,.445f);
             bool focused=face%8!=0;
-            bool closed=face/8>=2;
             if(outfit==1)u=616;
             var source=new Rectangle(83+u,v-((v==0)?0:18),504,572);
             g.DrawImage(wearing?relaxed.Value:bare.Value,new Rectangle(83,v==0?0:-18,504,572),source,GraphicsUnit.Pixel);
+            if(noGlasses) ClearRims(g,wearing ? clearEyes.Value : clearBareEyes.Value);
+            if(focused) FocusedFace(g,outfit,face/8);
             Expression(g,face,u,v);
-            if(focused){
-                var s=g.Save();
-                int ox=outfit==1?-5:outfit==4?-3:outfit==2?0:2;
-                if(closed)g.SetClip(new RectangleF(216,352,58,33),CombineMode.Intersect);
-                g.DrawImage(SeriousLayer(outfit),new Rectangle(132+ox,163,249,224),0,0,249,224,GraphicsUnit.Pixel);
-                g.Restore(s);
-            }
+            if(outfit==2 && !noGlasses) GameGlass(g);
             if(wearing && (MouseActive(input)||Left.KeyName!=null)){
                 using(var light=new SolidBrush(Color.FromArgb(65+(face%8)*8,255,177,180)))g.FillEllipse(light,409,242,66,70);
             }
@@ -297,8 +377,10 @@ namespace ShinkuPet
             float close=QuietMotion.Ease((.33f-Math.Abs(focus-.5f))/.23f);
             int face=8*Math.Max(blink,(int)Math.Round(close*8))+(focus>=.5f?6:0);
             faceMoving=input.Face.Animating||input.FocusAnimating;
+            bool unframed=outfit==2 && !art.CasualGlasses;
             if(!layout && FaceRight==lastRight && ReverseDevices==lastReverse && show==labels && costume==outfit && wearing==headset && !handMoving && !keyMoving && input.Revision==revision &&
-               lift==lastLift && lastFace==face) return false;
+               lift==lastLift && lastFace==face && noGlasses==unframed) return false;
+            noGlasses=unframed;
             bool orientationChanged=lastRight!=FaceRight || lastReverse!=ReverseDevices;
             lastRight=FaceRight;lastReverse=ReverseDevices;wearing=headset;
             if(layout) Layout(input);

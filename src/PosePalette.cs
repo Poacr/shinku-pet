@@ -54,6 +54,9 @@ namespace ShinkuPet
         {
             switch(pose)
             {
+                case "type":
+                    return new Profile(row==0?D(2,2,1):row==1?D(1,0,1):row==2?D(0,0,1):D(1,0,-2),
+                        D(0,0,0),D(0,0,0),D(0,0,0));
                 case "left": case "right": case "point": case "cheer": return Clicks[row];
                 case "wink": case "focus": case "surprise": return Pad[row];
                 case "love": case "mail": case "tea": case "flower": case "cocoa": return Rest[row];
@@ -97,7 +100,7 @@ namespace ShinkuPet
             {
                 // The same colour masks apply to the full-resolution desktop
                 // pose and the 320 px theme export. Ignore accessory padding.
-                int body=click && image.Width==Art.ReactionSize ? Art.ReactionSize : 320;
+                int body=(click || pose=="type") ? image.Width : 320;
                 int pad=image.Height-body;
                 var line=new byte[image.Width*4];
                 for(int j=0;j<image.Height;j++)

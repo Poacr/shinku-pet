@@ -34,7 +34,10 @@ namespace ShinkuPet
             {
                 Check(Red(b,new Rectangle(102+pad/2,180+pad,55,30))>32,"left wire missing");
                 Check(Red(b,new Rectangle(185+pad/2,160+pad,55,25))>32,"right wire missing");
-                Check(Red(b,new Rectangle(146,0,70,pad))>100,"missing beret");
+                // Match the crown to the idle pose. Accessory padding above
+                // the body is headroom, not a required position for the hat.
+                Check(Red(b,new Rectangle(146,pad,70,22))>360,"missing beret");
+                Check(Red(b,new Rectangle(146,0,70,pad))<60,"floating beret");
             }
             if(id==Art.Christmas)
                 Check(Red(b,new Rectangle(140,0,84,pad))>100,"missing Santa hat");
@@ -42,9 +45,34 @@ namespace ShinkuPet
                 Check(b.GetPixel(x-54,y).G>185,"missing dress arm");
         }
 
+        // Compare the crown after compensating for the transparent margin.
+        // On the four upright poses its visible top should follow the idle
+        // beret to within four pixels, even when the head is tilted.
+        private static int Crown(Bitmap image,string pose)
+        {
+            int pad=image.Width-320;
+            for(int y=0;y<pad+40;y++)
+            for(int x=110+pad/2;x<200+pad/2;x++)
+                if(image.GetPixel(x,y).A>=128)
+                    return (int)Math.Round((image.Height-y)*Renderer.PoseScale(2,pose));
+            throw new Exception("No crown on "+pose);
+        }
+
         private static void CheckAdjustment(Art art)
         {
             var still=art.Get(2,"adjust");
+            var idle=art.Get(2,"idle");
+            int top=Crown(idle,"idle");
+            foreach(string key in new[]{"love","mail","tea","read"})
+                Check(Math.Abs(Crown(art.Get(2,key),key)-top)<=4,"beret registration "+key);
+            for(int y=138;y<200;y+=2)
+            for(int x=128;x<233;x+=2)
+            {
+                // A GDI+ premultiplication round-trip can change a channel by one.
+                Color a=idle.GetPixel(x,y),b=still.GetPixel(x,y);
+                Check(Math.Abs(a.R-b.R)<=1 && Math.Abs(a.G-b.G)<=1 &&
+                    Math.Abs(a.B-b.B)<=1 && a.A==b.A,"adjustment changed idle lenses");
+            }
             using(var b=new Bitmap(320,320))
             {
                 foreach(float p in new[]{0,.062f,.115f,.16f,1})

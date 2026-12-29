@@ -74,6 +74,69 @@ namespace ShinkuPet
             }
         }
 
+        internal static Bitmap Unframed(Bitmap source,string pose)
+        {
+            var image=source.Clone(new Rectangle(0,0,source.Width,source.Height),PixelFormat.Format32bppArgb);
+            Fit f=Position(pose);
+            float scale=image.Width/320f;
+            // Position of the two locks as they leave the outside lash.
+            float hairL=pose=="pad"?92:pose=="blink" || pose=="peek"?96:
+                pose=="type" || pose=="game"?99:pose=="wheel" || pose=="wink" || pose=="surprise"?100:97;
+            float hairR=pose=="pad"?234:pose=="jump" || pose=="wink" || pose=="focus"?232:
+                pose=="game"?228:pose=="type" || pose=="peek"?230:pose=="wheel"?233:231;
+            // The original standing cels contain the lower wire in the ink.
+            // Restore only the narrow cheek strips under that wire. Preserve
+            // the independent lash and iris layers, including the closed eye.
+            for(int j=(int)(157*scale);j<210*scale;j++)
+            for(int i=(int)((f.Left-3)*scale);i<(f.Right+3)*scale;i++)
+            {
+                float x=(i+.5f)/scale-.5f,y=(j+.5f)/scale-.5f;
+                bool left=x<(f.Inner+f.Middle)*.5f;
+                int l=left?f.Left:f.Middle,r=left?f.Inner:f.Right;
+                float a=left?f.A:f.C,b=left?f.B:f.D;
+                int bottom=left?f.FloorL:f.FloorR;
+                float edge=left?x-l:r-x, inner=left?r-x:x-l;
+                float u=Math.Max(0,Math.Min(1,(x-l)/(r-l)));
+                double v=Math.Pow(Math.Max(0,1-Math.Pow(Math.Abs(2*u-1),3.1)),1/3.1);
+                double line=(a+(b-a)*u)*(1-v)+bottom*v;
+                float side=QuietMotion.Ease((7-Math.Min(edge,inner))/4f);
+                float upper=(float)line-5.6f;
+                float outer=(left?a:b)-(pose=="blink" || pose=="jump" ? 1.7f : 3.1f);
+                upper+=side*((inner<edge?(left?b:a)-4.5f:outer)-upper);
+                float lower=bottom+7;
+                if(inner<1)
+                {
+                    float mid=QuietMotion.Ease((1-inner)/6);
+                    upper+=(f.Bridge-5-upper)*mid;
+                    lower+=(f.Bridge+11-lower)*mid;
+                }
+                if(pose=="jump")
+                {
+                    if(left && x>=151) lower=Math.Min(lower,181+(164-x)*.28f);
+                    if(!left && x<191) lower=Math.Min(lower,183);
+                    if(!left) upper=Math.Max(upper,168);
+                }
+                if(y<upper || y>=lower) continue;
+                Color c=source.GetPixel(i,j);
+                // Recreate the warm blush as it rounds the cheek. Keep the
+                // small catchlights, skin texture and original pink hatching.
+                float blush=QuietMotion.Ease((29-edge)/20f)*QuietMotion.Ease((y-bottom+11)/13f);
+                float dy=y-180;
+                float border=left?x-(hairL+dy*(.51f+.013f*dy)) :
+                    (hairR-dy*(.48f+.014f*dy))-x;
+                if(border<1) continue;
+                float t=QuietMotion.Ease((border-1)/1.5f)*QuietMotion.Ease((lower-y)/(pose=="jump" && inner<5?2:4.4f))*
+                    QuietMotion.Ease((y-upper)/2.1f);
+                if(c.R>225 && c.G<163 && y<bottom-3 && inner>4) continue;
+                if(pose=="jump" && x>151 && x<190 && y>181) continue;
+                if(t<=0) continue;
+                if(t>.35f && c.G<115 && inner<2) t=1;
+                image.SetPixel(i,j,Color.FromArgb(c.A,(int)(c.R+(253-c.R)*t+.5f),
+                    (int)(c.G+(228-28*blush-c.G)*t+.5f),(int)(c.B+(221-24*blush-c.B)*t+.5f)));
+            }
+            return image;
+        }
+
         internal static Bitmap Complete(Bitmap source,string pose)
         {
             var image=source.Clone(new Rectangle(0,0,source.Width,source.Height),PixelFormat.Format32bppArgb);
@@ -86,7 +149,7 @@ namespace ShinkuPet
             return image;
         }
 
-        private static void Lens(Graphics g,float l,float a,float r,float b,float bottom,bool trace)
+        internal static void Lens(Graphics g,float l,float a,float r,float b,float bottom,bool trace)
         {
             using(var upper=new GraphicsPath())
             using(var lower=new GraphicsPath())
@@ -131,9 +194,13 @@ namespace ShinkuPet
                 if(pose=="tea") {g.TranslateTransform(169,186); g.RotateTransform(-6);}
                 if(pose=="mail") {g.TranslateTransform(170,176); g.RotateTransform(-15);}
                 if(pose=="read") {g.TranslateTransform(168,181); g.RotateTransform(-3);}
-                Lens(g,-67,-4,-10,-4,12,true);
-                Lens(g,10,-4,67,-4,12,true);
-                using(var wire=Wire()) g.DrawBezier(wire,-10,0,-7,-4,7,-4,10,0);
+                // The same 49/48 px lenses and 28 px bridge as the idle
+                // glasses, rotated as one piece around the nose.
+                Fit idle=Position("idle");
+                float gap=(idle.Middle-idle.Inner)*.5f;
+                Lens(g,-gap-(idle.Inner-idle.Left),-1,-gap,-3,13,true);
+                Lens(g,gap,-3,gap+(idle.Right-idle.Middle),-1,13,true);
+                using(var wire=Wire()) g.DrawBezier(wire,-gap,-3,-gap+6,-7,gap-6,-7,gap,-3);
             }
             else
             {
@@ -145,12 +212,12 @@ namespace ShinkuPet
         }
 
         internal const int Padding=36;
-        internal static void Accessories(Graphics g,Bitmap uniform,string pose)
+        internal static void Beret(Graphics g,Bitmap uniform,string pose)
         {
             var state=g.Save();
             bool tilted=pose=="sleep";
             bool smile=pose=="love";
-            g.TranslateTransform(tilted?134:smile?142:154,tilted?51:smile?18:24);
+            g.TranslateTransform(tilted?134:smile?142:154,tilted?51:smile?34:31);
             g.RotateTransform(tilted?-17:smile?-10:-4);
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.TranslateTransform(-160,-40);
@@ -187,7 +254,6 @@ namespace ShinkuPet
                 }
             }
             g.Restore(state);
-            Glass(g,pose);
         }
     }
 }

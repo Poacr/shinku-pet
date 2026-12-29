@@ -99,8 +99,7 @@ namespace ShinkuPet
         };
 
         private Eye left,right;
-        private ReactionGaze reaction;
-        private bool casual;
+        private bool casual,reflect;
         private TextureBrush sheen;
         private int canvas;
         private float centerX,centerY;
@@ -112,22 +111,15 @@ namespace ShinkuPet
         private bool reading;
         public bool Moving {get; private set;}
 
-        public void Pose(Bitmap art,int outfit,string pose)
+        public void Pose(Bitmap art,int outfit,string pose,bool glasses=true)
         {
             FreeEyes();
             casual=outfit==2;
+            reflect=casual && glasses;
             reading=pose=="read";
             if(outfit==3) return;
-            bool native=art.Width==Art.ReactionSize && ReactionGaze.Column(pose)>=0;
-            canvas=native?320:art.Width;
-            if((outfit==1 || outfit==Art.Christmas) && ReactionGaze.Column(pose)>=0) pose="idle";
-            reaction=ReactionGaze.TryCreate(art,outfit,pose);
-            if(reaction!=null)
-            {
-                centerX=reaction.CenterX;
-                centerY=reaction.CenterY;
-                return;
-            }
+            canvas=art.Width;
+            if(Art.ReactionColumn(pose)>=0) pose="idle";
             if(pose=="read")
             {
                 Open(art,131,166,205,162,true,pose);
@@ -148,7 +140,7 @@ namespace ShinkuPet
 
         private void Open(Bitmap art,int x1,int y1,int x2,int y2,bool narrow,string pose)
         {
-            if(casual)
+            if(reflect)
             {
                 // Clip the stationary lens layer to the two moving eye openings.
                 using(var layer=new Bitmap(canvas,canvas,PixelFormat.Format32bppPArgb))
@@ -183,12 +175,13 @@ namespace ShinkuPet
             int oldX=dx,oldY=dy;
             // Measure stillness in window coordinates. Breathing must never
             // count as cursor travel, and a blink must not restart the wait.
-            if(pointer!=restingAt)
+            bool pointerMoved=pointer!=restingAt;
+            if(pointerMoved)
             {
                 restingAt=pointer;
                 stillSince=t;
             }
-            if((!pointer.HasValue && !attention.HasValue) || (left==null && reaction==null)) Reset();
+            if((!pointer.HasValue && !attention.HasValue) || left==null) Reset();
             else
             {
                 Point pt=pointer.GetValueOrDefault();
@@ -199,8 +192,11 @@ namespace ShinkuPet
                 float follow=1-QuietMotion.Ease((t-stillSince-4300)/730f);
                 float targetX=attention.HasValue ? attention.Value.X : follow*(float)(vx*(casual?4.45:6.8)/length);
                 float targetY=attention.HasValue ? attention.Value.Y : follow*(float)(vy*(casual?2.95:4.5)/length);
-                float blend=lastTime<0 || t-lastTime>150 ? 1 :
-                    (float)(1-Math.Exp(-Math.Max(1,t-lastTime)/36.0));
+                // Repaint a changed accessory without advancing the gaze twice.
+                // A new mouse sample can still arrive in the same millisecond.
+                long elapsed=pointerMoved ? Math.Max(1,t-lastTime) : t-lastTime;
+                float blend=lastTime<0 || t<lastTime || t-lastTime>150 ? 1 :
+                    (float)(1-Math.Exp(-elapsed/36.0));
                 lastTime=t;
                 gazeX+=(targetX-gazeX)*blend;
                 gazeY+=(targetY-gazeY)*blend;
@@ -213,15 +209,9 @@ namespace ShinkuPet
 
         public void Paint(Graphics g,int size)
         {
-            if((left==null && reaction==null) || lastTime<0) return;
+            if(left==null || lastTime<0) return;
             var save=g.Save();
             g.ScaleTransform(size/(float)canvas,size/(float)canvas);
-            if(reaction!=null)
-            {
-                reaction.Paint(g,dx/8f,dy/8f);
-                g.Restore(save);
-                return;
-            }
             if(reading)
             {
                 // The top edges of the open book sit in front of the irises.
@@ -248,8 +238,6 @@ namespace ShinkuPet
 
         private void FreeEyes()
         {
-            if(reaction!=null) reaction.Dispose();
-            reaction=null;
             if(left!=null) left.Dispose();
             if(right!=null) right.Dispose();
             left=right=null;

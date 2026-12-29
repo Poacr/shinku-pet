@@ -36,6 +36,7 @@ namespace ShinkuPet
         public Pet(Art art,Icon icon,Preferences prefs,bool smoke,bool startHidden=false) : base(prefs.Through)
         {
             this.art=art; this.badge=icon; this.prefs=prefs; this.smoke=smoke;
+            art.CasualGlasses=prefs.CasualGlasses;
             motion=new Motion(prefs);
             this.startHidden=startHidden;
             if(!smoke) mail=new OutlookWatch(Path.Combine(Preferences.Folder,"Outlook"));
@@ -294,6 +295,15 @@ namespace ShinkuPet
             // Entering a game can temporarily pull the wider desk inwards.
             if(!desktopPosition.HasValue && !motion.Dragging) desktopPosition=Location;
             Location=fitted;
+        }
+
+        private void SetCasualGlasses(bool enabled)
+        {
+            if(prefs.Outfit!=2 || prefs.CasualGlasses==enabled) return;
+            prefs.CasualGlasses=art.CasualGlasses=enabled;
+            art.PrepareReactions(2);
+            if(Visible) Draw(true);
+            Wake();
         }
 
         private void Rebuild()

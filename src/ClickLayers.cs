@@ -58,7 +58,24 @@ namespace ShinkuPet
             new[]{290,344, 321,350,327,331,356,314, 363,292,378,289,392,292,
                 419,279,446,258,454,275, 459,281,443,292,429,298,
                 440,304,436,316,439,323, 439,335,434,345,422,347,
-                414,365,398,372,378,370, 360,386,345,396,315,411}
+                414,365,398,372,378,370, 360,386,345,396,315,411},
+            // The casual shirt has narrower cuffs. Its open palm and the
+            // pointing fingers pass in front of the lower locks of hair.
+            new[]{117,391, 107,364,123,338,151,329, 146,299,172,293,182,315,
+                189,325,180,325,195,340, 212,359,215,383,204,403,
+                189,426,126,425,117,391},
+            new[]{91,361, 76,343,91,325,109,339, 92,309,119,296,132,319,
+                122,293,155,285,158,313, 165,295,197,304,185,346,
+                185,350,182,354,182,358, 202,337,226,363,196,387,
+                162,420,124,411,91,361},
+            new[]{217,359, 176,344,143,323,121,309, 115,302,70,276,58,271,
+                46,264,39,282,59,294, 62,299,69,302,72,306,
+                64,307,60,317,61,324, 56,332,59,344,65,347,
+                70,355,89,354,100,354, 114,364,173,397,209,411},
+            new[]{294,348, 341,331,347,312,375,285, 388,270,423,247,441,232,
+                453,222,465,236,448,250, 445,253,438,258,434,261,
+                447,264,453,287,440,296, 431,306,412,307,400,312,
+                394,331,349,376,314,399}
         };
 
         private static byte[] Coverage(int index,int size)
@@ -112,7 +129,7 @@ namespace ShinkuPet
         private static float Neck(float x,float y,int id)
         {
             float offset=id==0?20:id==1?4-3*Ramp(y,359,399):21-7*Ramp(y,380,413);
-            float t=Ramp(y,id==0?326:325,id==0?332:340);
+            float t=Ramp(y,id==0?311:325,id==0?335:340);
             return offset*t*Ramp(x,118,213)*(1-Ramp(x,295,392));
         }
 
@@ -121,16 +138,61 @@ namespace ShinkuPet
             int size=pose.Width;
             bool winter=id==Art.Christmas;
             var original=Pixels(pose);
-            var output=id==0 ? (byte[])original.Clone() : Head(idle,size);
-            var hand=id==0 ? null : Coverage((winter?4:0)+column,size);
+            var output=Head(idle,size);
+            var hand=id==0 ? null : Coverage((id==2?8:winter?4:0)+column,size);
             float scale=size/480f;
-            for(int j=(int)(255*scale);j<size;j++)
+            for(int j=(int)((id==2?222:255)*scale);j<size;j++)
             for(int i=0;i<size;i++)
             {
                 float x=(i+.5f)/scale,y=(j+.5f)/scale;
                 int pos=(j*size+i)*4;
                 float sample=i,weight=1;
-                if(id!=0)
+                float row=j;
+                if(id==0)
+                {
+                    // The daily cels already meet at the cheek. Leave the
+                    // original fingertip, smile and sailor collar intact.
+                    weight=Ramp(y,255,272);
+                    // Register the ink on the two side locks as the idle
+                    // fringe meets the gesture. Fade before the hand/cuff.
+                    if(y<304)
+                    {
+                        float leftLock=6*Ramp(x,46,69)*(1-Ramp(x,128,172));
+                        float rightLock=4*Ramp(x,335,388)*(1-Ramp(x,415,448));
+                        float shift=leftLock-rightLock;
+                        if(column==3) shift-=2*Ramp(x,46,68)*(1-Ramp(x,418,441));
+                        sample+=scale*shift*(1-Ramp(y,263,304));
+                    }
+                }
+                else if(id==2)
+                {
+                    float jaw=348-.0027f*(x-246)*(x-246);
+                    float side=Ramp(Math.Abs(x-247),60,99);
+                    float top=Math.Max(jaw-2,343+17*side);
+                    float lower=Ramp(y,top,top+2+side*6);
+                    float edge=Math.Min(x,480-x);
+                    if(edge<136)
+                    {
+                        float outer=1-Ramp(edge,100,136);
+                        lower+=(Ramp(y,333,388)-lower)*outer;
+                    }
+                    lower*=Ramp(edge,91,104);
+                    // Keep a single antialiased sticker edge where the two
+                    // white contours join along the bottom of the hair.
+                    if(y>=453 && edge<110)
+                        lower+=(Ramp(edge,96,99)-lower)*Ramp(y,453,462);
+                    if(y>=405)
+                        row-=scale*(x<240?(column>=2?8:11):(column==2?3:7))*Ramp(y,405,447)*(1-Ramp(edge,105,132));
+                    weight=Math.Max(hand[pos+3]/255f,lower);
+                    if(y<338 && x>219 && x<296)
+                    {
+                        float u=(x-257)/32f,v=(y-309)/28f;
+                        weight=1-Ramp(u*u+v*v,.58f,1);
+                        sample-=scale*(column>=2?6:1);
+                        row-=scale*(column==1?8:5);
+                    }
+                }
+                else
                 {
                     float chin=(winter?341:346)-.0022f*(x-250)*(x-250);
                     float edge=Math.Min(x,480-x);
@@ -186,10 +248,9 @@ namespace ShinkuPet
                     }
                 }
                 if(weight<=0) continue;
-                if(column==3 && y>=319) sample-=scale*Neck(x,y,id);
+                if(column==3 && id!=2 && y>=311) sample-=scale*Neck(x,y,id);
                 int left=(int)sample;
                 float phase=sample-left;
-                float row=j;
                 if(id==1 && y>=429)
                     row-=scale*(x<240?4:2)*Ramp(y,429,452)*(1-Ramp(Math.Min(x,480-x),142,163));
                 if(winter && y>=398)

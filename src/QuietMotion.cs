@@ -147,7 +147,7 @@ namespace ShinkuPet
             }
         }
 
-        internal static void ReadLids(Graphics g,int outfit,float amount)
+        internal static void ReadLids(Graphics g,int outfit,float amount,bool glasses=true)
         {
             if(amount<=0) return;
             var saved=g.Save();
@@ -232,7 +232,7 @@ namespace ShinkuPet
                 }
                 g.Restore(state);
             }
-            if(outfit==2)
+            if(outfit==2 && glasses)
             {
                 using(var area=new Region(new RectangleF(99,157,56,41)))
                 {

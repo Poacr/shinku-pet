@@ -10,6 +10,7 @@ namespace ShinkuPet
     internal sealed class Preferences
     {
         public int X, Y, Size = 200, Outfit;
+        public bool CasualGlasses = true;
         public bool First = true, Placed, Locked, Through, Fixed, Paused, Keyboard, Labels, Pad = true;
         public bool AutoGame = true, MouseMotion = true, GameKeys, Cinema = true;
         // Round-trip the legacy field for users who go back to 1.5. It never changes hit testing.
@@ -62,6 +63,7 @@ namespace ShinkuPet
             int n;
             if(kv.TryGetValue("Size",out n) && Array.IndexOf(Sizes,n)>=0) p.Size=n;
             if(kv.TryGetValue("Outfit",out n) && n>=0 && n<=4) p.Outfit=n;
+            p.CasualGlasses=!kv.TryGetValue("CasualGlasses",out n) || n!=0;
             p.Paused=kv.TryGetValue("Paused",out n) && n==1;
             p.Locked=kv.TryGetValue("Locked",out n) && n==1;
             p.Through=kv.TryGetValue("Through",out n) && n==1;
@@ -99,6 +101,7 @@ namespace ShinkuPet
                 "GameKeys="+(GameKeys?1:0), "Headset="+(Headset?1:0), "GameMouseMotion="+(GameMouseMotion?1:0)
             };
             if(!Cinema) lines.Add("Cinema=0");
+            if(!CasualGlasses) lines.Add("CasualGlasses=0");
             if(GameFacing!=Facing.Mode.Auto) lines.Add("GameFacing="+(int)GameFacing);
             if(!ReverseDevices) lines.Add("ReverseDevices=0");
             if(ClickImmediate) lines.Add("ClickImmediate=1");

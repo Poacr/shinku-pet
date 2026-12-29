@@ -322,7 +322,7 @@ namespace ShinkuPet
                     g.Restore(state);
                 }
                 if(outfit==1) DressWrists(g);
-                if(outfit==2) CasualFrames.Accessories(g,uniform,"love");
+                if(outfit==2) CasualFrames.Beret(g,uniform,"love");
             }
             return result;
         }

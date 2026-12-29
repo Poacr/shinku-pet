@@ -158,6 +158,8 @@ namespace ShinkuPet
                 },selected==prefs.Outfit);
             }
             looks.Add(new ToolStripSeparator());
+            if(prefs.Outfit==2)
+                Item(looks,"私服眼镜","glasses",delegate {SetCasualGlasses(!prefs.CasualGlasses);},prefs.CasualGlasses,true);
             Item(looks,"衣橱与二创主题…","folder",Dress);
         }
 
