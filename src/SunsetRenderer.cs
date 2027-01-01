@@ -268,7 +268,7 @@ namespace ShinkuPet
             g.DrawLines(pen,points);
         }
 
-        private static void DrawSymbol(Graphics g,string name,int x,int y,int size,Color color)
+        internal static void DrawSymbol(Graphics g,string name,int x,int y,int size,Color color)
         {
             var state = g.Save();
             g.TranslateTransform(x,y);
@@ -277,6 +277,25 @@ namespace ShinkuPet
             {
                 switch (name)
                 {
+                    case "beret":
+                        g.DrawBezier(p,3,17,-3,10,16,0,21,8);
+                        g.DrawBezier(p,21,8,24,14,20,14,3,17);
+                        Lines(g,p,4,17,5,20,20,17,20,14);g.DrawLine(p,12,6,11,3);break;
+                    case "prev": Lines(g,p,15,5,8,12,15,19);break;
+                    case "coffee":
+                        Lines(g,p,4,9,17,9,17,15);g.DrawArc(p,9,11,8,8,0,90);
+                        g.DrawLine(p,13,19,8,19);g.DrawArc(p,4,11,8,8,90,90);g.DrawLine(p,4,15,4,9);
+                        g.DrawArc(p,14,9,7,6,270,180);
+                        for(int x1=6;x1<=14;x1+=4) g.DrawLine(p,x1,3,x1,5);
+                        break;
+                    case "repeat":
+                        Lines(g,p,16,2,20,6,16,10); Lines(g,p,8,14,4,18,8,22);
+                        g.DrawLine(p,20,6,8,6);g.DrawArc(p,4,6,8,8,180,90);
+                        g.DrawLine(p,4,18,16,18);g.DrawArc(p,12,10,8,8,0,90);break;
+                    case "special":
+                        g.DrawBezier(p,11,3,10,9,9,10,2,12);g.DrawBezier(p,2,12,9,14,10,15,11,22);
+                        g.DrawBezier(p,11,22,13,15,14,14,20,12);g.DrawBezier(p,20,12,14,10,13,9,11,3);
+                        g.DrawLine(p,19,3,19,7);g.DrawLine(p,17,5,21,5);break;
                     case "shirt":
                         Lines(g,p,8,3,3,5,2,11,6,12,6,21,18,21,18,12,22,11,21,5,16,3);
                         g.DrawArc(p,8,-1,8,8,0,180); break;

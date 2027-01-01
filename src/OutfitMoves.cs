@@ -50,43 +50,6 @@ namespace ShinkuPet
             TeaOutfit.DrawBody(g,uniform,id);
         }
 
-        internal static Bitmap Letter(Bitmap mail,Bitmap uniform,int id)
-        {
-            int pad=id==2?CasualFrames.Padding:0;
-            var result=new Bitmap(320+pad,320+pad,PixelFormat.Format32bppArgb);
-            using(var g=Graphics.FromImage(result))
-            {
-                g.TranslateTransform(pad/2,pad);
-                g.SmoothingMode=SmoothingMode.AntiAlias;
-                g.DrawImage(mail,0,0,320,320);
-                var body=g.Save();
-                g.TranslateTransform(7,0);
-                Backing(g,uniform,id);
-                // The envelope, seal and both sets of knuckles form a single
-                // layer. Seat both palms directly inside the new cuffs.
-                var s=g.Save();
-                g.TranslateTransform(165,281);
-                g.ScaleTransform(.925f,.94f);
-                g.TranslateTransform(-176,-291);
-                using(var hands=Path(148,280,
-                    148,278,148,275,148,273, 157,273,197,273,207,273, 207,275,207,279,207,281,
-                    221,276,228,289,228,302, 228,310,213,311,203,306,
-                    195,307,159,307,150,306, 139,310,123,310,123,302, 123,288,134,276,148,280))
-                using(var brush=new TextureBrush(mail,WrapMode.Clamp))
-                {
-                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-                    g.FillPath(brush,hands);
-                }
-                Line(g,Ink,1.65f,149,273,167,273,187,273,206,273);
-                g.Restore(s);
-                if(id==1) TeaOutfit.Wrists(g,true);
-
-                g.Restore(body);
-                if(id==2) CasualFrames.Beret(g,uniform,"mail");
-            }
-            return result;
-        }
-
         internal static Bitmap Flower(Bitmap tea,Bitmap uniform)
         {
             var result=new Bitmap(320,320,PixelFormat.Format32bppArgb);
@@ -191,76 +154,5 @@ namespace ShinkuPet
             return result;
         }
 
-        internal static Bitmap Adjust(Bitmap idle,Bitmap left)
-        {
-            var result=new Bitmap(320,320,PixelFormat.Format32bppArgb);
-            PaintAdjustment(result,idle,left,1);
-            return result;
-        }
-
-        internal static void RedrawAdjustment(Bitmap target,Art art,float progress)
-        {
-            PaintAdjustment(target,art.Get(2,"idle"),art.AdjustmentBase,progress);
-        }
-
-        private static void PaintAdjustment(Bitmap target,Bitmap idle,Bitmap left,float progress)
-        {
-            using(var g=Graphics.FromImage(target))
-            {
-                g.Clear(Color.Transparent);
-                g.DrawImage(idle,0,0,320,320);
-                g.SmoothingMode=SmoothingMode.AntiAlias;
-                // Keep the whole idle head, including both lenses, the chin
-                // and the locks beside the cheek. Only borrow the shirt and
-                // resting hand. The other fingertip is painted in front.
-                var s=g.Save();
-                using(var shirt=Path(85,239, 94,236,109,235,130,225,
-                    156,233,176,232,200,225, 215,230,215,238,234,241,
-                    238,257,238,267,242,277, 245,291,237,304,234,320,
-                    179,320,139,320,110,320, 108,307,106,299,99,293,
-                    79,278,73,258,85,239))
-                {
-                    g.SetClip(shirt);
-                    g.CompositingMode=CompositingMode.SourceCopy;
-                    g.DrawImage(left,0,0,320,320);
-                }
-                g.Restore(s);
-                // An angled sleeve, with a separate narrow cuff and folded button.
-                Paint(g,Path(147,237,137,231,131,235,125,236,
-                    123,226,117,220,113,218,108,223,95,225,91,230,62,245,75,281,92,289,
-                    115,300,138,288,145,266,147,257,148,247,147,237),
-                    0xfffefa,0xf3dce6,2.15f);
-                Paint(g,Path(91,241,75,252,80,280,100,284,
-                    115,288,132,276,132,273,126,286,105,295,91,285,77,275,75,255,91,241),
-                    0xf1dce4,0xe3bfd2);
-                Line(g,0xc299af,1.5f,127,249,130,255,132,263,137,266);
-                // Ease the cuff and finger into contact, then relax the
-                // pressure. The rounded elbow stays anchored to the shirt.
-                float phase=Math.Min(1,Math.Max(0,progress/.16f));
-                bool press=phase<.72f;
-                float time=press ? phase/.72f : (phase-.72f)/.28f;
-                float ease=time*time*(3-2*time);
-                float lift=press ? 4.5f-5.3f*ease : -.8f*(1-ease);
-                g.TranslateTransform(-.55f*lift,lift);
-                Paint(g,Path(84,224,93,218,112,218,119,222,125,236,124,248,116,255,
-                    103,262,87,257,83,251,79,244,80,237,84,224),
-                    0xfffcfc,0xedd9e5,2.05f);
-                Line(g,0xb3778a,1.25f,115,234,115,239,115,245,116,248);
-                Paint(g,Path(108,245,108,241,113,241,113,245,113,249,108,249,108,245),
-                    0xffffff,0xffdbcc,1.2f,0x965869);
-                // The extended fingertip touches the left end of the red wire.
-                Paint(g,Path(84,231,82,213,87,203,102,186,110,176,118,184,112,192,
-                    110,195,106,199,105,202,114,201,120,205,117,211,
-                    121,213,119,220,116,221,117,224,115,228,112,229,
-                    110,236,103,237,96,236,90,235,87,234,84,231),
-                    0xfffaf4,0xffd8cb,2.15f);
-                Paint(g,Path(85,229,99,234,109,230,114,226,108,236,97,238,85,229),
-                    0xffddce,0xf5ab9a);
-                Line(g,0xe98a7a,1.3f,105,202,101,202,99,203,97,204);
-                Line(g,0xc6736a,1.45f,117,211,111,209,105,209,102,210);
-                Line(g,0xc6736a,1.45f,116,221,113,218,108,218,104,218);
-                Line(g,0xc6736a,1.3f,112,229,110,227,106,227,104,227);
-            }
-        }
     }
 }

@@ -37,6 +37,7 @@ namespace ShinkuPet
         {
             this.art=art; this.badge=icon; this.prefs=prefs; this.smoke=smoke;
             art.CasualGlasses=prefs.CasualGlasses;
+            art.CasualBeret=prefs.CasualBeret;
             motion=new Motion(prefs);
             this.startHidden=startHidden;
             if(!smoke) mail=new OutlookWatch(Path.Combine(Preferences.Folder,"Outlook"));
@@ -49,6 +50,7 @@ namespace ShinkuPet
             Size=render.Frame.Size;
             if(prefs.Placed) Location=Fit(new Point(prefs.X,prefs.Y));
             else Home();
+            StartPositionMemory();
             if(smoke) Location=new Point(SystemInformation.VirtualScreen.Left-1400,SystemInformation.VirtualScreen.Top-1400);
 
             BuildMenu();
@@ -149,7 +151,7 @@ namespace ShinkuPet
         private void UpdateFrameRate(long t)
         {
             input.Sleeping=motion.Sleeping(t);
-            int rate=input.Sleeping ? 125 :
+            int rate=(snapStart>=0 || fade.Animating) ? 16 : input.Sleeping ? 125 :
                 (motion.Board.Animating || render.Panel.Moving || render.EyesMoving || t<motion.Until || motion.TouchStart>=0) ? 16 :
                 motion.Bubbles.Count!=0 || render.AnimatingPose ? 24 : render.FloatingHearts ? 32 : 52;
             if(timer.Interval!=rate) timer.Interval=rate;
@@ -159,7 +161,7 @@ namespace ShinkuPet
         {
             if(Suppressed) return;
             long t=Now;
-            if(!smoke) KeepOnScreen();
+            if(!smoke) { StepSnap(t); KeepOnScreen(); }
             if(motion.Board.Active)
             {
                 var centre=new Point(Left+Width/2,Top+Height/2);
@@ -172,7 +174,10 @@ namespace ShinkuPet
             if(!smoke && Interactive && prefs.MouseMotion && prefs.Outfit!=3 && !motion.Board.Active &&
                 !motion.Holding && motion.TouchStart<0 && demo<0)
                 pointer=PointToClient(Control.MousePosition);
-            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys,prefs.Headset,pointer) || force) Present(render.Frame);
+            bool opacityChanged=fade.Update(!smoke && Interactive && Through && prefs.SmartFade &&
+                Bounds.Contains(Control.MousePosition),t);
+            if(render.Draw(prefs.Outfit,t,prefs.ShowGameKeys,prefs.Headset,pointer) || opacityChanged || force)
+                Present(render.Frame,fade.Alpha);
             if(motion.Board.Active || motion.Bubbles.Count==0 || !Visible)
             {
                 if(bubbles.Visible) bubbles.Hide();
@@ -190,16 +195,21 @@ namespace ShinkuPet
             }
             var bounds=new Rectangle(x,y,w,h);
             if(bubbles.Bounds!=bounds) bubbles.Bounds=bounds;
-            bubbles.Present(overlay);
+            bubbles.Present(overlay,fade.Alpha);
             if(!bubbles.Visible) bubbles.Show(this);
         }
 
         private void Save()
         {
             if(smoke) return;
-            var position=desktopPosition ?? Location;
+            var position=desktopPosition ?? (snapStart>=0 ? snapTo : Location);
             prefs.X=position.X; prefs.Y=position.Y;
-            try { prefs.Save(Preferences.Config); }
+            try
+            {
+                prefs.Save(Preferences.Config);
+                RecordPosition(false);
+                positions.Save(PositionFile);
+            }
             catch(Exception ex)
             {
                 if(!warned)
@@ -261,9 +271,11 @@ namespace ShinkuPet
 
         private void Home()
         {
+            snapStart=-1;
             desktopPosition=null;
             Rectangle work=Screen.PrimaryScreen.WorkingArea;
             Location=new Point(work.Right-Width-12,work.Bottom-Height-12);
+            RecordPosition(true);
         }
 
         // Only the standing sprite has transparent space to spare at the sides.
@@ -308,6 +320,7 @@ namespace ShinkuPet
 
         private void Rebuild()
         {
+            StepSnap(long.MaxValue);
             if(desktopPosition.HasValue){ Location=desktopPosition.Value; desktopPosition=null; }
             int x=Left+Width/2,y=Bottom;
             render.Dispose();
@@ -328,6 +341,7 @@ namespace ShinkuPet
             base.OnMouseDown(e);
             if(e.Button!=MouseButtons.Left || Suppressed || menuActive || dialog || Through) return;
             StopDemo();
+            snapStart=-1;
             down=Control.MousePosition;
             origin=Location;
             motion.NoteInput(Now);
@@ -352,16 +366,10 @@ namespace ShinkuPet
             if(!motion.Dragging && Math.Abs(dx)+Math.Abs(dy)<=6) return;
             motion.Dragging=true;
             var requested=new Point(origin.X+dx,origin.Y+dy);
-            Point next;
-            if(motion.Board.Active)
-            {
-                // Follow the monitor under the cursor even when the desk is
-                // pinned at a shared edge. Discard excess travel on each axis
-                // so reversing direction moves the desk immediately.
-                next=FitToWorkArea(requested,Screen.FromPoint(p).WorkingArea,Size,0);
-                down.Offset(requested.X-next.X,requested.Y-next.Y);
-            }
-            else next=Fit(requested);
+            // Keep crossing between monitors possible even with the frame
+            // pinned to an edge. Discard excess travel for instant reversal.
+            var next=FitToWorkArea(requested,Screen.FromPoint(p).WorkingArea,Size,motion.Board.Active ? 0 : prefs.Size/11);
+            down.Offset(requested.X-next.X,requested.Y-next.Y);
             if(next==Location) return;
             desktopPosition=null;
             Location=next;
@@ -388,7 +396,7 @@ namespace ShinkuPet
             motion.Dragging=false;
             motion.TouchStart=-1;
             if(Capture) Capture=false;
-            if(moved) { motion.EndDrag(t); Save(); }
+            if(moved) { motion.EndDrag(t); Settle(t); RecordPosition(true); Save(); }
             else if(released && !motion.Board.Active)
             {
                 if(pat && !motion.Fixed) motion.UsingPad=false;

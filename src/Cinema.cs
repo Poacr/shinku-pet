@@ -40,23 +40,26 @@ namespace ShinkuPet
             // GetClientRect always has a zero origin. Exclude window borders,
             // title bars and shadows by checking just the client area.
             if(h==IntPtr.Zero || process==null || IsIconic(h) || !GetClientRect(h,out client) ||
-                !ClientToScreen(h,ref origin) || !Covers(new Rectangle(origin,client.Size),screen)) return false;
-            if(Player(process)) return true;
+                !ClientToScreen(h,ref origin) || !Covers(new Rectangle(origin,client.Size),screen)) return pause.Hold(h,false,false,now);
             string browser=process.ToLowerInvariant();
-            if(!Browser(browser,null)) return false;
+            bool player=Player(process);
+            if(!player && !Browser(browser,null)) return pause.Hold(h,false,false,now);
 
+            if(now-refreshAt>1500) { session=null; pause.Hold(h,false,false,now); }
             if(pending!=null && pending.IsCompleted)
             {
-                playing=pending.Result;
+                session=pending.Result;
                 pending=null;
             }
             if(pending==null && now>=refreshAt && !unavailable)
             {
-                if(now-refreshAt>1500) playing=null;
                 pending=Task.Run(()=>PlayingApp());
                 refreshAt=now+1000;
             }
-            return playing!=null && Browser(browser,playing);
+            // A native player or a slide show may not publish a system media
+            // session. Preserve fullscreen detection for those applications.
+            bool match=session!=null && (player ? session.App.Contains(browser) : Browser(browser,session.App));
+            return pause.Hold(h,true,match ? session.Playing : player,now);
         }
 
         // Browser F11 is not enough. Require a matching active system media
@@ -74,8 +77,10 @@ namespace ShinkuPet
             }
         }
 
-        private Task<string> pending;
-        private string playing;
+        private readonly CinemaPause pause=new CinemaPause();
+        private sealed class Playback { public string App; public bool Playing; }
+        private Task<Playback> pending;
+        private Playback session;
         private long refreshAt;
         private bool unavailable;
         private object manager;
@@ -83,7 +88,7 @@ namespace ShinkuPet
 
         // The .NET Framework app also runs on Windows editions without the
         // optional media API. Load WinRT lazily and keep COM off the UI thread.
-        private string PlayingApp()
+        private Playback PlayingApp()
         {
             try
             {
@@ -104,10 +109,10 @@ namespace ShinkuPet
                 if(session==null) return null;
                 var getInfo=current.ReturnType.GetMethod("GetPlaybackInfo");
                 var info=getInfo.Invoke(session,null);
-                if(info==null || getInfo.ReturnType.GetProperty("PlaybackStatus").GetValue(info).ToString()!="Playing")
-                    return null;
+                if(info==null) return null;
+                string status=getInfo.ReturnType.GetProperty("PlaybackStatus").GetValue(info).ToString();
                 var app=current.ReturnType.GetProperty("SourceAppUserModelId").GetValue(session) as string;
-                return app==null ? null : app.ToLowerInvariant();
+                return String.IsNullOrEmpty(app) ? null : new Playback { App=app.ToLowerInvariant(), Playing=status=="Playing" };
             }
             catch(Exception)
             {
@@ -116,6 +121,22 @@ namespace ShinkuPet
                 unavailable=manager==null;
                 return null;
             }
+        }
+    }
+
+    // Never carry a paused session over a foreground-window or screen change.
+    internal sealed class CinemaPause
+    {
+        private IntPtr active;
+        private long since=-1;
+        public bool Hold(IntPtr window,bool full,bool playing,long now)
+        {
+            if(!full || active!=window) { active=IntPtr.Zero; since=-1; }
+            if(!full || window==IntPtr.Zero) return false;
+            if(playing) { active=window; since=-1; return true; }
+            if(active==IntPtr.Zero) return false;
+            if(since<0) since=now;
+            return now-since<4000;
         }
     }
 
@@ -211,6 +232,7 @@ namespace ShinkuPet
                 }
             }
             base.WndProc(ref m);
+            if(m.Msg==0x007e || (m.Msg==0x001a && m.WParam==new IntPtr(0x2f))) DisplayChanged();
         }
     }
 }

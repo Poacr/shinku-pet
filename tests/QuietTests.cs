@@ -74,8 +74,8 @@ namespace ShinkuPet
         {
             string label=" (outfit "+id+")";
             var start=Feather.Center(0,id);
-            var cheek=Feather.Center(.6f,id);
-            var end=Feather.Center(.83f,id);
+            var cheek=Feather.Center(.52f,id);
+            var end=Feather.Center(.73f,id);
             Check(start.Y<0 && cheek.X>50 && cheek.Y>180 && cheek.Y<225 &&
                 end.X<cheek.X && end.Y>275,"upper left, cheek, then past hair"+label);
             Check(Feather.Look(0,id).IsEmpty && Feather.Look(1,id).IsEmpty,"neutral gaze at both ends"+label);
@@ -83,7 +83,7 @@ namespace ShinkuPet
             for(int ms=0;ms<Feather.Duration;ms+=40)
             {
                 var p=Feather.Center(ms/(float)Feather.Duration,id);
-                Check(p.X>0 && p.X<90 && p.Y>=y && p.Y-y<5,"continuous descent"+label);
+                Check(p.X>0 && p.X<90 && p.Y>=y && p.Y-y<6,"continuous descent"+label);
                 y=p.Y;
             }
 
@@ -105,8 +105,8 @@ namespace ShinkuPet
                     Check(Same(idle.Frame,watch.Frame,new Rectangle(133,250,80,67)),"hands stay at rest"+label);
                     var u=ms/(float)Feather.Duration;
                     bool plume=!Same(idle.Frame,watch.Frame,new Rectangle(0,0,100,320));
-                    if(u==0 || u>.95f) Check(!plume,"no residual feather"+label);
-                    if(u>.1f && u<.85f) Check(plume,"visible feather"+label);
+                    if(u==0 || u>.84f) Check(!plume,"no residual feather"+label);
+                    if(u>.1f && u<.72f) Check(plume,"visible feather"+label);
                     if(i==6 || i==24) GazeTests.CheckFeather(idle.Frame,watch.Frame,id,i==6);
                 }
                 Check(watch.Draw(id,Feather.Duration),"return to standing"+label);

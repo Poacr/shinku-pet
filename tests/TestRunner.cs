@@ -26,6 +26,10 @@ namespace ShinkuPet
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             InputTests.Run();
+            DesktopTests.Run();
+            LifeScenesTests.Run();
+            ReviewTests.Run();
+            WardrobeTests.Run();
             GameProfileTests.Run();
             FacingTests.Run();
             FocusTests.Run();

@@ -135,7 +135,7 @@ namespace ShinkuPet
             // rigid object. Do not scale the nib or the outline.
             var pen=g.Save();
             g.TranslateTransform(81.5f,173);
-            g.RotateTransform(-28);
+            g.RotateTransform(-28); g.ScaleTransform(.74f,1);
             Paint(g,Path(0,0, -1,0,-9,24,-9,25, -9,53,-9,87,-9,119,
                 -9,132,9,132,9,119, 9,87,9,48,9,25, 8,21,1,0,0,0),
                 0xffdf41,0xffb50b,2.2f);

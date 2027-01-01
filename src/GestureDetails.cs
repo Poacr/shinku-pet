@@ -14,7 +14,7 @@ namespace ShinkuPet
             return f*f*(3-2*f);
         }
 
-        private enum Part { Glasses, Sleeves, Gift }
+        private enum Part { Sleeves, Gift }
 
         // The last sample is also the permanent drawing for the rest of the slot.
         public static float End(string pose)
@@ -43,15 +43,6 @@ namespace ShinkuPet
                     float lift=Ease(progress,0,End(pose));
                     if(lift>0) Move(g,source,new Rectangle(51,193,190,127),lift,Part.Gift);
                 }
-                else if(pose=="study")
-                {
-                    float push=Ease(progress,.01f,.18f);
-                    if(push>0)
-                    {
-                        Move(g,source,new Rectangle(35,126,207,148),push,Part.Glasses);
-                        Reflection(g,push,Ease(progress,.06f,End(pose)));
-                    }
-                }
                 else if(pose=="pout")
                 {
                     float squeeze=Ease(progress,.01f,End(pose));
@@ -65,7 +56,6 @@ namespace ShinkuPet
         [ThreadStatic] private static int[] pixels;
 
         // Smoothly pin the edges of the patch to the untouched hair and collar.
-        // The fingertip and rim share a lift, the wrist follows, and the cuff stays put.
         // For folded arms the elbows instead tuck in towards the crossing sleeves.
         private static void Move(Graphics g,Bitmap source,Rectangle box,float amount,Part part)
         {
@@ -92,14 +82,7 @@ namespace ShinkuPet
                         {
                             int x=i+box.X;
                             float dx,dy;
-                            if(part==Part.Glasses)
-                            {
-                                float lift=amount*Ease(x,39,73)*Ease(x,237,209)*Ease(y,130,174);
-                                lift*=Ease(y,230+40*Ease(x,123,86),201);
-                                dx=lift;
-                                dy=-lift*(3+Ease(x,180,80));
-                            }
-                            else if(part==Part.Gift)
+                            if(part==Part.Gift)
                             {
                                 dx=0;
                                 dy=-4*amount*Ease(i,0,32)*Ease(i,w-2,w-38)*Ease(j,0,27)*Ease(j,h-2,h-15);
@@ -140,20 +123,5 @@ namespace ShinkuPet
             return rb|ga;
         }
 
-        private static void Reflection(Graphics g,float push,float sweep)
-        {
-            if(sweep<=0 || sweep>=1) return;
-            var white=Color.FromArgb((int)(92*Math.Sin(Math.PI*sweep)),Color.White);
-            using(var lens=new GraphicsPath())
-            using(var bright=new Pen(white,5))
-            using(var thin=new Pen(white,1.7f))
-            {
-                lens.AddEllipse(155+push,162-3*push,52,34);
-                g.SetClip(lens,CombineMode.Intersect);
-                float x=177+32*sweep;
-                g.DrawLine(bright,x,149,x-24,204);
-                g.DrawLine(thin,x+7,149,x-17,204);
-            }
-        }
     }
 }

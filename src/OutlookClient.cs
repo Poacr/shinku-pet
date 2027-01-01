@@ -199,8 +199,8 @@ namespace ShinkuPet
         private static string Request(string url,string bearer,string form,CancellationToken cancel)
         {
             cancel.ThrowIfCancellationRequested();
-            // csc.exe emits a legacy CLR target. Let Windows negotiate modern TLS.
-            ServicePointManager.SecurityProtocol=SecurityProtocolType.SystemDefault;
+            // The standalone .NET Framework build must use the same TLS setting as UpdateCheck.
+            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             var req=(HttpWebRequest)WebRequest.Create(url);
             req.AllowAutoRedirect=false;
             req.CachePolicy=new RequestCachePolicy(RequestCacheLevel.NoCacheNoStore);

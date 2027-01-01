@@ -273,13 +273,22 @@ namespace ShinkuPet
         private Gesture current;
         private long gapStart, startsAt = -1;
         private bool deferred;
+        private readonly Func<DateTime> localTime;
+        private readonly Random occasions;
+        private readonly string[] recent=new string[5];
+        private Gesture trial;
+        private long trialStart;
 
-        public Motion(Preferences prefs=null) : this(Guid.NewGuid().GetHashCode(),prefs) { }
-        internal Motion(int seed, Preferences prefs=null)
+        public Motion(Preferences prefs=null) : this(Guid.NewGuid().GetHashCode(),prefs,() => DateTime.Now) { }
+        // A caller replaying a recorded seed may also supply its local calendar.
+        // With no wall clock the original shuffle runs independently of the date.
+        internal Motion(int seed, Preferences prefs=null,Func<DateTime> clock=null)
         {
             settings=prefs ?? new Preferences();
             random = new Random(seed);
             timing = new Random(seed ^ 0x5ab17);
+            localTime=clock;
+            occasions=new Random(seed ^ 0x39942);
             featherAfter = timing.Next(360,601)*1000L;
             sets = new[]{daily,Set("flower",6100),Set("adjust",3400),null,Set("cocoa",9600)};
             gestures = daily;
@@ -305,11 +314,56 @@ namespace ShinkuPet
 
         private void StartGap(long t)
         {
+            trial=default(Gesture);
             gapStart = t;
             blinks.Clear();
             startsAt = -1;
             current = default(Gesture);
             deferred = false;
+        }
+
+        // Trial playback has a separate timeline from the live desktop. Rest
+        // poses need progress but must not receive the active-click movement.
+        internal void Preview(string pose,long t,int duration)
+        {
+            Clear(t);
+            NoteInput(t);
+            trialStart=t;
+            trial=new Gesture(pose,Math.Max(1,duration));
+        }
+
+        // Optional slots leave the existing shuffle intact. Sample the local
+        // time once at the start so a clock change cannot cut a pose in half.
+        private Gesture Choose(int outfit,out bool extra)
+        {
+            extra=false;
+            Gesture scheduled=gestures[next];
+            if(localTime==null) return scheduled;
+            DateTime now=localTime();
+            int hour=now.Hour,roll=occasions.Next(100);
+            Gesture bonus=default(Gesture);
+            if(roll<16)
+            {
+                if(hour>=12 && hour<17)
+                    bonus=occasions.Next(2)==0 ? new Gesture("tea",9000) : new Gesture("read",15000);
+                else if(hour>=17 && hour<20 && outfit!=2)
+                    bonus=new Gesture("horizon",5400);
+                else if(outfit==0 && hour>=5 && hour<10)
+                    bonus=new Gesture("rub",3200);
+                else if(outfit==0 && (hour>=22 || hour<5))
+                    bonus=new Gesture("yawn",4400);
+            }
+            else if(roll<28)
+            {
+                if(outfit==0) bonus=new Gesture("diary",8200);
+                if(outfit==1) bonus=new Gesture("butterfly",6400);
+            }
+            extra=bonus.Name!=null && recent[outfit]!=bonus.Name && scheduled.Name!=bonus.Name &&
+                startsAt+bonus.Duration<=lastInput+SleepAfter;
+            if(extra) return bonus;
+            if(outfit==Art.Christmas && now.Month==12 && now.Day==25 && scheduled.Name=="cocoa")
+                return new Gesture("gift",6200);
+            return scheduled;
         }
 
         private string RestPose(long t, int outfit, out float progress)
@@ -349,12 +403,19 @@ namespace ShinkuPet
                         current=new Gesture("feather",Feather.Duration);
                         featherAfter=startsAt+timing.Next(720,1201)*1000L;
                     }
-                    else if (startsAt + gestures[next].Duration > lastInput + SleepAfter)
+                    else
                     {
-                        deferred = true;
-                        break;
+                        bool extra;
+                        Gesture chosen=Choose(outfit,out extra);
+                        if(startsAt + chosen.Duration > lastInput + SleepAfter)
+                        {
+                            deferred = true;
+                            break;
+                        }
+                        if(!extra) ++next;
+                        recent[outfit]=chosen.Name;
+                        current=chosen;
                     }
-                    else current = gestures[next++];
                 }
                 if (t < startsAt + current.Duration)
                 {
@@ -418,6 +479,11 @@ namespace ShinkuPet
         internal string Resolve(long t, int outfit, out float progress)
         {
             progress = -1f;
+            if(trial.Name!=null && t>=trialStart && t<trialStart+trial.Duration)
+            {
+                progress=(t-trialStart)/(float)trial.Duration;
+                return trial.Name;
+            }
             if (Sleeping(t)) { progress=0; return "sleep"; }
             if (Board.Active) return "type";
             if (Dragging) return Holding ? "surprise" : "peek";

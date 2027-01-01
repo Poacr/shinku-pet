@@ -9,29 +9,41 @@ namespace ShinkuPet
     internal sealed class Feather : IDisposable
     {
         public const int Duration=5400;
+        internal bool Right {get;set;}
+        private static float Phase(float t,bool right)
+        {
+            float raw=Math.Min(1,t/.858f);
+            return raw+(right?.016f:-.009f)*(float)Math.Sin(2*Math.PI*raw);
+        }
         private static float Ease(float u,float a,float b)
         {
             return QuietMotion.Ease((u-a)/(b-a));
         }
 
-        internal static PointF Center(float u,int outfit)
+        internal static PointF Center(float u,int outfit,bool right=false)
         {
             // A soft pendulum follows the left ribbon, tucks in beside
             // the cheek, and floats back out along the ends of the hair.
             float top=outfit==Art.Christmas ? -68 : outfit==2 ? -39 : -23;
-            float v=Math.Min(1,u/.943f);
+            float v=Math.Min(1,Phase(u,right)/.943f);
             float fall=v*.76f+Ease(v,0,1)*.24f-.012f*(float)Math.Sin(v*Math.PI*6);
             float x=25 + 29*Ease(v,0,.177f) - 32*Ease(v,.177f,.349f)
                 + 38*Ease(v,.349f,.505f) - 9*Ease(v,.505f,.60f)
                 + 30*Ease(v,.6f,.70f) - 43*Ease(v,.70f,.899f) + 15*Ease(v,.90f,1);
+            if(right) x=320-x+6*(float)Math.Sin(v*12);
+            else x+=4*(float)Math.Sin(15*v);
+            // Leave one crystal radius plus antialiasing room along both
+            // edges, even during the standing pose's breathing motion.
+            if(outfit==Art.Christmas)
+                return new PointF(x,-43+344*fall);
             return new PointF(x,top+(330-top)*fall);
         }
 
-        internal static PointF Look(float u,int outfit)
+        internal static PointF Look(float u,int outfit,bool right=false)
         {
-            var p=Center(u,outfit);
+            var p=Center(u,outfit,right);
             float y0=outfit==1 ? 165 : outfit==2 ? 169 : outfit==Art.Christmas ? 162 : 158;
-            float focus=Ease(u,0,.124f)*(1-Ease(u,.883f,1));
+            float focus=Ease(u,.01f,.116f)*(1-Ease(u,.885f,1));
             double x=p.X-168, y=p.Y-y0;
             double span=Math.Sqrt(x*x+y*y+55*55);
             return new PointF((float)(focus*(outfit==2 ? 4.45 : 7.42)*x/span),
@@ -73,11 +85,13 @@ namespace ShinkuPet
 
         public void Paint(Graphics g,float u,int outfit,float scale)
         {
-            float opacity=Ease(u,.012f,.084f)*(1-Ease(u,.844f,.944f));
+            float phase=Phase(u,Right);
+            float opacity=Ease(phase,.012f,.084f)*(1-Ease(phase,.844f,.944f));
             if(opacity<=0) return;
-            position[0]=Center(u,outfit);
+            position[0]=Center(u,outfit,Right);
             // The vane turns a little before each reversal of the drift.
-            float roll=(float)(27*Math.Sin(u*17.8+.9)+9*Math.Sin(u*8.1-.4)-10);
+            u=phase;float roll=(float)(27*Math.Sin(u*17.8+.9)+9*Math.Sin(u*8.1-.4)-10);
+            roll=Right ? 13-roll*.8f : roll+6*(float)Math.Sin(22*u);
             float tilt=1-.19f*(float)Math.Pow(Math.Sin(u*12+.4),2);
             // Downsample only the moving feather, independently of the sprite.
             g.TransformPoints(CoordinateSpace.Device,CoordinateSpace.World,position);
@@ -99,10 +113,23 @@ namespace ShinkuPet
                 ink.PixelOffsetMode=PixelOffsetMode.Half;
                 ink.TranslateTransform(ss*(position[0].X-x),ss*(position[0].Y-y));
                 ink.ScaleTransform(ss*scale,ss*scale);
-                ink.RotateTransform(roll);
-                ink.ScaleTransform(.94f,1.07f*tilt);
-                ink.TranslateTransform(2,0);
-                Plume(ink);
+                if (outfit==Art.Christmas)
+                {
+                    // The crystal turns smoothly in the draft. Its flatter face
+                    // tilts slightly rather than folding over like a vane.
+                    float spin=(Right?-1:1)*(float)(17+102*u+8*Math.Sin(12*u));
+                    ink.RotateTransform(-14);
+                    ink.ScaleTransform(1, .96f+.04f*(float)Math.Cos(u*16));
+                    ink.RotateTransform(spin+14);
+                    Crystal(ink);
+                }
+                else
+                {
+                    ink.RotateTransform(roll);
+                    ink.ScaleTransform(.94f,1.07f*tilt);
+                    ink.TranslateTransform(2,0);
+                    Plume(ink);
+                }
             }
             var saved=g.Save();
             g.ResetTransform();
@@ -115,6 +142,42 @@ namespace ShinkuPet
                 g.DrawImage(cel,new Rectangle(x,y,2*d,2*d),0,0,side,side,GraphicsUnit.Pixel,ia);
             }
             g.Restore(saved);
+        }
+
+        private static void Crystal(Graphics g)
+        {
+            // Paint all six outlines first, so the joints stay clear at 1x.
+            using(var limb=new GraphicsPath())
+            using(var shadow=new Pen(Color.FromArgb(56,60,71,131),6.35f))
+            using(var rim=new Pen(Color.FromArgb(217,87,128,175),5.1f))
+            using(var snow=new Pen(Color.FromArgb(242,253,255),3.14f))
+            using(var frost=new Pen(Color.FromArgb(192,228,253),.83f))
+            using(var white= new SolidBrush(Color.White))
+            using(var blue= new SolidBrush(Color.FromArgb(145,199,237)))
+            {
+                limb.AddLine(0,0,0,-21.8f);
+                limb.StartFigure();
+                limb.AddLines(new[]{new PointF(-5.6f,-18.5f),new PointF(0,-13),new PointF(5.6f,-18.5f)});
+                limb.StartFigure();
+                limb.AddLines(new[]{new PointF(-4.33f,-7.5f),new PointF(0,-6),new PointF(4.33f,-7.5f)});
+                foreach(var pen in new[]{shadow,rim,snow,frost})
+                {
+                    pen.StartCap=pen.EndCap=LineCap.Round;
+                    pen.LineJoin=LineJoin.Round;
+                    var state=g.Save();
+                    if(pen==shadow) g.TranslateTransform(0,.65f);
+                    if(pen==frost) g.TranslateTransform(.22f,.22f);
+                    for(int i=0;i<6;i++)
+                    {
+                        g.DrawPath(pen,limb);
+                        g.RotateTransform(60);
+                    }
+                    g.Restore(state);
+                }
+                g.FillEllipse(white,-4.45f,-4.45f,8.9f,8.9f);
+                g.FillEllipse(blue,-2.95f,-2.95f,5.9f,5.9f);
+                g.FillEllipse(white,-1.43f,-1.43f,2.86f,2.86f);
+            }
         }
 
         private static void Plume(Graphics g)

@@ -369,8 +369,10 @@ namespace ShinkuPet
                     int click = end - 1;
                     renderer.Draw(outfit, click - 1);
                     motion.Mouse("right", click);
-                    Check(renderer.Draw(outfit, click) && !renderer.AnimatingPose &&
+                    Check(renderer.Draw(outfit, click) && !renderer.FloatingHearts &&
                         motion.Pose(click, outfit) == "right", "click interrupts " + pose);
+                    renderer.Draw(outfit,click+168);
+                    Check(!renderer.AnimatingPose,"outgoing action did not settle after "+pose);
                 }
             }
             Check(seen.Count == count, "all gestures can be first for outfit " + outfit);

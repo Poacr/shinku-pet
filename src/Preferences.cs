@@ -10,7 +10,7 @@ namespace ShinkuPet
     internal sealed class Preferences
     {
         public int X, Y, Size = 200, Outfit;
-        public bool CasualGlasses = true;
+        public bool CasualGlasses = true, CasualBeret = true, SmartFade = true, EdgeSnap = true;
         public bool First = true, Placed, Locked, Through, Fixed, Paused, Keyboard, Labels, Pad = true;
         public bool AutoGame = true, MouseMotion = true, GameKeys, Cinema = true;
         // Round-trip the legacy field for users who go back to 1.5. It never changes hit testing.
@@ -64,6 +64,9 @@ namespace ShinkuPet
             if(kv.TryGetValue("Size",out n) && Array.IndexOf(Sizes,n)>=0) p.Size=n;
             if(kv.TryGetValue("Outfit",out n) && n>=0 && n<=4) p.Outfit=n;
             p.CasualGlasses=!kv.TryGetValue("CasualGlasses",out n) || n!=0;
+            p.CasualBeret=!kv.TryGetValue("CasualBeret",out n) || n!=0;
+            p.SmartFade=!kv.TryGetValue("SmartFade",out n) || n!=0;
+            p.EdgeSnap=!kv.TryGetValue("EdgeSnap",out n) || n!=0;
             p.Paused=kv.TryGetValue("Paused",out n) && n==1;
             p.Locked=kv.TryGetValue("Locked",out n) && n==1;
             p.Through=kv.TryGetValue("Through",out n) && n==1;
@@ -100,6 +103,9 @@ namespace ShinkuPet
                 "AutoGame="+(AutoGame?1:0), "GameThrough="+(legacyGameThrough?1:0), "MouseMotion="+(MouseMotion?1:0),
                 "GameKeys="+(GameKeys?1:0), "Headset="+(Headset?1:0), "GameMouseMotion="+(GameMouseMotion?1:0)
             };
+            if(!CasualBeret) lines.Add("CasualBeret=0");
+            if(!SmartFade) lines.Add("SmartFade=0");
+            if(!EdgeSnap) lines.Add("EdgeSnap=0");
             if(!Cinema) lines.Add("Cinema=0");
             if(!CasualGlasses) lines.Add("CasualGlasses=0");
             if(GameFacing!=Facing.Mode.Auto) lines.Add("GameFacing="+(int)GameFacing);
@@ -111,6 +117,16 @@ namespace ShinkuPet
             File.WriteAllLines(tmp,lines);
             if(File.Exists(path)) File.Replace(tmp,path,null);
             else File.Move(tmp,path);
+        }
+
+        // Motion keeps a reference to these settings. Restore into that same object.
+        internal void Apply(Preferences source)
+        {
+            if(source==null) throw new ArgumentNullException("source");
+            const System.Reflection.BindingFlags fields=System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            foreach(var field in typeof(Preferences).GetFields(fields))
+                field.SetValue(this,field.GetValue(source));
         }
 
         public static bool Startup

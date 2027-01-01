@@ -83,7 +83,7 @@ namespace ShinkuPet
         private int revision=-1, generation=-1, costume=-1;
         internal bool FaceRight { get; set; }
         internal bool ReverseDevices { get; set; }
-        private bool lastRight,lastReverse,noGlasses;
+        private bool lastRight,lastReverse,noGlasses,noBeret;
         private bool KeyboardRight {get {return ReverseDevices!=FaceRight;}}
         private float KeyboardOffset {get {return KeyboardRight?87:0;}}
         private float PadOffset {get {return KeyboardRight?-150:0;}}
@@ -174,6 +174,57 @@ namespace ShinkuPet
         private static readonly Lazy<Bitmap> atlas=new Lazy<Bitmap>(()=>ReadSide("game-focused.png"));
         private static readonly Lazy<Bitmap> relaxed=new Lazy<Bitmap>(()=>ReadSide("game-calm.png"));
         private static readonly Lazy<Bitmap> bare=new Lazy<Bitmap>(()=>ReadSide("game-bare.png"));
+        // Resolve the same expression and headset state with either crown.
+        private static readonly Lazy<Bitmap> hairHeadset=new Lazy<Bitmap>(()=>Crown(relaxed.Value,true));
+        private static readonly Lazy<Bitmap> hairFree=new Lazy<Bitmap>(()=>Crown(bare.Value,false));
+        private static Bitmap Crown(Bitmap original,bool headset){
+            var copy=(Bitmap)original.Clone();
+            WithoutBeret(copy,headset);
+            return copy;
+        }
+        private static void WithoutBeret(Bitmap sheet,bool headset)
+        {
+            const int top=638, left=83, width=504;
+            using(var donor=sheet.Clone(new Rectangle(left,0,width,156),System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            using(var fill=Graphics.FromImage(sheet))
+            {
+                fill.CompositingMode=CompositingMode.SourceCopy;
+                fill.FillRectangle(Brushes.Transparent,left,top-18,width,18);
+                fill.DrawImageUnscaled(donor,left,top);
+            }
+            for(int y=156;y<=244;y++)
+            for(int x=left;x<left+width;x++)
+            {
+                float mid=QuietMotion.Ease((x-263)/68f);
+                float outer=QuietMotion.Ease((x-449)/29f);
+                float end=184+mid*30+outer*24;
+                float gain=QuietMotion.Ease((end+4-y)/8);
+                if(gain==0) continue;
+                // Follow the actual hinge, not the cap margin behind the band.
+                // Align both sides before meeting the earpiece. The red loop
+                // is carried intact down to the straight part of the ribbon.
+                float dx=2*QuietMotion.Ease((x-152)/31f)+mid*2;
+                if(headset) dx+=-13*QuietMotion.Ease((x-344)/65f)+3*QuietMotion.Ease((x-423)/31f);
+                else dx+=3*QuietMotion.Ease((x-344)/41f)-13*QuietMotion.Ease((x-389)/48f);
+                dx+=2*QuietMotion.Ease((x-490)/28f);
+                dx*=1-QuietMotion.Ease((x-557)/24f);
+                float offset=dx*QuietMotion.Ease((y-156)/(24+mid*29+outer*24));
+                int first=x+(int)Math.Floor(offset);
+                float t=offset-(float)Math.Floor(offset);
+                Color c=sheet.GetPixel(first,y);
+                if(t!=0) c=Blend(c,sheet.GetPixel(first+1,y),t);
+                if(gain<1) c=Blend(sheet.GetPixel(x,top+y),c,gain);
+                sheet.SetPixel(x,top+y,c);
+            }
+        }
+        private static Color Blend(Color a,Color b,float t)
+        {
+            float k=a.A*(1-t),j=b.A*t,sum=k+j;
+            if(sum<.5f) return Color.Transparent;
+            return Color.FromArgb((int)(sum+.5f),(int)((a.R*k+b.R*j)/sum+.5f),
+                (int)((a.G*k+b.G*j)/sum+.5f),(int)((a.B*k+b.B*j)/sum+.5f));
+        }
+
         private static Bitmap ReadSide(string name){
             using(var file=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
             using(var image=new Bitmap(file))
@@ -188,11 +239,11 @@ namespace ShinkuPet
         // Reuse one torso and one headset in every expression. Soften only
         // the borders in the fringe and cheeks when registering the old eyes.
         private const int UnframedSlot=5;
-        private static readonly Bitmap[] serious=new Bitmap[UnframedSlot+1];
-        private static readonly Bitmap[] blinking=new Bitmap[UnframedSlot+1];
+        private static readonly Bitmap[] serious=new Bitmap[UnframedSlot+3];
+        private static readonly Bitmap[] blinking=new Bitmap[UnframedSlot+3];
         private Bitmap SeriousLayer(int outfit,bool partial,int ox,int oy) {
             var cache=partial?blinking:serious;
-            int slot=noGlasses?UnframedSlot:outfit;
+            int slot=noBeret ? (noGlasses?7:6) : noGlasses?UnframedSlot:outfit;
             if(cache[slot]!=null)return cache[slot];
             int x=outfit==1||outfit==4?617:0;
             int y=outfit==4?641:outfit==2?638:0;
@@ -216,6 +267,7 @@ namespace ShinkuPet
                         float u=132+col;
                         float width=QuietMotion.Ease((u-139)/20)*QuietMotion.Ease((373-u)/14);
                         float height=QuietMotion.Ease((v-167)/45)*QuietMotion.Ease((360-v)/12);
+                        if(noBeret) height*=QuietMotion.Ease((v-215)/30);
                         float mouth=QuietMotion.Ease((v-339)/14)*QuietMotion.Ease((383-v)/8)*QuietMotion.Ease((45-Math.Abs(u-242))/19);
                         if(partial)
                         {
@@ -355,7 +407,8 @@ namespace ShinkuPet
             bool focused=face%8!=0;
             if(outfit==1)u=616;
             var source=new Rectangle(83+u,v-((v==0)?0:18),504,572);
-            g.DrawImage(wearing?relaxed.Value:bare.Value,new Rectangle(83,v==0?0:-18,504,572),source,GraphicsUnit.Pixel);
+            var body=noBeret ? (wearing?hairHeadset.Value:hairFree.Value) : (wearing?relaxed.Value:bare.Value);
+            g.DrawImage(body,new Rectangle(83,v==0?0:-18,504,572),source,GraphicsUnit.Pixel);
             if(noGlasses) ClearRims(g,wearing ? clearEyes.Value : clearBareEyes.Value);
             if(focused) FocusedFace(g,outfit,face/8);
             Expression(g,face,u,v);
@@ -378,8 +431,10 @@ namespace ShinkuPet
             int face=8*Math.Max(blink,(int)Math.Round(close*8))+(focus>=.5f?6:0);
             faceMoving=input.Face.Animating||input.FocusAnimating;
             bool unframed=outfit==2 && !art.CasualGlasses;
+            bool uncovered=outfit==2 && !art.CasualBeret;
             if(!layout && FaceRight==lastRight && ReverseDevices==lastReverse && show==labels && costume==outfit && wearing==headset && !handMoving && !keyMoving && input.Revision==revision &&
-               lift==lastLift && lastFace==face && noGlasses==unframed) return false;
+               lift==lastLift && lastFace==face && noGlasses==unframed && noBeret==uncovered) return false;
+            noBeret=uncovered;
             noGlasses=unframed;
             bool orientationChanged=lastRight!=FaceRight || lastReverse!=ReverseDevices;
             lastRight=FaceRight;lastReverse=ReverseDevices;wearing=headset;

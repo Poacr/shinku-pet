@@ -217,8 +217,8 @@ namespace ShinkuPet
             var state=g.Save();
             bool tilted=pose=="sleep";
             bool smile=pose=="love";
-            g.TranslateTransform(tilted?134:smile?142:154,tilted?51:smile?34:31);
-            g.RotateTransform(tilted?-17:smile?-10:-4);
+            g.TranslateTransform(tilted?134:smile?142:154,tilted?51:smile?28:31);
+            g.RotateTransform(tilted?-17:smile?-15:-4);
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.TranslateTransform(-160,-40);
             using(var hat=new GraphicsPath())
@@ -235,6 +235,14 @@ namespace ShinkuPet
                 hat.AddBezier(87,63,76,68,69,67,62,66);
                 var cut=g.Save();
                 g.SetClip(hat);
+                using(var edge=new GraphicsPath()){
+                    edge.AddBezier(70,66,68,56,71,49,78,40);
+                    edge.AddLine(78,40,78,0);edge.AddLine(78,0,250,0);
+                    edge.AddLine(250,0,250,44);
+                    edge.AddBezier(250,44,252,50,253,57,250,67);
+                    edge.AddLine(250,67,200,78);edge.AddLine(200,78,70,66);
+                    g.SetClip(edge,CombineMode.Intersect);
+                }
                 g.DrawImage(uniform,0,0,320,320);
                 g.Restore(cut);
                 g.SmoothingMode=SmoothingMode.AntiAlias;

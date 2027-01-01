@@ -19,7 +19,8 @@
 ## On the desktop
 
 - **Typing and display** &nbsp; All four outfits have high-resolution typing animations. As one hand lifts, the other can press a key, and the keycaps gently spring back. Choose from seven sizes between **112 and 480 px**. Key bubbles are optional.
-- **Mouse reactions** &nbsp; Click away from Shinku to see her poke forward with a left-click or open her palm with a right-click. She points right for side button 1 and left for side button 2. All four outfits use 480 px artwork for these gestures, with colors matched to each outfit’s idle pose. Shinku can [follow the pointer with both eyes](docs/gaze-demo.gif) as she gestures. Scroll in her everyday outfit to see her cat-ear headband and paws.
+- **Mouse reactions** &nbsp; Click away from Shinku to see her poke forward with a left-click or open her palm with a right-click. She points right for side button 1 and left for side button 2. All four outfits use 480 px artwork for these gestures. When you switch quickly between clicking and typing, her next movement picks up where the last one left off.
+- **Eye contact** &nbsp; Shinku [follows the pointer](docs/gaze-demo.gif) with her eyes. After a few seconds of stillness, she looks ahead and occasionally glances back.
 - **Click timing** &nbsp; By default, a burst of clicks triggers one gesture. [Adjust the pauses after single, double and repeated clicks](docs/guide.en.md#click-timing) or turn on **无间隔** (no delay) for an immediate response to every press of the left, right or either side button.
 - **Touch and movement** &nbsp; Left-click to tap or drag Shinku. Hold and release without moving to see her lift a heart. Right-click Shinku or use the tray icon to pause reactions, enable click-through or hide her. Only the tray icon brings her back.
 
@@ -27,21 +28,31 @@
   <img src="docs/clicks.gif" width="800" alt="Shinku pokes forward, opens her palm and points right and left in all four outfits">
 </p>
 
-## Outfits and idle animations
+## Wardrobe and idle animations
 
-Shinku can [drink tea, read, nap and hold up a heart](docs/outfit-actions.png) in all four outfits. She picks an activity at random and falls asleep after a minute without input. In her everyday outfit, she may also [ponder, adjust her glasses, wave a pencil or fold her arms](docs/rest.gif).
+Open **换装与主题 → 衣橱与二创主题** to try on outfits and preview idle, keyboard and mouse, game, controller and special actions. Pause, scrub, slow down or loop a clip. Select **应用装扮** to apply your choices. You can also [import or export ZIP themes](docs/guide.en.md#import-or-make-a-theme). The Windows ZIP includes the Reading Time sample.
 
 <p align="center">
-  <img src="docs/quiet-moments.png" width="800" alt="Shinku watching a white feather fall, smelling a flower, adjusting her glasses and holding hot cocoa">
+  <img src="docs/wardrobe.png" width="800" alt="The wardrobe with outfit selection and an animation preview">
 </p>
 
-With the Casual outfit selected, use **换装与主题 → 私服眼镜** to [put on or take off Shinku’s glasses](docs/casual-glasses.png). The same choice applies on the desktop and in games, even after changing outfits or restarting. When she wears her glasses, she occasionally nudges them up.
+| Outfit | What to watch for |
+| --- | --- |
+| Daily | Shinku writes in her diary, rubs her eyes in the morning and yawns late at night. Scroll to see her raise her paws in a cat-ear headband. |
+| White Dress | She smells a flower or follows a little blue butterfly near her ribbon with her eyes. |
+| Casual | [Toggle the beret and glasses separately](docs/casual-glasses.png). Shinku remembers both choices on the desktop and in games. She occasionally [nudges her glasses up](docs/glasses.gif). Scroll to see her keep her beret or, if it’s off, wear the cat-ear headband. |
+| Christmas | She warms her hands around a mug of cocoa. On December 25, she may hold up a wrapped gift instead. |
 
-Shinku’s eyes follow the lines of her book. She leans in to smell a flower in her white dress and warms her hands around a mug of cocoa in her Christmas outfit. Every so often, she [watches a white feather drift past her cheek](docs/white-feather.gif).
+<p align="center">
+  <img src="docs/idle-scenes.png" width="800" alt="Shinku rubbing her eyes, writing in her diary, watching a butterfly and holding a Christmas gift">
+</p>
 
-Shinku can [step out of the way](docs/guide.en.md#fullscreen-video-and-presentations) during full-screen videos and presentations. She breathes more slowly and updates less often while asleep. Rendering stops when you hide her or lock the screen.
+Shinku can [drink tea, read, nap and hold up a heart](docs/outfit-actions.png) in all four outfits. She often reaches for tea or a book in the afternoon. Occasionally she [watches a white feather](docs/white-feather.gif) drift down on either side of her face. In the Christmas outfit she watches a snowflake. After **one minute without input**, she falls asleep. Her breathing slows and the app redraws less often.
 
-You can [import and export ZIP themes](docs/guide.en.md#import-or-make-a-theme) or make your own from a single standing pose on a transparent background. The Windows ZIP includes the Reading Time sample theme.
+## Desktop settings
+
+- **Placement and visibility** &nbsp; Shinku remembers her spot for each monitor and resolution. Release her near an edge and she settles beside it. With click-through on, she fades when you hover over her and returns when you move away. She can also [step aside for fullscreen videos and presentations](docs/guide.en.md#fullscreen-video-and-presentations).
+- **Backups and updates** &nbsp; Open **设置 → 桌面** to [back up or restore](docs/guide.en.md#backups-and-updates) preferences, game profiles and screen positions. Check for updates manually, then choose whether to download and verify a ZIP to unpack yourself.
 
 ## Games and controllers
 

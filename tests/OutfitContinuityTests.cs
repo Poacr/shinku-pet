@@ -49,8 +49,8 @@ namespace ShinkuPet
             foreach(bool right in new[]{false,true})
             {
                 // The casual outfit points higher. Only its fingertip
-                // crosses the right ribbon below y=148.
-                if(raisedFinger && right && y>=148) continue;
+                // crosses the right ribbon from y=140.
+                if(raisedFinger && right && y>=140) continue;
                 int expected=Edge(idle,320,y,right);
                 double actual=Edge(pose,body,y,right)*320.0/body;
                 if(Math.Abs(actual-expected)>1.5)
@@ -63,14 +63,19 @@ namespace ShinkuPet
             for(int y=100;y<166;y+=4)
             for(int x=16;x<304;x+=4)
             {
-                if(raisedFinger && x>=268 && y>=148) continue;
+                // Registered fingertip tapers from x=296 at y=140 to
+                // x=262 at y=165. Account for the 2px sampling footprint.
+                if(raisedFinger && y>=136 && x>=288-(y-136)*6/5) continue;
                 Color a=Patch(idle,320,x,y),b=Patch(pose,body,x,y);
                 if(a.A==0 || b.A==0) continue;
                 error+=Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B);
                 count++;
             }
             double mean=error/(3.0*Math.Max(count,1));
-            if(count<1000 || mean>(body==320 ? 1.0 : 4.0))
+            // The casual export is sampled from the 480px desktop cel, so
+            // its antialiased edges pick up the same extra resampling step.
+            double limit=body!=320 ? 4.0 : name.StartsWith("2/") ? 2.1 : 1.0;
+            if(count<1000 || mean>limit)
                 throw new Exception("Idle face or colour changed on "+name+
                     " across "+count+" patches, mean RGB error "+mean);
         }

@@ -4,7 +4,7 @@
 
 The app uses Chinese menus. Right-click Shinku or click her icon in the Windows system tray to find the labels in **bold**.
 
-[Desktop demo](demo.gif) · [Desktop](#desktop-controls) · [Idle and sleep](#idle-and-sleep) · [Games](#game-mode) · [Controllers](#controllers) · [Outfits and themes](#outfits-and-themes) · [Outlook](#outlook-alerts) · [Cursor and removal](#cursor-and-removal)
+[Desktop demo](demo.gif) · [Desktop](#desktop-controls) · [Backups and updates](#backups-and-updates) · [Idle and sleep](#idle-and-sleep) · [Games](#game-mode) · [Controllers](#controllers) · [Outfits and themes](#outfits-and-themes) · [Outlook](#outlook-alerts) · [Cursor and removal](#cursor-and-removal)
 
 ## Desktop controls
 
@@ -22,7 +22,21 @@ The app uses Chinese menus. Right-click Shinku or click her icon in the Windows 
 
 All four built-in outfits use 480 px artwork for left-clicks, right-clicks and both side buttons. The colors match each outfit’s idle pose.
 
-With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, moving the pointer alone moves only Shinku’s eyes. She [follows the pointer](gaze-demo.gif) throughout these gestures. Leave the pointer still for a few seconds and she gradually looks straight ahead again. When she reads, her gaze follows the page. Tracking pauses when both eyes are closed, while she holds a controller and when you use a custom theme.
+With **设置 → 键鼠 → 眼珠跟随鼠标** enabled, moving the pointer alone moves only Shinku’s eyes. She [follows the pointer](gaze-demo.gif) throughout these gestures. Leave the pointer still for a few seconds and she gradually looks ahead. She may glance back once. When she reads, her gaze follows the page. Tracking pauses when both eyes are closed, while she holds a controller and when you use a custom theme.
+
+### Position and click-through
+
+Open **设置 → 桌面** to find these controls.
+
+- **轻吸附** (edge snap) gently settles Shinku 8 px from the edge of the work area when you release her nearby. The game desk uses its own boundaries.
+- **位置记忆…** (saved positions) shows the positions saved for each monitor and resolution. The app records the position relative to the available space and tries to restore it when your displays change.
+- **穿透时智能避让** (fade on hover) works with **鼠标穿透** enabled in the main menu. Hold the pointer over Shinku for a quarter of a second and she fades. Move it away and she returns to full opacity. You can turn off fading while keeping click-through enabled.
+
+### Backups and updates
+
+1. Choose **设置 → 桌面 → 配置备份与恢复 → 导出配置…** to save preferences, game profiles and screen positions in a ZIP. Mailbox credentials, theme files, cursor studio settings and Windows startup entries stay on the computer.
+2. If you use a custom theme, export it separately from the wardrobe and import it on the destination computer first. Choose **恢复配置…** to restore the settings ZIP. Check the number of game profiles and screen positions before confirming the replacement.
+3. Choose **设置 → 桌面 → 检查更新…** to check GitHub for a stable release. If a newer ZIP with a checksum is available, select **下载并校验 ZIP…** and choose where to save it. The app checks the size and SHA-256 digest. To install, select **退出桌宠** in the tray, then unpack the ZIP and replace the EXE yourself.
 
 ### Click timing
 
@@ -51,6 +65,7 @@ Custom themes use their own left and right click poses. Clicks on Shinku, the wh
 
 - Supported apps include VLC, PotPlayer, mpv, PowerPoint and WPS Presentation. Configured games and manually pinned game profiles take priority.
 - In browsers such as Edge, Chrome and Firefox, Windows must also report an active media session playing in that browser. Pressing F11 alone won’t trigger this feature. Some sites and videos may go undetected.
+- If Windows reports that playback has paused in the same fullscreen window, Shinku waits about four seconds before returning. This keeps her out of view during brief pauses and buffering.
 - To keep Shinku visible, turn off the option from the tray menu. If you manually choose **隐藏真红**, she stays hidden after you exit fullscreen. Use the tray icon to bring her back.
 
 ### Choose what appears as you type
@@ -78,7 +93,10 @@ Each outfit has its own set of regular actions. Shinku shuffles them each round 
 | Idle action | Duration | Outfits |
 | --- | --- | --- |
 | Read | 15 seconds | All four |
-| Hold a steaming cup of cocoa | 9.6 seconds | Christmas |
+| Hold a steaming cup of cocoa | 9.6 seconds | Christmas, except December 25 |
+| Write in her diary | 8.2 seconds | Daily |
+| Follow a butterfly | 6.4 seconds | White Dress |
+| Hold a wrapped gift | 6.2 seconds | Christmas, December 25 only |
 | Drink tea | 9 seconds | All four |
 | Look down at a flower | 6.1 seconds | White Dress |
 | Wave a pencil | 4.8 seconds | Daily |
@@ -88,7 +106,13 @@ Each outfit has its own set of regular actions. Shinku shuffles them each round 
 | Think | 3.2 seconds | Daily |
 | Fold arms | 2.65 seconds | Daily |
 
-In any of the four built-in outfits, Shinku occasionally watches a white feather drift down from the upper left. Her hands stay clasped as her eyes follow the feather past her cheek and the ends of her hair. She then looks ahead again. The gesture lasts about 5.4 seconds.
+Some actions depend on your computer’s local clock. In Daily, Shinku may rub her eyes from 5 a.m. until 10 a.m. and yawn from 10 p.m. until 5 a.m. In all four outfits, tea and reading are more likely between noon and 5 p.m. From 5 p.m. until 8 p.m., she may gaze into the distance in Daily, White Dress or Christmas. She never changes outfits automatically for a holiday.
+
+![Shinku rubbing her eyes, writing in a diary, watching a butterfly and holding a gift](idle-scenes.png)
+
+Occasionally she watches a white feather drift down on either side of her face. In Christmas, she watches a six-pointed snowflake. Her hands stay still and her eyes briefly linger before looking ahead. The gesture lasts about 5.4 seconds. In the wardrobe, select **特殊** (special actions) and choose **白羽 · 左** or **白羽 · 右** for the left or right path. In Christmas, choose **雪花 · 左** or **雪花 · 右**.
+
+[Compare the feather, flower, glasses and cocoa poses](quiet-moments.png)
 
 After **60 seconds without input**, Shinku falls asleep in any built-in outfit, including during game mode or while holding a controller. If the next action would run past that point, she waits quietly. Her breathing slows as she sleeps. The app redraws less often and checks the controller less frequently to save power. Move the mouse a little, click or press a monitored key to wake her. She returns to the previous mode.
 
@@ -143,22 +167,29 @@ Open **设置 → 手柄** to see the XInput controller count. **自动检测并
 
 ## Outfits and themes
 
-Choose an outfit directly under **换装与主题** or open **衣橱与二创主题** to preview it and choose **应用装扮** to wear it. All four have keyboard, mouse, game and controller poses. [Compare tea, reading, sleep and heart poses](outfit-actions.png).
+Choose an outfit directly under **换装与主题** or open **衣橱与二创主题…** to try it on first. Select **应用装扮** to apply your choices or **取消** to leave the desktop unchanged.
 
-| Outfit | Details |
-| --- | --- |
-| **日常装** · Daily | A blue vest, a sailor collar with two red stripes, a heart cutout in the white panel and a red bow. Shinku wears a white coat on the desktop and plays in the sleeveless vest. |
-| **白裙** · White Dress | A white dress with a slim red belt. |
-| **私服** · Casual | A red plaid beret, a red tie and glasses with red lower rims and translucent white highlights along the top. |
-| **圣诞装** · Christmas | A red cape, white fur collar, gold bell and [moving Santa hat](hat-motion.gif). On the desktop, the brim follows her head and the tip and pom-pom sway. She can wear the hat and headset together in games. |
+![Wardrobe with outfit and action previews](wardrobe.png)
 
-With **私服** (Casual) selected, right-click Shinku or use the tray icon and open **换装与主题 → 私服眼镜**. This switch appears only for Casual and starts on. Taking off her glasses immediately stops the glasses adjustment gesture. Putting them back on lets her do it again at random. Reading, tea breaks and other outfits are unaffected. The choice applies on the desktop and in games and survives outfit changes and restarts. [Compare both looks](casual-glasses.png).
+- Select **待机** (idle), **键鼠** (keyboard and mouse), **游戏** (games), **手柄** (controller) or **特殊** (special actions). Pause, scrub, loop or play at 0.5×, 1× or 1.5× speed. Seasonal actions are available to preview year-round.
+- Open **试穿设置** to try the game headset, adjust game orientation or pin the controller pose. **应用装扮** saves these settings along with your outfit. Looping and playback speed affect only the preview.
+
+[Compare tea, reading, sleep and heart poses](outfit-actions.png).
+
+To compare the same action, pause playback, drag the slider and switch outfits. If both outfits support the action, the wardrobe keeps your place. For example, choose **特殊 → 推眼镜** in **日常装** (Daily), then switch to **私服** (Casual) with glasses on to compare the two gestures.
+
+[Compare outfits](outfits.png) · [See the Santa hat in motion](hat-motion.gif)
+
+Select **私服** (Casual) to show **贝雷帽** (beret) and **私服眼镜** (glasses) in the wardrobe and under **换装与主题**. Both switches start on. You can [wear either accessory, both or neither](casual-glasses.png). The same choices apply on the desktop and in games, even after you switch outfits or restart.
+
+- Taking off her glasses stops the adjustment gesture immediately. Her regular idle choices are then tea and reading. Put the glasses back on to restore the gesture.
+- Scroll and she keeps her beret if it’s on. If it’s off, she wears the cat-ear headband. Her glasses stay as selected. The headset in game mode has a separate switch.
 
 ### Import or make a theme
 
 Open **换装与主题 → 衣橱与二创主题**. There is **one custom slot**. Before replacing it, select the current theme and choose **导出所选…** to back it up.
 
-To try **阅读时光** (Reading Time) from the full Windows package, choose **导入 ZIP…** and select `ReadingTime.zip` directly. Leave the theme zipped.
+To try **阅读时光** (Reading Time) from the full Windows package, choose **导入 ZIP…** and select `ReadingTime.zip` directly. Leave the theme zipped. Choose **应用装扮** to save it.
 
 To make your own theme, export a built-in outfit with **导出所选…**. The export includes its heart pose, `love.png`. Replace the artwork with transparent PNGs. A centered 320 × 320 px drawing with a little transparent padding works well. Zip the PNGs directly at the archive root, without folders or extra files.
 
@@ -210,7 +241,7 @@ Open **Effects** in the upper right and choose Letter, Diary or Beacon. Pick a f
 
 The buttons beside the sliders preview individual sounds. The speaker button mutes all three. The standalone cursor app shares these settings automatically. You do not need to reapply your Windows cursors.
 
-- **To update**, choose **退出桌宠** from the tray menu before replacing the old EXE. Your preferences and imported theme carry over. Import the newer `ReadingTime.zip` again if you want the updated sample.
+- **To update**, follow [Backups and updates](#backups-and-updates). Your preferences and custom theme carry over.
 - **To remove**, first choose **Restore** in the cursor studio if you want your original cursors back. Turn off **设置 → 桌面 → 开机自启动** if enabled, disconnect any mailboxes under **设置 → 来信 → 管理邮箱**, choose **退出桌宠** from the tray menu and delete the program. To clear settings, game profiles, the custom theme and remaining local credentials, delete `%LOCALAPPDATA%\ShinkuPet`.
 
 **Do not repost, redistribute or use this project for profit without permission from the relevant rights holders.** See [copyright and terms of use](../COPYRIGHT.md).

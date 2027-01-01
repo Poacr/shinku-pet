@@ -56,7 +56,12 @@ namespace ShinkuPet
                 Check(m.Bubbles.Count==0,"hidden keyboard labels");
                 r.Draw(outfit,170);
                 var released=Pixels(r.Frame);
-                Check(rest.Skip(w*w*3/4).SequenceEqual(released.Skip(w*w*3/4)),"keys return to rest");
+                // Sample a neutral typing cel at the same point in the breath.
+                m.Clear(0);
+                m.Play("type",0,350);
+                r.Draw(outfit,170);
+                var relaxed=Pixels(r.Frame);
+                Check(relaxed.Skip(w*w*3/4).SequenceEqual(released.Skip(w*w*3/4)),"keys return to rest");
             }
         }
 
@@ -77,11 +82,12 @@ namespace ShinkuPet
                     {
                         // The previous reading/feather glance eases into a new
                         // mouse target. Compare the actual neutral frame first.
-                        clean.Draw(outfit,t+444);
+                        r.Draw(outfit,t+612);
+                        clean.Draw(outfit,t+612);
                         Check(Pixels(r.Frame).SequenceEqual(Pixels(clean.Frame)),"stale gesture after "+pose);
                         var pointer=new Point(-1050,60);
-                        clean.Draw(outfit,t+460,pointer:pointer);
-                        r.Draw(outfit,t+460,pointer:pointer);
+                        clean.Draw(outfit,t+628,pointer:pointer);
+                        r.Draw(outfit,t+628,pointer:pointer);
                         Check(Pixels(r.Frame).SequenceEqual(Pixels(clean.Frame)),"typing gaze after "+pose);
                     }
                     r.Draw(outfit,t+780);

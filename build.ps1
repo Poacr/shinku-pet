@@ -23,8 +23,11 @@ try {
     foreach ($name in 'daily','dress','casual','special','typing','christmas','rest','feathers','reactions',
         'dress-ruffle','desktop-daily','desktop-dress','desktop-casual','desktop-christmas',
         'mouse-daily','mouse-dress','mouse-casual','mouse-christmas',
-        'game-calm','game-focused','game-blink','game-bare') {
+        'living','game-calm','game-focused','game-blink','game-bare') {
         $flags += "/resource:assets/$name.png,$name.png"
+    }
+    foreach ($file in Get-ChildItem -LiteralPath assets/poses -Filter '*.png' -File) {
+        $flags += "/resource:$($file.FullName),pose-$($file.Name)"
     }
     $src = @(Get-ChildItem -LiteralPath src -Filter '*.cs' -File | Sort-Object Name | ForEach-Object { $_.FullName })
     foreach ($dir in 'dist','build') { [void][IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot $dir)) }

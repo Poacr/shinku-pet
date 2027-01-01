@@ -39,7 +39,7 @@ namespace ShinkuPet
         [StructLayout(LayoutKind.Sequential, Pack=1)]
         private struct Blend { public byte Op,Flags,Alpha,Format; }
 
-        public void Present(Bitmap image)
+        public void Present(Bitmap image,byte opacity=255)
         {
             IntPtr dc=CreateCompatibleDC(IntPtr.Zero);
             if(dc==IntPtr.Zero) throw new Win32Exception();
@@ -48,7 +48,7 @@ namespace ShinkuPet
             {
                 bitmap=image.GetHbitmap(Color.FromArgb(0));
                 old=SelectObject(dc,bitmap);
-                var blend=new Blend {Alpha=255,Format=1};
+                var blend=new Blend {Alpha=opacity,Format=1};
                 Size size=image.Size;
                 Point dest=Location, src=Point.Empty;
                 if(!UpdateLayeredWindow(Handle,IntPtr.Zero,ref dest,ref size,dc,ref src,0,ref blend,2))

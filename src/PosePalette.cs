@@ -59,7 +59,7 @@ namespace ShinkuPet
                         D(0,0,0),D(0,0,0),D(0,0,0));
                 case "left": case "right": case "point": case "cheer": return Clicks[row];
                 case "wink": case "focus": case "surprise": return Pad[row];
-                case "love": case "mail": case "tea": case "flower": case "cocoa": return Rest[row];
+                case "love": case "tea": case "flower": case "cocoa": return Rest[row];
                 case "pout": case "study":
                     return new Profile(D(0,0,-1),D(0,0,0),D(1,-1,-1),D(6,0,4),
                         D(0,0,0),D(0,0,0),D(1,3,7));

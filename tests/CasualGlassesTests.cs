@@ -110,9 +110,16 @@ namespace ShinkuPet
             foreach(string key in new[]{"idle","left","right","point","cheer","wheel","type","blink"})
             {
                 var b=art.Get(2,key);
+                // The smiling mouth is higher on the shared daily face.
+                // Measure the wire, not the lip, at the new bridge position.
+                art.CasualGlasses=true;
+                var framed=art.Get(2,key);
+                art.CasualGlasses=false;
+                int wire=0;
                 for(int x=159;x<176;x++)
-                for(int y=174;y<190;y++)
-                    Check(b.GetPixel(x,y).G>140,"bridge remains on "+key);
+                for(int y=160;y<181;y++)
+                    if(b.GetPixel(x,y).G-framed.GetPixel(x,y).G>80) wire++;
+                Check(wire>=30,"bridge did not come off on "+key);
             }
             art.CasualGlasses=true;
         }

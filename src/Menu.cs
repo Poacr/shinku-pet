@@ -159,8 +159,20 @@ namespace ShinkuPet
             }
             looks.Add(new ToolStripSeparator());
             if(prefs.Outfit==2)
+            {
+                Item(looks,"贝雷帽","beret",delegate {SetCasualBeret(!prefs.CasualBeret);},prefs.CasualBeret,true);
                 Item(looks,"私服眼镜","glasses",delegate {SetCasualGlasses(!prefs.CasualGlasses);},prefs.CasualGlasses,true);
+            }
             Item(looks,"衣橱与二创主题…","folder",Dress);
+        }
+
+        private void SetCasualBeret(bool enabled)
+        {
+            if(prefs.Outfit!=2 || prefs.CasualBeret==enabled) return;
+            prefs.CasualBeret=art.CasualBeret=enabled;
+            art.PrepareReactions(2);
+            if(Visible) Draw(true);
+            Wake();
         }
 
         private void SettingsMenu(ToolStripItemCollection root)
@@ -180,6 +192,7 @@ namespace ShinkuPet
                 nextCinemaCheck=0;
                 SyncCinema(Now);
             },prefs.Cinema,true);
+            AddDesktopOptions(desktop);
             Item(desktop,"开机自启动","power",delegate{Preferences.Startup=!Preferences.Startup;},Preferences.Startup,true);
             AddHome(desktop);
 #if SHINKU_CURSOR
@@ -260,19 +273,15 @@ namespace ShinkuPet
         {
             ShowPanel(delegate
             {
-                var previews=new[]{art.Get(0,"idle"),art.Get(1,"idle"),art.Get(2,"idle"),
-                    art.HasCustom?art.Get(3,"idle"):null,art.Get(4,"idle")};
-                using(var form=new Wardrobe(previews,prefs.Outfit,prefs.Fixed,badge))
+                var centre=new Point(Left+Width/2,Top+Height/2);
+                var monitor=Screen.FromPoint(centre).Bounds;
+                bool right=WardrobePlayer.AutoRight(centre,monitor,facing.Right);
+                using(var form=new Wardrobe(art,prefs,right,badge))
                 {
                     if(form.ShowDialog()!=DialogResult.OK) return;
-                    if(form.ExportPath!=null)
+                    if(form.Imported)
                     {
-                        ThemeFile.Export(form.ExportPath,art.Export(form.Selection));
-                        return;
-                    }
-                    if(form.ImportPath!=null)
-                    {
-                        var incoming=ThemeFile.Load(form.ImportPath);
+                        var incoming=form.CopyCustom();
                         try
                         {
                             Directory.CreateDirectory(Preferences.Folder);
@@ -281,9 +290,10 @@ namespace ShinkuPet
                         catch {foreach(var frame in incoming.Values) frame.Dispose(); throw;}
                         art.SetCustom(incoming);
                     }
-                    prefs.Outfit=form.Selection;
+                    form.Apply(prefs);
+                    art.CasualGlasses=prefs.CasualGlasses;
+                    art.CasualBeret=prefs.CasualBeret;
                     art.PrepareReactions(prefs.Outfit);
-                    prefs.Fixed=form.FixedPad;
                 }
                 Rebuild();
                 motion.Play(motion.Holding ? "wink":"peek",Now,620);

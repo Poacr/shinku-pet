@@ -108,6 +108,9 @@ namespace ShinkuPet
         private long lastTime=-1;
         private Point? restingAt;
         private long stillSince;
+        private long nextGlance;
+        private bool glance;
+        private readonly Random timing=new Random(Guid.NewGuid().GetHashCode());
         private bool reading;
         public bool Moving {get; private set;}
 
@@ -179,7 +182,11 @@ namespace ShinkuPet
             if(pointerMoved)
             {
                 restingAt=pointer;
+                // Arm the occasional glance on a new stop. Avoid re-rolling
+                // while the mouse is moving and while the pet is blinking.
                 stillSince=t;
+                glance=pointer.HasValue && t>=nextGlance;
+
             }
             if((!pointer.HasValue && !attention.HasValue) || left==null) Reset();
             else
@@ -189,14 +196,21 @@ namespace ShinkuPet
                 double vy=(pt.Y-originY)*(double)canvas/size-centerY;
                 // Continuous near the face, bounded even on a second monitor.
                 double length=Math.Sqrt(vx*vx+vy*vy+180*180);
-                float follow=1-QuietMotion.Ease((t-stillSince-4300)/730f);
+                float still=t-stillSince;
+                float follow=1-QuietMotion.Ease((still-3250)/1130f);
+                if(glance && !attention.HasValue && still>=5360)
+                {
+                    if(nextGlance<=t) nextGlance=t+timing.Next(20000,46000);
+                    follow+=.65f*QuietMotion.Ease((still-5360)/290f)*(1-QuietMotion.Ease((still-6040)/550f));
+                    if(still>=6590) glance=false;
+                }
                 float targetX=attention.HasValue ? attention.Value.X : follow*(float)(vx*(casual?4.45:6.8)/length);
                 float targetY=attention.HasValue ? attention.Value.Y : follow*(float)(vy*(casual?2.95:4.5)/length);
                 // Repaint a changed accessory without advancing the gaze twice.
                 // A new mouse sample can still arrive in the same millisecond.
                 long elapsed=pointerMoved ? Math.Max(1,t-lastTime) : t-lastTime;
                 float blend=lastTime<0 || t<lastTime || t-lastTime>150 ? 1 :
-                    (float)(1-Math.Exp(-elapsed/36.0));
+                    (float)(1-Math.Exp(-elapsed/(attention.HasValue?36.0:66.0)));
                 lastTime=t;
                 gazeX+=(targetX-gazeX)*blend;
                 gazeY+=(targetY-gazeY)*blend;
